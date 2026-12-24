@@ -1,0 +1,38 @@
+.ma-sale-back{position:absolute;inset:0;z-index:38;display:grid;place-items:center;background:#0f172a42;pointer-events:auto;padding:8px;grid-template-rows:minmax(0,1fr)}
+.ma-sale{box-sizing:border-box;background:#faf6f0;color:#0f172a;border:1px solid #e1c897;box-shadow:0 16px 60px #0f172a45;padding:0 16px 13px;border-radius:16px;max-height:100%;width:min(424px,100%);min-width:0;overflow:auto;overscroll-behavior:contain;font-size:13px;line-height:1.45;text-align:left;outline:none;font-variant-numeric:tabular-nums}
+.ma-sale header{position:sticky;top:0;background:#faf6f0;display:flex;gap:9px;align-items:center;padding:12px 0 8px;z-index:2}
+.ma-sale header div{display:grid;flex:1}
+.ma-sale header small{font-size:10px;color:#86620b;letter-spacing:.14em;font-weight:700}
+.ma-sale fieldset,.ma-sale form,.ma-room-list,.ma-doc,.ma-files,.ma-analysis{display:grid;gap:8px;min-width:0;grid-template-columns:minmax(0,1fr);margin:0;padding:0;border:0;overflow-wrap:anywhere}
+.ma-sale .ma-warning{margin:0 0 10px;color:#785400;border-block:1px solid #b8860b55;padding:5px 0;text-align:center;font-size:11px;font-weight:700}
+.ma-sale :is(button,input,select){display:flex;justify-content:center;gap:6px;align-items:center;min-height:34px;min-width:0;max-width:100%;box-sizing:border-box;font:inherit;border:1px solid #dfceac;border-radius:8px;padding:6px 9px;background:white;color:#0f172a}
+.ma-sale :is(button,summary),.ma-files summary{cursor:pointer}
+.ma-sale label{display:grid;gap:3px;min-width:0}
+.ma-sale .sale-row{display:flex;gap:5px;flex-wrap:wrap}
+.ma-sale .sale-row>*{flex:1 1 auto}
+.ma-sale button:hover,.ma-sale button[aria-pressed=true]{background:#f4e5c7;border-color:#b8860b}
+.ma-sale button.primary,.ma-sale .ma-card{background:#0f172a;color:#faf6f0;border-color:#b8860b;font-weight:600}
+.ma-sale button.primary:hover{background:#263653}
+.ma-sale button:disabled{opacity:.5;cursor:default}
+.ma-sale img{margin:auto}
+.ma-sale :is(details,.ma-ticket),.ma-doc{display:block;margin:0;background:white;border:1px solid #e8dcc4;border-radius:9px;padding:8px 10px}
+.ma-sale .ma-ticket,.ma-files .ma-doc{display:grid;gap:4px}
+.ma-sale .ma-card{padding:22px;text-align:center;border-radius:10px;letter-spacing:.1em}
+.ma-sale .ma-wait summary svg,.ma-doc svg{display:inline;vertical-align:middle}
+.ma-sale .ma-wait summary{color:#735407;font-size:12px}
+.ma-sale .ma-wait[open]>*{margin-bottom:5px}
+.ma-sale .ma-room-list button{justify-content:start;flex-wrap:wrap;text-align:left}
+.ma-room-list b{margin-left:auto}
+.ma-sale [role=alert],.ma-files [role=alert]{color:#9a3412}
+.ma-files .ma-values{display:grid;gap:5px;grid-template-columns:repeat(auto-fit,minmax(min(128px,100%),1fr))}
+.ma-files .ma-values button{display:grid;text-align:left;justify-content:start;font-size:11px}
+.ma-files .ma-values strong{font-size:14px;font-variant-numeric:tabular-nums}
+.ma-files :is(input,select){min-width:0;max-width:100%}
+.ma-files :is(.lx-row,button){flex-wrap:wrap;white-space:normal}
+.ma-files>div:empty{display:none}
+.ma-files .ma-doc{margin-block:5px}
+@media(max-width:520px){.ma-sale{padding-inline:10px;font-size:12px}.ma-sale .sale-row{flex-wrap:wrap}.ma-sale header small{letter-spacing:.05em}}
+
+.ma-files>label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px}
+.ma-files>label input[type=checkbox]{width:17px;height:17px;min-height:0;accent-color:#b8860b}
+.ma-sale a:focus-visible,.ma-sale button:focus-visible{outline:2px solid #b8860b;outline-offset:1px}

@@ -1,0 +1,16 @@
+.mg72-card{padding:.66rem .75rem;border:1px solid #dfcda6;border-radius:.55rem;background:#fffdf8;display:grid;gap:.32rem;overflow-wrap:anywhere}
+.mg72-card strong,.mg72-metric{color:#74551f}
+.mg72-metric{font:700 1rem/1.25 system-ui,sans-serif}
+.mg72-model{border-left:2px solid #b8860b;padding-left:.5rem}
+.mg72-directory,.mg72-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.32rem}
+.mg72-directory button{text-align:left}
+.mg72-checks label,.mg-panel .mg72-toggle{display:flex;align-items:center;gap:.4rem}
+.mg72-lines{list-style:none;margin:0;padding-inline-start:0!important;display:grid;gap:.28rem}
+.mg72-lines li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.4rem;border-bottom:1px solid #e8dcc4;padding:.2rem 0}
+.mg72-compare{overflow-x:auto}
+.mg72-compare table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.mg72-compare :is(th,td){text-align:right;padding:.35rem;border-bottom:1px solid #e8dcc4}
+.mg72-compare th:first-child{text-align:left}
+.mg-panel :is(.mg72-card,.mg72-compare) small{color:#5f5038}
+.mg-panel [data-sim-action=approve],.mg-panel [data-sim-action=invite]{background:#815d16;color:#fff9ed}
+@media(max-width:500px){.mg72-directory{grid-template-columns:1fr}.mg72-compare table{min-width:320px}}

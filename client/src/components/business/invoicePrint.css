@@ -1,0 +1,63 @@
+.tax-invoice-sheet {
+  color: #111b33;
+  background: white;
+  border: 1px solid #e8dcc4;
+  border-radius: 1rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  overflow-wrap: anywhere;
+}
+.tax-invoice-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+  border-bottom: 2px solid #e8dcc4;
+  padding-block-end: 1rem;
+}
+.tax-invoice-brand { display: flex; align-items: center; gap: .6rem; color: #896419; font-weight: 800; letter-spacing: .2em; }
+.tax-invoice-heading h2 { font-family: Georgia, serif; font-size: 1.65rem; line-height: 1.2; font-weight: 700; }
+.tax-invoice-heading p, .tax-invoice-footer { margin-block-start: .3rem; color: #536071; font-size: .8rem; }
+.tax-invoice-parties { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); margin-block: 1.25rem; }
+.tax-invoice-parties h3 { color: #896419; font-weight: 700; margin-block-end: .35rem; }
+.tax-invoice-parties p, .tax-invoice-reference { font-size: .85rem; }
+.tax-invoice-reference { display: flex; flex-wrap: wrap; gap: .6rem 1.5rem; margin-block: .75rem; }
+.tax-invoice-table-scroll { overflow-x: auto; }
+.tax-invoice-table { width: 100%; border-collapse: collapse; text-align: left; font-size: .8rem; }
+.tax-invoice-table th { background: #faf6ef; }
+.tax-invoice-table th, .tax-invoice-table td { border-bottom: 1px solid #e8dcc4; padding: .65rem .4rem; vertical-align: top; }
+.tax-invoice-table th:nth-child(n + 2), .tax-invoice-table td:nth-child(n + 2) { text-align: right; font-variant-numeric: tabular-nums; }
+.tax-invoice-table td small { display: block; color: #536071; }
+.tax-mobile-label { display: none; }
+.tax-invoice-totals { margin: 1rem 0 0 auto; max-width: 23rem; font-size: .85rem; }
+.tax-invoice-totals div { display: flex; gap: 1rem; justify-content: space-between; padding: .35rem .6rem; }
+.tax-invoice-totals dd { text-align: right; font-variant-numeric: tabular-nums; }
+.tax-invoice-grand { background: #faf6ef; border-top: 1px solid #e8dcc4; font-weight: 700; }
+.tax-invoice-footer { border-top: 1px solid #e8dcc4; padding-top: .65rem; margin-top: 1.25rem; }
+.invoice-print-root { display: none; }
+
+@page luxora-a4 { size: A4; margin: 13mm; }
+@page luxora-thermal { size: auto; margin: 2mm; }
+
+@media print {
+  body.luxora-print-invoice { margin: 0; background: white; }
+  body.luxora-print-invoice > :not(.invoice-print-root) { display: none !important; }
+  .invoice-print-root { display: block; }
+  .invoice-print-a4 { page: luxora-a4; }
+  .invoice-print-thermal { page: luxora-thermal; width: 74mm; max-width: 100%; }
+  .invoice-print-root .tax-invoice-sheet { border: 0; border-radius: 0; padding: 0; print-color-adjust: exact; }
+  .invoice-print-root .tax-invoice-table-scroll { overflow: visible; }
+  .invoice-print-root .tax-invoice-heading, .invoice-print-root .tax-invoice-parties,
+  .invoice-print-root .tax-invoice-totals, .invoice-print-root .tax-invoice-footer,
+  .invoice-print-root tr { break-inside: avoid; }
+  .invoice-print-root thead { display: table-header-group; }
+  .invoice-print-thermal .tax-invoice-sheet { color: #111; }
+  .invoice-print-thermal .tax-invoice-heading h2 { font-size: 1.18rem; }
+  .invoice-print-thermal .tax-invoice-parties { grid-template-columns: 1fr; gap: .5rem; margin-block: .7rem; }
+  .invoice-print-thermal .tax-invoice-table thead { display: none; }
+  .invoice-print-thermal .tax-invoice-table tr { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid #e8dcc4; padding-block: .25rem; }
+  .invoice-print-thermal .tax-invoice-table td { border: 0; padding: .18rem; text-align: left; }
+  .invoice-print-thermal .tax-invoice-table td:first-child { grid-column: 1 / -1; font-weight: 700; }
+  .invoice-print-thermal .tax-mobile-label { display: inline; font-weight: 600; }
+}
+

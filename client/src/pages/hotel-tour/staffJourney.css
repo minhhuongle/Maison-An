@@ -1,0 +1,15 @@
+.ma-lift,.ma-greeting,.sim-stage button.ma-proximity{position:absolute;z-index:36;background:#0f172aef;color:#faf6f0;border:1px solid #b8860b;border-radius:15px;box-shadow:0 7px 20px #10090326;padding:11px 15px;font:500 14px/1.42 system-ui}
+.ma-greeting,.sim-stage button.ma-proximity{bottom:15%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;text-align:center}
+.ma-lift{bottom:6%;left:3%;display:grid;gap:10px;text-align:center;max-width:94%;max-height:78%;overflow:auto}
+@media(max-width:650px){
+  .ma-lift{bottom:1%;left:50%;transform:translateX(-50%);padding:5px 9px;gap:3px}
+  .ma-lift strong{font-size:12px}
+}
+.ma-lift strong{color:#efd895}
+.ma-lift div{display:flex;gap:5px}
+.ma-lift button,.sim-stage button.ma-proximity{cursor:pointer;min-height:42px}
+.ma-lift button{border:1px solid #c9ab64;border-radius:12px;min-width:40px;background:#faf6f0;color:#0f172a;font:600 14px system-ui}
+.ma-lift button:disabled{background:#ffffff15;color:#fff;cursor:default}
+.ma-lift button:enabled:hover,.sim-stage button.ma-proximity:hover{background:#e6c27a;color:#0f172a}
+.ma-talk{font:500 13px/1.4 system-ui;display:block;padding:10px 14px;text-align:center;border-radius:14px;color:#0f172a;background:#faf6f0;border:1px solid #b8860b;max-width:min(245px,60vw);width:max-content;box-shadow:0 5px 16px #10182736}
+.ma-talk:after{content:"";display:block;position:absolute;left:50%;bottom:-6px;transform:rotate(45deg);width:12px;height:12px;background:#faf6f0}

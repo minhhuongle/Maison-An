@@ -1,0 +1,17 @@
+.ma-email{box-sizing:border-box;width:min(460px,94vw);max-height:90dvh;overflow:auto;overscroll-behavior:contain;background:#faf6f0;color:#0f172a;border:1px solid #d8ba7e;border-radius:18px;padding:20px;box-shadow:0 18px 64px #09193244;font-family:inherit;font-size:14px;line-height:1.45;text-align:left}
+.ma-email::backdrop{background:#071426a3}
+.ma-email header,.ma-email button,.ma-email .ma-consent{display:flex;align-items:center;gap:9px}
+.ma-email header strong{flex:1;font-size:18px}
+.ma-email header button{padding:6px;background:transparent}
+.ma-email fieldset{padding:0;border:0;margin:0;min-width:0}
+.ma-email label{display:block;font-size:13px;font-weight:600;margin:10px 0}
+.ma-email input:not([type=checkbox]),.ma-email select,.ma-email textarea{display:block;box-sizing:border-box;width:100%;padding:9px;border-radius:9px;border:1px solid #d8c6aa;background:white;color:#0f172a;font:inherit;font-weight:400;margin-top:4px}
+.ma-email p,.ma-email small{display:block;color:#455367;font-size:13px;line-height:1.55;margin:9px 0}
+.ma-email button{font:inherit;font-size:13px;justify-content:center;cursor:pointer;background:white;color:#0f172a;border:1px solid #d8ba7e;padding:10px 14px;border-radius:10px;margin:6px 0;overflow-wrap:anywhere}
+.ma-email button.ma-send{width:100%;background:#11223d;color:#ffe3ad}
+.ma-email button:disabled{cursor:default;opacity:.52}
+.ma-email details{margin-top:14px;border-top:1px solid #d8c6aa;padding-top:10px;font-size:13px}
+.ma-email summary{cursor:pointer}
+.ma-email .ma-consent{overflow-wrap:anywhere;font-weight:500}
+.ma-email .ma-consent input{flex-shrink:0;accent-color:#94630e}
+.ma-email [role=status]{color:#152b44;background:#f1e6d2;border-radius:10px;padding:10px}

@@ -1,0 +1,13 @@
+button.ma-tour-music {
+  position:relative; display:inline-grid; place-items:center; flex:none; box-sizing:border-box;
+  width:40px; height:40px; padding:0; border-radius:50%; cursor:pointer;
+  border:1px solid transparent; background:#0F172A; color:#FAF6F0;
+}
+button.ma-tour-music[aria-pressed="true"] {color:#0F172A;background:#FAF6F0;border-color:#B8860B}
+button.ma-tour-music[data-music="paused"] {border-style:dashed}
+button.ma-tour-music[data-music="error"] {border-color:#B8860B}
+button.ma-tour-music:focus-visible,.ma-tour-volume input:focus-visible {outline:2px solid #B8860B;outline-offset:3px}
+.ma-tour-music-status {position:absolute;overflow:hidden;clip-path:inset(50%);width:1px;height:1px;white-space:nowrap}
+.ma-tour-volume {display:grid;gap:6px;min-width:0;font:inherit}
+.ma-tour-volume input {display:block;width:100%;min-width:0;margin:0;accent-color:#B8860B;cursor:pointer}
+@media (pointer:coarse){button.ma-tour-music{width:44px;height:44px}}

@@ -1,0 +1,15 @@
+.git
+.audit-demo
+.env*
+**/.env*
+**/node_modules
+**/dist
+**/dist-showcase
+**/*.db
+**/*.db-*
+**/*.sqlite*
+**/*.key
+**/*.pem
+**/DEMO_ACCOUNTS.local.md
+**/backups
+**/*.tsbuildinfo

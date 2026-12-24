@@ -1,0 +1,32 @@
+.cinematic-management{--management-ink:#0F172A;--management-gilt:#e6bf7d;font-family:Inter,"Plus Jakarta Sans",system-ui,sans-serif}
+.management-scene{position:absolute;inset:0;overflow:hidden;background:var(--management-ink);color:#FAF6F0;opacity:var(--film,1)}
+.management-halo{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 44%,#273248 0%,transparent 66%),linear-gradient(145deg,#17243c,#0F172A 57%);opacity:.86}
+.management-outline{position:absolute;inset:4.5% 4% 5%;width:92%;height:90%;color:var(--management-gilt);stroke:currentColor;stroke-width:.75;opacity:.56;stroke-dasharray:1;stroke-dashoffset:var(--line,1)}
+.management-blueprint{position:absolute;left:50%;top:52%;width:min(91vw,1000px);height:auto;color:#d8b17a;opacity:var(--building,0);transform:translate(-50%,calc(-50% + var(--building-rise,0%)))}
+.management-blueprint [pathLength]{stroke-dasharray:1;stroke-dashoffset:var(--building-line,1)}
+.management-identity{position:absolute;z-index:3;inset:50% 0 auto;text-align:center;opacity:var(--wordmark,0);
+  transform:translateY(calc(-50% + var(--word-y,0%))) scale(var(--word-scale,1));transform-origin:50% 45%}
+.management-emblem{display:grid;place-items:center;margin:0 auto 20px;width:56px;height:56px;border:1px solid #e6bf7d81;border-radius:13px;color:var(--management-gilt);background:#0f172ac9}
+.management-emblem svg{width:29px;height:29px;stroke-dasharray:1;stroke-dashoffset:var(--line,1)}
+.management-wordmark{font-size:clamp(29px,8vw,105px);line-height:1.05;letter-spacing:.09em;padding-left:.09em;white-space:nowrap;font-weight:760;text-shadow:0 0 28px #0f172a}
+.management-identity p{font-size:clamp(13px,1.65vw,23px);line-height:1.3;margin:.9em 14px;color:var(--management-gilt)}
+.management-network,.management-agents{position:absolute;inset:46% 0 auto;margin:auto;width:min(84vw,735px);pointer-events:none}
+.management-network{opacity:var(--network,0);transform:translateY(calc((1 - var(--network,0)) * 12px))}
+.management-agents{opacity:var(--nodes,0);transform:translateY(calc((1 - var(--nodes,0)) * 12px))}
+.management-chapter{text-transform:uppercase;font-size:11px;font-weight:700;letter-spacing:.21em;color:#eace93;text-align:center;margin:0 0 23px}
+.management-modules{display:grid;position:relative;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:11px;text-align:center}
+.management-modules div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:51px;
+  opacity:var(--appear,0);transform:translateY(calc((1 - var(--appear,0)) * 9px));font-size:clamp(11px,1.3vw,15px);color:#FAF6F0}
+.management-modules svg{width:25px;height:25px;color:#eace93;filter:drop-shadow(0 0 4px #0F172A)}
+.management-connections,.management-links{position:absolute;inset:23px 0 0;width:100%;height:calc(100% - 20px);stroke:#d2a663;fill:none;opacity:.31}
+.management-agent-map{display:grid;grid-template-columns:1fr .6fr 1fr;align-items:center;min-height:190px;position:relative}
+.management-links{inset:0;height:100%;stroke-dasharray:1;stroke-dashoffset:var(--signal,1);opacity:.65}
+.management-agent-group,.management-core{position:relative;z-index:2}
+.management-agent-group div{display:flex;align-items:center;gap:7px;padding-block:9px;font-size:clamp(10px,1.28vw,14px);color:#FAF6F0;white-space:nowrap}
+.management-agent-group:first-of-type div{justify-content:flex-end}
+.management-agent-group b{display:inline-flex;padding:2px 5px;border:1px solid #eace9380;color:#f1d49b;border-radius:4px;background:#17243c}
+.management-agent-group span{background:#17243c;box-shadow:0 0 12px 4px #17243c}
+.management-core{display:grid;place-items:center;width:66px;aspect-ratio:1;margin:auto;border:1px solid #efd294;border-radius:50%;color:#f4d79d;background:#17243c;font-weight:700;box-shadow:0 0 35px #c49a422e}
+.management-access{position:absolute;top:55%;width:100%;margin:0;text-align:center;color:#e6bf7d;font-size:clamp(13px,1.8vw,21px);opacity:var(--access,0)}
+@media(max-width:540px){.management-agents,.management-network{width:89vw;top:44%}.management-agent-map{grid-template-columns:1fr 51px 1fr}.management-core{width:46px}.management-agent-group div{gap:3px}.management-emblem{width:47px;height:47px;margin-bottom:14px}}
+@media(max-height:550px){.management-identity{top:45%}.management-agents,.management-network{inset:43% 0 auto}.management-modules div{min-height:37px}.management-agent-map{min-height:117px}.management-agent-group div{padding-block:4px}.management-chapter{margin-bottom:9px}.management-emblem{margin-bottom:7px}}

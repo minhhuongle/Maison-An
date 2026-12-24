@@ -1,0 +1,264 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("LUXORA_SQLITE_URL")
+}
+
+model HotelGroup {
+  id           String @id @default(uuid())
+  code         String @unique
+  name         String
+  legalName    String
+  headquarters String
+  baseCurrency String
+  timezone     String
+  status       String
+  brands       Brand[]
+  properties   Property[]
+  assignments  UserAssignment[]
+  audits       AuditLog[]
+
+  @@map("HotelGroups")
+}
+
+model Brand {
+  id           String @id @default(uuid())
+  hotelGroupId String
+  code         String
+  name         String
+  positioning  String
+  accentColor  String
+  description  String
+  status       String
+  hotelGroup   HotelGroup @relation(fields: [hotelGroupId], references: [id])
+  properties   Property[]
+  assignments  UserAssignment[]
+
+  @@unique([hotelGroupId, code])
+  @@unique([id, hotelGroupId])
+  @@map("Brands")
+}
+
+model Property {
+  id           String @id @default(uuid())
+  hotelGroupId String
+  brandId      String
+  code         String
+  name         String
+  propertyType String
+  starRating   Int
+  city         String
+  country      String
+  address      String
+  currency     String
+  totalRooms   Int
+  checkInTime  String
+  checkOutTime String
+  status       String
+  hotelGroup   HotelGroup @relation(fields: [hotelGroupId], references: [id])
+  brand        Brand @relation(fields: [brandId, hotelGroupId], references: [id, hotelGroupId])
+  buildings    Building[]
+  floors       Floor[]
+  roomTypes    RoomType[]
+  rooms        Room[]
+  assignments  UserAssignment[]
+  records      BusinessRecord[]
+
+  @@unique([hotelGroupId, code])
+  @@unique([id, brandId, hotelGroupId])
+  @@map("Properties")
+}
+
+model Building {
+  id          String @id @default(uuid())
+  propertyId  String
+  code        String
+  name        String
+  totalFloors Int
+  property    Property @relation(fields: [propertyId], references: [id])
+  floors      Floor[]
+  rooms       Room[]
+
+  @@unique([propertyId, code])
+  @@unique([id, propertyId])
+  @@map("Buildings")
+}
+
+model Floor {
+  id          String @id @default(uuid())
+  propertyId  String
+  buildingId  String
+  floorNumber Int
+  name        String
+  wing        String?
+  property    Property @relation(fields: [propertyId], references: [id])
+  building    Building @relation(fields: [buildingId, propertyId], references: [id, propertyId])
+  rooms       Room[]
+
+  @@unique([id, buildingId, propertyId])
+  @@map("Floors")
+}
+
+model RoomType {
+  id         String @id @default(uuid())
+  propertyId String
+  code       String
+  name       String
+  category   String
+  areaSqm    Float
+  bedConfig  String
+  baseRate   Float
+  property   Property @relation(fields: [propertyId], references: [id])
+  rooms      Room[]
+
+  @@unique([propertyId, code])
+  @@unique([id, propertyId])
+  @@map("RoomTypes")
+}
+
+model Room {
+  id                 String @id @default(uuid())
+  propertyId         String
+  buildingId         String
+  floorId            String
+  roomTypeId         String
+  roomNumber         String
+  occupancyStatus    String
+  housekeepingStatus String
+  availabilityStatus String
+  viewType           String
+  currentRate        Float
+  guestName          String?
+  vipTier            Int?
+  checkOutDate       String?
+  notes              String?
+  lastInspectedAt    String
+  property           Property @relation(fields: [propertyId], references: [id])
+  building           Building @relation(fields: [buildingId, propertyId], references: [id, propertyId])
+  floor              Floor @relation(fields: [floorId, buildingId, propertyId], references: [id, buildingId, propertyId])
+  roomType           RoomType @relation(fields: [roomTypeId, propertyId], references: [id, propertyId])
+
+  @@unique([buildingId, roomNumber])
+  @@map("Rooms")
+}
+
+model Role {
+  code         String @id
+  name         String
+  description  String
+  defaultScope String
+  permissions  Json
+  assignments  UserAssignment[]
+
+  @@map("Roles")
+}
+
+model User {
+  id           String @id @default(uuid())
+  email        String @unique
+  passwordHash String
+  fullName     String
+  title        String
+  department   String
+  isActive     Boolean @default(true)
+  status       String @default("ACTIVE")
+  tokenVersion Int @default(0)
+  hasCompletedTour Boolean @default(false)
+  loginCount   Int @default(0)
+  preferredLanguage String?
+  requestedRoleCode String?
+  createdAt    DateTime @default(now())
+  assignment   UserAssignment?
+  sessions     AuthSession[]
+  audits       AuditLog[]
+
+  @@map("Users")
+}
+
+model UserAssignment {
+  userId       String @id
+  roleCode     String
+  scopeLevel   String
+  hotelGroupId String
+  brandId      String?
+  propertyId   String?
+  user         User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role         Role @relation(fields: [roleCode], references: [code])
+  hotelGroup   HotelGroup @relation(fields: [hotelGroupId], references: [id])
+  brand        Brand? @relation(fields: [brandId, hotelGroupId], references: [id, hotelGroupId])
+  property     Property? @relation(fields: [propertyId, brandId, hotelGroupId], references: [id, brandId, hotelGroupId])
+
+  @@map("UserAssignments")
+}
+
+model AuthSession {
+  id        String @id @default(uuid())
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  revokedAt DateTime?
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("AuthSessions")
+}
+
+model AuthKey {
+  id     String @id
+  secret String
+}
+
+model AuditLog {
+  id           String @id @default(uuid())
+  userId       String?
+  hotelGroupId String
+  actorName    String
+  actorRole    String
+  action       String
+  resourceType String
+  resourceId   String
+  scopeContext String
+  details      String?
+  createdAt    DateTime @default(now())
+  user         User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  hotelGroup   HotelGroup @relation(fields: [hotelGroupId], references: [id])
+
+  @@index([hotelGroupId, createdAt])
+  @@map("AuditLogs")
+}
+
+model BusinessRecord {
+  collection String
+  recordId   String
+  position   Int
+  propertyId String?
+  payload    Json
+  property   Property? @relation(fields: [propertyId], references: [id])
+
+  @@id([collection, recordId])
+  @@index([propertyId])
+  @@index([collection, propertyId, position])
+  @@map("BusinessRecords")
+}
+
+model CustomerProfile {
+  hotelGroupId String
+  guestId String
+  name String
+  email String?
+  phone String?
+  loyaltyTier String
+  totalSpent BigInt
+  nights Int
+  @@id([hotelGroupId, guestId])
+  @@map("CustomerProfiles")
+}
+
+model WorkspaceState {
+  namespace String @id
+  payload   Json
+}
+

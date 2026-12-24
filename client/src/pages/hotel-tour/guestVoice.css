@@ -1,0 +1,20 @@
+.guest-voice { min-width:0; text-align:left; color:#0f172a; }
+.ma-sale .guest-voice { margin-bottom:12px; }
+.guest-voice .guest-voice-row {
+  display:grid; grid-template-columns:40px minmax(0,1fr) 40px; gap:4px; align-items:center;
+  border:1px solid #dbc59b; background:white; border-radius:24px; padding:3px;
+}
+.guest-voice-row:focus-within { box-shadow:0 0 0 1px #b8860b; }
+.guest-voice .guest-voice-row input {
+  width:100%; min-width:0; margin:0; border:0; padding:0 3px; background:none; color:#0f172a;
+  font:inherit; font-size:14px; outline:none; box-shadow:none;
+}
+.guest-voice .guest-voice-row button {
+  display:grid; place-items:center; justify-content:center; width:40px; height:40px; min-height:40px;
+  border:0; border-radius:50%; padding:0; margin:0; color:#815d0a; background:#faf6f0;
+}
+.guest-voice .guest-voice-row [data-guest-mic] { color:#f3d18a; background:#0f172a; }
+.guest-voice .guest-voice-row button:is(:hover,:focus-visible,[aria-pressed=true]) { color:#0f172a; background:#eed196; }
+.guest-voice [role=status]:not(:empty) { padding:8px 6px 0; font-size:13px; line-height:1.45; overflow-wrap:anywhere; }
+.guest-voice [role=status] small { display:block; color:#76540a; }
+@media (pointer:coarse) { .guest-voice .guest-voice-row input { font-size:16px; } }

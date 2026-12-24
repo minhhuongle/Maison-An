@@ -1,0 +1,38 @@
+.demo-account-picker {
+  width: min(620px, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  background: #faf6f0;
+  color: #0f172a;
+  border: 1px solid #d8bc84;
+  border-radius: 12px;
+  box-shadow: 0 18px 65px #0f172a55;
+}
+.demo-account-picker::backdrop { background: #0f172a99; }
+.demo-account-picker header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  position: sticky;
+  top: 0;
+  background: #faf6f0;
+  border-bottom: 1px solid #e8dcc4;
+  padding: .85rem 1rem;
+}
+.demo-account-picker h2 { margin: 0; font-size: 1.25rem; }
+.demo-account-picker ul { list-style: none; margin: 0; padding: .5rem 1rem; }
+.demo-account-picker li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .6rem 1rem;
+  align-items: center;
+  padding: .75rem 0;
+  border-bottom: 1px solid #e8dcc4;
+}
+.demo-account-picker li:last-child { border: 0; }
+.demo-account-picker p { margin: .15rem 0; font-size: .83rem; overflow-wrap: anywhere; }
+.demo-account-picker button { min-height: 40px; padding: .45rem .7rem; border: 1px solid #b8860b; border-radius: 6px; background: #fff; color: #0f172a; cursor: pointer; }
+.demo-account-picker button:focus-visible { outline: 2px solid #b8860b; outline-offset: 2px; }
+@media (max-width: 480px) { .demo-account-picker li { grid-template-columns: 1fr; justify-items: start; } }

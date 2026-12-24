@@ -1,0 +1,28 @@
+.aur-payment {
+  display:grid;
+  gap:14px;
+  padding:18px;
+  background:#faf6f0;
+  border:1px solid #dfd1b8;
+  color:#0f172a;
+}
+.aur-payment p {margin:0;line-height:1.5}
+.aur-payment .field {min-width:0}
+.aur-payment select {width:100%;max-width:100%}
+.aur-bank {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px 22px;
+  background:#fff;
+  padding:12px;
+  border:1px solid #e8dcc4;
+}
+.aur-bank canvas {display:block;width:min(228px,100%);height:auto;margin:auto;image-rendering:pixelated}
+.aur-bank div {flex:1 1 218px;min-width:0;overflow-wrap:anywhere;display:grid;gap:4px}
+.aur-bank b {font-size:1.35rem;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+.aur-bank span,.aur-bank p {color:#65583d;font-size:.88rem;margin-top:6px}
+@media(max-width:520px){
+  .aur-payment {padding:12px}
+  .aur-bank {text-align:center}
+}

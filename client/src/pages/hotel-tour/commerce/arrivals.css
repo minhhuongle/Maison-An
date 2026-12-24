@@ -1,0 +1,14 @@
+.ma-hud .ma-arrivals{display:flex;align-items:center;max-width:100%}
+.ma-hud .ma-arrivals .ma-arrival-toggle{display:flex;align-items:center;gap:6px;color:#ffe5a7;border:1px solid #dab77761;font-size:12px}
+.ma-arrivals :is(.ma-visit-list,output){position:absolute;bottom:calc(100% + 7px);right:0;width:min(320px,95%);border:1px solid #dfc798;background:#faf6f0;color:#0f172a;box-shadow:0 5px 22px #09172f35;border-radius:14px;padding:12px;font:13px/1.42 system-ui;text-align:left;white-space:normal;z-index:5}
+.ma-arrivals .ma-visit-list{max-height:min(32vh,255px);overflow:auto;overscroll-behavior:contain}
+.ma-visit-list header{display:flex;align-items:center;justify-content:space-between}
+.ma-visit-list p{margin:4px 0 7px}
+.ma-visit-list small{color:#76520d}
+.ma-hud .ma-arrivals [data-confirm-visit]{margin-left:4px;background:#102135;color:#faf6f0;padding:6px 12px}
+.ma-arrivals [data-offer] p{margin:4px 0 8px}
+.ma-visit-list div,.ma-visit-list details{border-top:1px solid #dfc798;padding-top:7px;margin-top:8px}
+.ma-visit-list summary{cursor:pointer}
+.ma-hud .ma-visit-list button{background:#102135;color:#faf6f0;padding:6px 12px}
+.ma-hud .ma-visit-list header button{font-size:18px;padding:1px 8px}
+.ma-head-line{display:block;max-width:min(205px,43vw);width:max-content;padding:7px 10px;border-radius:12px 12px 12px 3px;background:#faf6f0f5;color:#0f172a;border:1px solid #dfc798;box-shadow:0 4px 12px #0f172a20;font:600 12px/1.35 system-ui;text-align:center;white-space:normal;pointer-events:none}
