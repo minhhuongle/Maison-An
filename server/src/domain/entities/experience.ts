@@ -69,7 +69,7 @@ export interface WalkInOrder {
   kind: 'ROOM' | 'TEA' | 'POOL'; state: 'HELD' | 'PAID' | 'EXPIRED'; expiresAt: number;
 }
 
-export const experienceNamespace = 'luxoraExperience';
+export const experienceNamespace = 'maisonanExperience';
 export function emptyExperience() {
   return {
     identities: [] as GuestIdentity[], bookings: [] as ExperienceBooking[], reviews: [] as PulseReview[],

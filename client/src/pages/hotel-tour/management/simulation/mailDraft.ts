@@ -54,6 +54,6 @@ export function calendar(id:string,body:string,due:number){
   }
   return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Maison An//Reminders//VI','BEGIN:VEVENT',
     'UID:'+id+'@maison-an.local','DTSTAMP:'+utc(Date.now()),'DTSTART:'+utc(due),'DURATION:PT15M',
-    'SUMMARY:Maison An · '+text.slice(0,64).replace(/\\+$/,''),'DESCRIPTION:'+text,'BEGIN:VALARM',
+    'SUMMARY:Aurelia Grand Saigon · '+text.slice(0,64).replace(/\\+$/,''),'DESCRIPTION:'+text,'BEGIN:VALARM',
     'TRIGGER:PT0S','ACTION:DISPLAY','DESCRIPTION:'+text,'END:VALARM','END:VEVENT','END:VCALENDAR',''].map(fold).join('\r\n');
 }

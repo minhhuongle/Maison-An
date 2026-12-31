@@ -15,7 +15,7 @@ import {
 import { roomImage, propertyDisplayName } from '../../data/hospitalityMedia';
 import { HospitalityPhoto } from '../media/HospitalityPhoto';
 import { useLocale, LocaleText } from '../../config/language';
-import { luxoraApi } from '../../services/api';
+import { maisonanApi } from '../../services/api';
 import {
   AvailabilityStatus,
   ContextBootstrap,
@@ -26,7 +26,7 @@ import {
   RoomsRatesPayload,
   ScopeParams,
   SeasonalRule,
-} from '../../types/luxora';
+} from '../../types/maisonan';
 import { formatVndFull } from '../../utils/formatters';
 
 interface RoomsAndRatesViewProps {
@@ -107,7 +107,7 @@ export function RoomsAndRatesView({
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await luxoraApi.getRoomsAndRates(scope);
+      const res = await maisonanApi.getRoomsAndRates(scope);
       setData(res);
       if (res.roomTypes.length > 0 && !planForm.roomTypeId) {
         setPlanForm((prev) => ({
@@ -149,7 +149,7 @@ export function RoomsAndRatesView({
     setSaving(true);
     setError(null);
     try {
-      await luxoraApi.updateRoomStatus(scope, selectedRoom.id, {
+      await maisonanApi.updateRoomStatus(scope, selectedRoom.id, {
         occupancyStatus: editOp,
         housekeepingStatus: editHk,
         availabilityStatus: editAvail,
@@ -170,7 +170,7 @@ export function RoomsAndRatesView({
     setSaving(true);
     setError(null);
     try {
-      await luxoraApi.saveRatePlan(scope, {
+      await maisonanApi.saveRatePlan(scope, {
         ...planForm,
         weekdayRate: Number(planForm.weekdayRate),
         weekendRate: Number(planForm.weekendRate),
@@ -191,7 +191,7 @@ export function RoomsAndRatesView({
     setSaving(true);
     setError(null);
     try {
-      await luxoraApi.saveSeasonalRule(scope, {
+      await maisonanApi.saveSeasonalRule(scope, {
         ...ruleForm,
         multiplierPct: Number(ruleForm.multiplierPct),
         overrideRate: ruleForm.overrideRate ? Number(ruleForm.overrideRate) : undefined,
@@ -321,7 +321,7 @@ export function RoomsAndRatesView({
                                 key={room.id}
                                 type="button"
                                 onClick={() => openRoomModal(room)}
-                                className="luxora-surface min-w-0 space-y-2.5 p-3 text-left transition-colors hover:border-luxora-gold"
+                                className="maisonan-surface min-w-0 space-y-2.5 p-3 text-left transition-colors hover:border-maisonan-gold"
                               >
                                 <HospitalityPhoto image={roomImage(room.roomTypeId, room.roomTypeName, room.roomCategory)}
                                   className="aspect-[16/9] w-full rounded-lg" />
@@ -357,7 +357,7 @@ export function RoomsAndRatesView({
                                   <div className="flex items-center justify-between text-[10px]">
                                     <span className="text-slate-400">{tr('Buồng phòng', 'Housekeeping')}</span>
                                     <span
-                                      className={`luxora-badge px-2 py-0.5 rounded font-semibold ${
+                                      className={`maisonan-badge px-2 py-0.5 rounded font-semibold ${
                                         HK_STYLES[room.housekeepingStatus]
                                       }`}
                                     >
@@ -366,7 +366,7 @@ export function RoomsAndRatesView({
                                   </div>
                                   <div className="flex items-center justify-between text-[10px]">
                                     <span className="text-slate-400">{tr('Tình trạng mở bán', 'Availability')}</span>
-                                    <span className={`luxora-badge px-2 py-0.5 rounded font-semibold ${avail.cls}`}>
+                                    <span className={`maisonan-badge px-2 py-0.5 rounded font-semibold ${avail.cls}`}>
                                       {label(room.availabilityStatus)}
                                     </span>
                                   </div>

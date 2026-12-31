@@ -1,5 +1,5 @@
-import {useMemo} from 'react';
-import {CanvasTexture,Float32BufferAttribute,RepeatWrapping,SRGBColorSpace} from 'three';
+import {useLayoutEffect,useMemo} from 'react';
+import {BufferGeometry,CanvasTexture,Float32BufferAttribute,RepeatWrapping,SRGBColorSpace} from 'three';
 import type {Rect} from './building';
 
 type Finish='stone'|'runner'|'timber'|'teak'|'wool'|'walnut';
@@ -85,7 +85,7 @@ function subtract([x,z,w,d]:Rect,[u,v,a,b]:Rect):Rect[]{
 }
 export function FinishPlane({kind,area,y=.002,cuts=[],across=false}:{kind:Finish;area:Rect;y?:number;cuts?:Rect[];across?:boolean}){
   const signature=area.join(',')+'|'+cuts.join(',');
-  const [position,uv]=useMemo(()=>{
+  const geometry=useMemo(()=>{
     const pos:number[]=[],coords:number[]=[];
     const runner=kind==='runner'||kind==='wool';
     const pitch=kind==='stone'?13:3.6;
@@ -97,12 +97,16 @@ export function FinishPlane({kind,area,y=.002,cuts=[],across=false}:{kind:Finish
         else coords.push(u/pitch,v/pitch);
       }
     }
-    return [new Float32BufferAttribute(pos,3),new Float32BufferAttribute(coords,2)];
+    // Keep attributes attached until dispose. Separate R3F primitive children
+    // detach before WebGLGeometries can release their position and UV buffers.
+    const g=new BufferGeometry();
+    g.setAttribute('position',new Float32BufferAttribute(pos,3));
+    g.setAttribute('uv',new Float32BufferAttribute(coords,2));
+    g.computeVertexNormals();
+    return g;
   },[signature,kind,y,across]);
-  return <mesh receiveShadow>
-    <bufferGeometry onUpdate={g=>g.computeVertexNormals()}>
-      <primitive object={position} attach="attributes-position"/><primitive object={uv} attach="attributes-uv"/>
-    </bufferGeometry>
+  useLayoutEffect(()=>()=>geometry.dispose(),[geometry]);
+  return <mesh name="finish" receiveShadow geometry={geometry}>
     <meshStandardMaterial map={makeMap(kind)} color="#fffaf4" roughness={kind==='stone'?.37:.84}/>
   </mesh>;
 }

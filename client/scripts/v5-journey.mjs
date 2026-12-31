@@ -35,11 +35,11 @@ export function journeyDriver({rpc,ev}){
      console.log('Staff cabin mesh click',floor,x,y);
      await clickPoint(x,y);
    }
-   await state('floor',String([1,6,2,3,4,5][floor-1]));
+   await state('floor',String([1,6,7,2,3,8,4,5][floor-1]));
    await state('staffLift','IDLE');
  }
  const leaf=async()=>{
-   const [x,y]=await until(()=>ev('(()=>{const c='+canvas+',b=c.getBoundingClientRect(),pt=c.dataset.doorLeaf;return pt?JSON.parse(pt).map((v,i)=>Math.round(i?Math.max(b.height*.62,v)+b.top:v+b.left)):c.dataset.doorPhase==="CLOSED"&&[b.left+b.width*.58,b.top+b.height*.65]})()'),'target leaf');
+   const [x,y]=await until(()=>ev('(()=>{const c='+canvas+',b=c.getBoundingClientRect(),pt=c.dataset.doorLeaf;return pt?JSON.parse(pt).map((v,i)=>Math.round(i?v+b.top:v+b.left)):c.dataset.doorPhase==="CLOSED"&&[b.left+b.width*.58,b.top+b.height*.65]})()'),'target leaf');
    await clickPoint(x,y);
  };
  async function forward(ms){
@@ -53,10 +53,11 @@ export function journeyDriver({rpc,ev}){
 export async function enterBoardroom({rpc,ev,snapshot=async()=>{}}){
  const {click,state,travel,ride,leaf,forward}=journeyDriver({rpc,ev});
  await ev('document.querySelector(".sim-stage").scrollIntoView({block:"center",behavior:"instant"})');
- await travel('doors');await click('[data-use=doors]');await snapshot('bellboy');
+ if(await ev('!!document.querySelector("[data-return]")'))await click('[data-return]');
+ await travel('doors');await snapshot('bellboy');
  await state('stage','lobby');await state('walking','false');await snapshot('lobby');
  if(process.argv.includes('--all-staff-stops')){
-   for(const floor of [3,4,5,6,1])await ride(floor,name=>snapshot(name+'-'+floor));
+   for(const floor of [3,4,5,6,7,8,1])await ride(floor,name=>snapshot(name+'-'+floor));
  }
  await ride(2,process.argv.includes('--mesh-lift')?snapshot:undefined);await travel('mg-entry');await snapshot('glass');
  await leaf();await state('executiveDoor','true');await sleep(420);

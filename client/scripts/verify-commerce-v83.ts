@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import {advanceDue,allocate,apply,balance,cardValid,createBook,lines,net,quote,remaining,validPass,type Method,type Command} from '../src/pages/hotel-tour/commerce/ledger';
-import {advanceBook,freeze,totals,type Cut} from '../src/pages/hotel-tour/commerce/settlement';
+import {estateAt} from '../src/pages/hotel-tour/estate';
+import {advanceBook,freeze,totals as overall,type Cut} from '../src/pages/hotel-tour/commerce/settlement';
 import {Workspace} from '../src/pages/hotel-tour/management/simulation/workspace';
+// Isolate the guest ledger under test from concurrent banquet and parking receipts.
+function totals(b:ReturnType<typeof createBook>){
+ const t=overall(b),other=estateAt(b.id.replace(/^AGS:/,''),b.now).total;
+ return {...t,income:t.income-other,received:t.received-other};
+}
 const d=Date.UTC(2026,11,19)/86400000;
 const work={profile:'Chị Hương',tasks:[],signals:[],meetings:[]};
 let book=createBook('AGS:test',d*1440+840),n=0,cuts:Cut[]=[];
@@ -12,6 +18,7 @@ function cmd(c:Command,gm=false){
  book=copy;return result;
 }
 const f=()=>book.folios[0],id='F0001';
+// The 405 → 406 incident uses Deluxe (T4), two nights at 2,000,000 VND each.
 const reserve=(room='405',start=d,end=d+2)=>cmd({type:'reserve',room,start,end,people:1});
 function pay(method:Method,full=false,purpose:'advance'|'order'|'balance'='advance'){
  cmd({type:'pay',id,method,purpose,full});
@@ -29,10 +36,10 @@ function serve(item:string,post=true){
  cmd({type:'serve',id});assert.throws(()=>cmd({type:'serve',id}));
 }
 reserve('405',d+1,d+3);assert.throws(()=>reserve('405',d+1,d+2));assert.throws(()=>cmd({type:'assign',id}));
-pay('cash');assert.equal(net(book,f()),3000000);assert.equal(advanceDue(book,f()),0);
+pay('cash');assert.equal(net(book,f()),2000000);assert.equal(advanceDue(book,f()),0);
 assert.throws(()=>cmd({type:'assign',id}));assert.throws(()=>cmd({type:'pay',id,method:'qr',purpose:'advance'}));
 cmd({type:'bags',id});wait(1,840);cmd({type:'assign',id});assert(cardValid(book,f()));
-assert.throws(()=>cmd({type:'assign',id}));assert.throws(()=>cmd({type:'reserve',room:'303',people:5,start:d+2,end:d+3}));
+assert.throws(()=>cmd({type:'assign',id}));assert.throws(()=>cmd({type:'reserve',room:'403',people:5,start:d+2,end:d+3}));
 console.log('P01 P02 prepaid, future, overlapping, capacity, repeated handoff OK');
 reset();reserve();
 for(const outcome of ['cancel','failed'] as const){
@@ -45,13 +52,13 @@ cmd({type:'pay',id,purpose:'advance',method:'cash'});assert.throws(()=>cmd({type
 cmd({type:'result',id,intent:f().payment!.id,outcome:'cancel'});
 cmd({type:'pay',id,purpose:'advance',method:'card'});const intent=f().payment!.id;
 cmd({type:'result',id,intent,outcome:'unknown'});assert.throws(()=>pay('card'));
-cmd({type:'result',id,intent,outcome:'verify'});assert.equal(net(book,f()),3000000);
+cmd({type:'result',id,intent,outcome:'verify'});assert.equal(net(book,f()),2000000);
 console.log('P03 P04 short cash, card failure, cancel, expiry, verification OK');
-for(const [immediate,full,expected] of [[false,false,3850000],[true,false,3600000],[false,true,850000]] as const){
+for(const [immediate,full,expected] of [[false,false,2850000],[true,false,2600000],[false,true,850000]] as const){
  reset();inRoom(full);
- assert.equal(quote(f()),6000000);assert.equal(totals(book).income,0);
+ assert.equal(quote(f()),4000000);assert.equal(totals(book).income,0);
  wait(0,870);serve('minibar');wait(0,960);serve('tea');wait(0,1140);serve('cocktail',!immediate);
- wait(0,1439);assert.equal(totals(book).income,3850000);
+ wait(0,1439);assert.equal(totals(book).income,2850000);
  wait(1,820);assert(f().incident);assert.throws(()=>cmd({type:'move',id}));
  assert.throws(()=>cmd({type:'approve',id}));cmd({type:'approve',id},true);cmd({type:'move',id});cmd({type:'gift',id});
  assert.throws(()=>cmd({type:'gift',id}));assert.equal(totals(book).cost,120000);
@@ -62,8 +69,8 @@ for(const [immediate,full,expected] of [[false,false,3850000],[true,false,360000
  assert.throws(()=>cmd({type:'close',id}));cmd({type:'dispute',id});assert.throws(()=>pay('qr',false,'balance'));
  cmd({type:'resolve',id},true);pay('qr',false,'balance');cmd({type:'close',id});
  assert.throws(()=>cmd({type:'close',id}));assert.equal(book.rooms['406'],'dirty');
- assert.equal(net(book,f()),6850000);assert.equal(totals(book).income,0);
- assert.equal(allocate(lines(book,f())).reduce((n,a)=>n+a.amount,0),6850000);
+ assert.equal(net(book,f()),4850000);assert.equal(totals(book).income,0);
+ assert.equal(allocate(lines(book,f())).reduce((n,a)=>n+a.amount,0),4850000);
  console.log('P05 P08 P09 immediate',immediate,'full',full,'settled',expected,'OK');
 }
 for(const ticket of ['pool','tea','both'] as const){
@@ -76,12 +83,12 @@ for(const ticket of ['pool','tea','both'] as const){
 }
 console.log('P06 tickets, capacity, benefits and expiry OK');
 reset();reserve();pay('cash');cmd({type:'cancel',id});
-const refund:Command={type:'refund',id,ref:book.rows.find(r=>r.method)!.id,amount:1500000,reason:'Khách hủy'};
-assert.throws(()=>cmd(refund));cmd(refund,true);assert.throws(()=>cmd({...refund,amount:1500001},true));
+const refund:Command={type:'refund',id,ref:book.rows.find(r=>r.method)!.id,amount:1000000,reason:'Khách hủy'};
+assert.throws(()=>cmd(refund));cmd(refund,true);assert.throws(()=>cmd({...refund,amount:1000001},true));
 cmd(refund,true);assert.equal(totals(book).received,0);assert.equal(totals(book).income,0);
 reset();inRoom(true);wait(1,600);cmd({type:'inspect',id});cmd({type:'extra',id});cmd({type:'accept',id});
-assert.equal(balance(book,f()),-2850000);assert.throws(()=>cmd({type:'close',id}));
-cmd({...refund,amount:2850000},true);cmd({type:'close',id});assert.equal(balance(book,f()),0);
+assert.equal(balance(book,f()),-1850000);assert.throws(()=>cmd({type:'close',id}));
+cmd({...refund,amount:1850000},true);cmd({type:'close',id});assert.equal(balance(book,f()),0);
 console.log('P07 P09 authority, partial + full refunds and early checkout OK');
 reset();wait(3,0);assert.equal(cuts.length,6);assert.equal(new Set(cuts.map(c=>c.id)).size,6);
 wait(2,0);assert.equal(cuts.length,6);assert.equal(totals(cuts[0].book).income,0);

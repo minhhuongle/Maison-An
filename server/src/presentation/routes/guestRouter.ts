@@ -7,7 +7,7 @@ import { isLanguage } from '../../domain/entities/language';
 import { touchpointService } from '../../application/services/touchpointService';
 import { publishServiceEvent } from './serviceEvents';
 
-const cookieKey = 'luxora_guest';
+const cookieKey = 'maisonan_guest';
 const cookieOptions = { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict' as const, path: '/api/guest' };
 const visits = new Map<string, { expires: number; count: number }>();
 export const guestRouter = Router();
@@ -15,7 +15,7 @@ function input(req: Request): BusinessInput {
   return req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
 }
 function token(req: Request) {
-  const cookie = req.header('cookie')?.match(/(?:^|;\s*)luxora_guest=([A-Za-z0-9_-]{43})(?:;|$)/);
+  const cookie = req.header('cookie')?.match(/(?:^|;\s*)maisonan_guest=([A-Za-z0-9_-]{43})(?:;|$)/);
   return cookie?.[1];
 }
 function handler(action: (req: Request, res: Response) => unknown) {

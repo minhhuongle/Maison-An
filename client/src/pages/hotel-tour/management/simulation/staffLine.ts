@@ -13,7 +13,7 @@ export const serviceLines:Line[]=[
   {floor:1,role:'desk',id:'front',name:'Quầy Lễ tân',agent:'A31',check:'A33'},
   {floor:1,role:'attendant',id:'lobby',name:'Hỗ trợ sảnh',agent:'A35',check:'A35'},
   {floor:1,role:'security',id:'security',name:'An ninh sảnh',agent:'A64',unit:'safety'},
-  ...([2,3,4] as const).map((floor):Line=>({floor,role:'house',id:'service-'+floor,name:'Buồng phòng T'+physicalFloor[floor],agent:'A38',unit:'house'})),
+  ...([2,3,8,4] as const).map((floor):Line=>({floor,role:'house',id:'service-'+floor,name:'Buồng phòng T'+physicalFloor[floor],agent:'A38',unit:'house'})),
   {floor:5,role:'bartender',id:'bar',name:'Sky Bar',agent:'A46',unit:'food'},
   {floor:5,role:'lifeguard',id:'pool',name:'Cứu hộ hồ bơi',agent:'A65',check:'A65'},
   {floor:5,role:'attendant',id:'lounge',name:'Phục vụ sân thượng',agent:'A47',check:'A47'}

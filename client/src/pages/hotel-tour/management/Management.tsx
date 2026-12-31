@@ -426,7 +426,7 @@ export default function Management({ state, world, focusCanvas, setPreset, hidde
         onPointerUp={() => world.keys.delete(key)} onPointerCancel={() => world.keys.delete(key)} onLostPointerCapture={() => world.keys.delete(key)}>{['↑','←','↓','→'][i]}</button>)}
     </div>}
     {!hidden && surface && <section role="dialog" aria-labelledby="management-title" className={'mg-panel mg-'+surface} data-mg-surface={surface} data-sc01={campaign.status} data-day={campaign.day}>
-      <header><h3 id="management-title" ref={heading} tabIndex={-1}>{surface === 'phone' ? 'Maison An' :
+      <header><h3 id="management-title" ref={heading} tabIndex={-1}>{surface === 'phone' ? 'Aurelia Grand Saigon' :
         surface === 'laptop' ? tr('Laptop điều hành','Executive laptop') : surface === 'meeting' ? 'Executive Boardroom' :
         surface === 'document' ? tr('Hồ sơ điều hành','Executive documents') : surface==='pantry'?'Executive Pantry':
         surface === 'inspection' ? tr('Kiểm tra vận hành','Operations inspection') :

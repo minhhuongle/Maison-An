@@ -1,7 +1,7 @@
 import type { BillingBuyer } from './billing';
 import type { TouchpointWorkspace } from './experienceOps';
 import type { Booking as ExperienceBooking, ExperiencesWorkspace, PulseWorkspace, Review } from './experiences';
-import { Folio, PaymentRecord } from './luxora';
+import { Folio, PaymentRecord } from './maisonan';
 
 export type BusinessPage = 'guests' | 'services' | 'billing' | 'inventory' | 'channels' | 'experiences' | 'pulse' | 'touchpoints';
 export interface PropertyOption { id: string; name: string; currency: string }

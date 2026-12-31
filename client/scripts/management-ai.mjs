@@ -1,8 +1,8 @@
 import { createServer } from 'node:http';
 
-const model = process.env.LUXORA_SIM_MODEL || 'qwen3:4b';
+const model = process.env.MAISONAN_SIM_MODEL || 'qwen3:4b';
 const ollama = 'http://127.0.0.1:11434';
-const origins = new Set((process.env.LUXORA_SIM_ORIGINS ||
+const origins = new Set((process.env.MAISONAN_SIM_ORIGINS ||
   'http://localhost:5173,http://localhost:14602,http://localhost:4173,http://127.0.0.1:4173,http://127.0.0.1:14677')
   .split(',').map(item => item.trim()));
 const role = ['executive assistant','front office','housekeeping','food and beverage','rooftop services','customer experience',

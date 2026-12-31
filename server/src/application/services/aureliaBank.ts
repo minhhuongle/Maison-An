@@ -9,7 +9,7 @@ type Recipient = { account: string; name: string; demoQr?: string };
 // Show the supplied static receipt QR in local demos, without initiating a payment.
 export function receivingBank() {
   const demo = isLocalAuditDemo() && process.env.AURELIA_DEMO_MODE === '1';
-  if (!demo && (process.env.AURELIA_TPBANK_MANUAL !== '1' || process.env.LUXORA_RUNTIME_PROFILE === 'online-demo' ||
+  if (!demo && (process.env.AURELIA_TPBANK_MANUAL !== '1' || process.env.MAISONAN_RUNTIME_PROFILE === 'online-demo' ||
     process.env.NODE_ENV !== 'production' || process.env.AURELIA_DEMO_MODE === '1' || process.env.DEMO_MODE === 'true')) return;
   try {
     const {account, name, demoQr} = JSON.parse(readFileSync(join(homedir(), '.maison-an', 'aurelia-bank.json'), 'utf8')) as Recipient;

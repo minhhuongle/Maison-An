@@ -35,7 +35,7 @@ The account can sign in again with its saved permissions.|Le compte pourra se re
 The registration will be rejected and the account kept suspended.|L’inscription sera refusée et le compte restera suspendu.|登録申請を却下し、アカウントを停止状態で保持します。|가입 신청을 거절하고 계정을 정지 상태로 유지합니다.|注册申请将被拒绝，账号将保持停用。
 This will suspend the account, revoke current sessions and retain the audit record.|Cette action suspendra le compte, révoquera les sessions actives et conservera la trace d’audit.|アカウントを停止し、現在のセッションを失効させ、監査記録を保持します。|계정을 정지하고 현재 세션을 무효화하며 감사 기록을 보존합니다.|此操作将停用账号、撤销当前会话并保留审计记录。
 Initializing the hotel workspace…|Initialisation de l’espace hôtelier…|ホテル運営画面を準備中…|호텔 작업 공간을 초기화하는 중…|正在初始化酒店工作台…
-Cannot connect to Maison An.|Connexion à Maison An impossible.|Maison Anに接続できません。|Maison An에 연결할 수 없습니다.|无法连接 Maison An。
+Cannot connect to Aurelia Grand Saigon.|Connexion à Aurelia Grand Saigon impossible.|Aurelia Grand Saigonに接続できません。|Aurelia Grand Saigon에 연결할 수 없습니다.|无法连接 Aurelia Grand Saigon。
 Open navigation|Ouvrir la navigation|ナビゲーションを開く|탐색 메뉴 열기|打开导航
 Collapse navigation|Réduire la navigation|ナビゲーションを折りたたむ|탐색 메뉴 접기|收起导航
 Close navigation|Fermer la navigation|ナビゲーションを閉じる|탐색 메뉴 닫기|关闭导航

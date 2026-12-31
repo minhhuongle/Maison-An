@@ -10,14 +10,14 @@ import { AuthenticatedUser } from './services/auth';
 import { Language, locales, term, translate, translatedText, useLanguage } from './config/language';
 import { navigationFor } from './config/navigation';
 import { propertyDisplayName } from './data/hospitalityMedia';
-import { luxoraApi } from './services/api';
+import { maisonanApi } from './services/api';
 import {
   ContextBootstrap,
   ExecutiveDashboardPayload,
   HousekeepingStatus,
   OperationalStatus,
   ScopeParams,
-} from './types/luxora';
+} from './types/maisonan';
 
 const AutomationCenter = lazy(() => import('./components/automation/AutomationViews').then(({ AutomationCenter }) => ({ default: AutomationCenter })));
 const WorkforceView = lazy(() => import('./components/automation/AutomationViews').then(({ WorkforceView }) => ({ default: WorkforceView })));
@@ -61,7 +61,7 @@ export function WorkspaceApp({ user, onLogout, onTourComplete, onChangeLanguage 
   const [onboardingAnswered, setOnboardingAnswered] = useState(false);
   const [onboardingSaving, setOnboardingSaving] = useState(false);
   const [onboardingError, setOnboardingError] = useState(false);
-  const [reduceEffects, setReduceEffects] = useState(() => localStorage.getItem('luxora-reduce-effects') === 'true');
+  const [reduceEffects, setReduceEffects] = useState(() => localStorage.getItem('maisonan-reduce-effects') === 'true');
   const lumiButton = useRef<HTMLButtonElement>(null);
   const mainView = useRef<HTMLElement>(null);
   const sidebarCollapsed = isNarrow ? !mobileNavOpen : desktopCollapsed;
@@ -93,7 +93,7 @@ export function WorkspaceApp({ user, onLogout, onTourComplete, onChangeLanguage 
 
   const changeEffects = (reduced: boolean) => {
     setReduceEffects(reduced);
-    localStorage.setItem('luxora-reduce-effects', String(reduced));
+    localStorage.setItem('maisonan-reduce-effects', String(reduced));
   };
   const [intelligenceRevision, setIntelligenceRevision] = useState(0);
   const refreshIntelligence = () => setIntelligenceRevision((value) => value + 1);
@@ -104,7 +104,7 @@ export function WorkspaceApp({ user, onLogout, onTourComplete, onChangeLanguage 
   const [dashboard, setDashboard] = useState<ExecutiveDashboardPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const onboardingKey = `luxora-onboarding/${user.id}/${user.loginCount}`;
+  const onboardingKey = `maisonan-onboarding/${user.id}/${user.loginCount}`;
   const showOnboarding = Boolean(dashboard && !onboardingAnswered &&
     (!user.hasCompletedTour || (user.loginCount === 1 && !sessionStorage.getItem(onboardingKey))));
   const openTour = () => { navigate('dashboard'); setLumiOpen(false); setOnboardingAnswered(true); setTourOpen(true); };
@@ -114,8 +114,8 @@ export function WorkspaceApp({ user, onLogout, onTourComplete, onChangeLanguage 
     setLoading(true);
     setError(null);
     try {
-      const ctx = await luxoraApi.getContext(targetScope);
-      const dash = ctx.activeRole.permissions.includes('dashboard:read') ? await luxoraApi.getExecutiveDashboard(targetScope) : null;
+      const ctx = await maisonanApi.getContext(targetScope);
+      const dash = ctx.activeRole.permissions.includes('dashboard:read') ? await maisonanApi.getExecutiveDashboard(targetScope) : null;
       if (request !== requestVersion.current) return;
       setContext(ctx);
       setDashboard(dash);
@@ -124,7 +124,7 @@ export function WorkspaceApp({ user, onLogout, onTourComplete, onChangeLanguage 
       setError(
         err instanceof Error
           ? err.message
-          : 'Không thể kết nối máy chủ Maison An Backend.'
+          : 'Không thể kết nối máy chủ Aurelia Grand Saigon Backend.'
       );
     } finally {
       if (request === requestVersion.current) setLoading(false);
@@ -146,13 +146,13 @@ export function WorkspaceApp({ user, onLogout, onTourComplete, onChangeLanguage 
     roomId: string,
     patch: { occupancyStatus?: OperationalStatus; housekeepingStatus?: HousekeepingStatus }
   ) => {
-    await luxoraApi.updateRoomStatus(scope, roomId, patch);
-    const updatedDash = await luxoraApi.getExecutiveDashboard(scope);
+    await maisonanApi.updateRoomStatus(scope, roomId, patch);
+    const updatedDash = await maisonanApi.getExecutiveDashboard(scope);
     setDashboard(updatedDash);
   };
 
   const refreshDashboard = useCallback(async () => {
-    const updatedDash = await luxoraApi.getExecutiveDashboard(scope);
+    const updatedDash = await maisonanApi.getExecutiveDashboard(scope);
     setDashboard(updatedDash);
   }, [scope]);
 
@@ -160,11 +160,11 @@ export function WorkspaceApp({ user, onLogout, onTourComplete, onChangeLanguage 
     && context.activeRole.permissions.includes('dashboard:read'));
   useEffect(() => {
     if (!canWatchServiceEvents) return;
-    const events = luxoraApi.serviceEvents(scope);
+    const events = maisonanApi.serviceEvents(scope);
     let revision = 0;
     events.onmessage = () => {
       const received = ++revision;
-      void luxoraApi.getExecutiveDashboard(scope).then((updated) => {
+      void maisonanApi.getExecutiveDashboard(scope).then((updated) => {
         if (received === revision) setDashboard(updated);
       }).catch(() => { /* Leave the current dashboard visible if a refresh fails. */ });
     };
@@ -172,14 +172,14 @@ export function WorkspaceApp({ user, onLogout, onTourComplete, onChangeLanguage 
   }, [canWatchServiceEvents, scope]);
 
   const handleAcknowledgeAlert = async (alertId: string) => {
-    await luxoraApi.acknowledgeAlert(scope, alertId);
-    const updatedDash = await luxoraApi.getExecutiveDashboard(scope);
+    await maisonanApi.acknowledgeAlert(scope, alertId);
+    const updatedDash = await maisonanApi.getExecutiveDashboard(scope);
     setDashboard(updatedDash);
   };
 
   if (loading && !context) {
     return (
-      <div className="min-h-screen bg-luxora-canvas flex flex-col items-center justify-center gap-3 text-[#14213D]">
+      <div className="min-h-screen bg-maisonan-canvas flex flex-col items-center justify-center gap-3 text-[#14213D]">
         <Loader2 className="w-8 h-8 animate-spin text-[#B8860B]" />
         <div className="text-sm font-bold tracking-[0.2em]">{appIdentity.product}</div>
         <div className="text-xs text-slate-500">
@@ -191,10 +191,10 @@ export function WorkspaceApp({ user, onLogout, onTourComplete, onChangeLanguage 
 
   if (error && !context) {
     return (
-      <div className="min-h-screen bg-luxora-canvas flex items-center justify-center p-6">
+      <div className="min-h-screen bg-maisonan-canvas flex items-center justify-center p-6">
         <div className="bg-white border border-rose-200 rounded-xl p-6 max-w-md text-center space-y-3 shadow-sm">
           <div className="text-base font-bold text-[#14213D]">
-            {t('Lỗi kết nối Maison An', 'Cannot connect to Maison An.')}
+            {t('Lỗi kết nối Aurelia Grand Saigon', 'Cannot connect to Aurelia Grand Saigon.')}
           </div>
           <p className="text-xs text-slate-600">{translatedText(error, language)}</p>
           <button
@@ -219,7 +219,7 @@ export function WorkspaceApp({ user, onLogout, onTourComplete, onChangeLanguage 
   const openAlertsCount = alerts.filter((a) => a.status === 'OPEN').length;
 
   return (
-    <div className={`luxora-shell flex h-dvh w-full overflow-hidden text-[#1E293B] ${reduceEffects ? 'luxora-reduced-motion' : ''}`}>
+    <div className={`maisonan-shell flex h-dvh w-full overflow-hidden text-[#1E293B] ${reduceEffects ? 'maisonan-reduced-motion' : ''}`}>
       {isNarrow && mobileNavOpen && <button type="button" className="fixed inset-0 z-30 bg-[#111B33]/55" aria-label={t('Đóng điều hướng', 'Close navigation')} onClick={() => setMobileNavOpen(false)} />}
       <div inert={showOnboarding || tourOpen} className="relative w-16 shrink-0 lg:w-auto">
         <Sidebar
@@ -251,7 +251,7 @@ export function WorkspaceApp({ user, onLogout, onTourComplete, onChangeLanguage 
         />
 
         <div className="flex-1 flex min-h-0 overflow-hidden">
-          <main ref={mainView} className="luxora-workspace min-w-0 flex-1 overflow-y-auto p-3 pb-24 sm:p-5 sm:pb-24 lg:px-6">
+          <main ref={mainView} className="maisonan-workspace min-w-0 flex-1 overflow-y-auto p-3 pb-24 sm:p-5 sm:pb-24 lg:px-6">
             <div className="max-w-[1440px] mx-auto">
               <Suspense fallback={<p role="status" className="p-4 text-sm">{t('Đang mở phân hệ…', 'Loading workspace…')}</p>}>
               {activePage === 'organization' ? (
@@ -259,7 +259,7 @@ export function WorkspaceApp({ user, onLogout, onTourComplete, onChangeLanguage 
               ) : activePage === 'accounts' ? (
                 <AccountsView />
               ) : activePage === 'profile' ? (
-                <section className="luxora-surface space-y-2 p-5">
+                <section className="maisonan-surface space-y-2 p-5">
                   <h1 className="text-xl font-bold text-[#111B33]">{t('Hồ sơ cá nhân', 'My profile')}</h1>
                   <p className="font-semibold">{context.activeUser.fullName}</p>
                   <p className="text-sm">{context.activeUser.title} · {context.activeUser.department}</p>
@@ -345,18 +345,18 @@ export function WorkspaceApp({ user, onLogout, onTourComplete, onChangeLanguage 
         propertyName={scopedProperty && propertyDisplayName(scopedProperty.code, scopedProperty.name)}
       />
       <button ref={lumiButton} type="button" inert={showOnboarding || tourOpen} aria-expanded={lumiOpen} aria-controls="lumi-assistant"
-        className="luxora-lumi-button fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-full bg-gradient-to-r from-[#B8860B] via-[#D4AF37] to-[#996515] px-4 py-3 text-sm font-extrabold text-[#171107]"
+        className="maisonan-lumi-button fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-full bg-gradient-to-r from-[#B8860B] via-[#D4AF37] to-[#996515] px-4 py-3 text-sm font-extrabold text-[#171107]"
         onClick={() => setLumiOpen((open) => !open)}>
-        <span aria-hidden="true" className="luxora-lumi-ring" />
+        <span aria-hidden="true" className="maisonan-lumi-ring" />
         <Sparkles size={18} /> {t('Hỏi Lumi', 'Ask Lumi')}
       </button></>}
       {showOnboarding && <div className="fixed inset-0 z-[70] grid place-items-center bg-[#111B33]/55 p-4" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
-        <section className="w-full max-w-lg space-y-4 rounded-2xl border border-luxora-gold/55 bg-luxora-canvas p-6 shadow-xl">
-          <h2 id="onboarding-title" className="text-2xl font-bold text-luxora-navy">{t('Chào mừng bạn đến với Maison An!', 'Welcome to Maison An!')}</h2>
+        <section className="w-full max-w-lg space-y-4 rounded-2xl border border-maisonan-gold/55 bg-maisonan-canvas p-6 shadow-xl">
+          <h2 id="onboarding-title" className="text-2xl font-bold text-maisonan-navy">{t('Chào mừng bạn đến với Aurelia Grand Saigon!', 'Welcome to Aurelia Grand Saigon!')}</h2>
           <p>{t('Bạn đã từng sử dụng hệ thống này trước đây chưa?', 'Have you used this system before?')}</p>
           <div className="flex flex-wrap gap-2">
-            <button autoFocus type="button" disabled={onboardingSaving} className="luxora-primary rounded-lg px-3 py-2 text-sm" onClick={openTour}>{t('Chưa, xem hướng dẫn', 'No, start the tour')}</button>
-            <button type="button" disabled={onboardingSaving} className="rounded-lg border border-luxora-line px-3 py-2 text-sm" onClick={async () => {
+            <button autoFocus type="button" disabled={onboardingSaving} className="maisonan-primary rounded-lg px-3 py-2 text-sm" onClick={openTour}>{t('Chưa, xem hướng dẫn', 'No, start the tour')}</button>
+            <button type="button" disabled={onboardingSaving} className="rounded-lg border border-maisonan-line px-3 py-2 text-sm" onClick={async () => {
               setOnboardingSaving(true);
               setOnboardingError(false);
               try {

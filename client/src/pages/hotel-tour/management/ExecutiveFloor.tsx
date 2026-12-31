@@ -1,3 +1,6 @@
+import {useHotelShift} from '../HotelSchedule';
+import {briefingSeats,departmentHeads,seatedY} from '../briefing';
+import {DirectorShift} from './DirectorShift';
 import {FinishPlane} from '../Finishes';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ExecutiveLaptop, LaptopFinish, type LaptopTracker } from './ExecutiveLaptop';
@@ -111,7 +114,7 @@ function fillScreen(context:CanvasRenderingContext2D,slide:Slide|undefined) {
   context.fillStyle=navy; context.fillRect(0,0,width,height);
   context.strokeStyle='#bf9750'; context.lineWidth=3; context.strokeRect(29,29,width-58,height-58);
   context.fillStyle='#e7bc75'; context.font='600 27px Georgia';
-  context.fillText('Maison An   /   AURELIA GRAND SAIGON   /   EXECUTIVE BOARDROOM',54,83);
+  context.fillText('AURELIA GRAND SAIGON   /   EXECUTIVE BOARDROOM',54,83);
   context.fillStyle=cream; context.font='600 64px Georgia';
   context.fillText(slide?.title ?? 'Aurelia Grand Saigon',54,171,width-102);
   context.font='600 45px system-ui'; context.fillStyle='#edc991';
@@ -130,7 +133,7 @@ function fillScreen(context:CanvasRenderingContext2D,slide:Slide|undefined) {
   }
   context.font='20px system-ui'; context.fillStyle='#e5d4b6';
   context.fillText([slide?.period,slide?.unit,slide?.presenter].filter(Boolean).join('   ·   '),54,height-87,width-102);
-  context.fillText(slide?.source ?? 'Maison An',54,height-54,width-102);
+  context.fillText(slide?.source ?? 'Aurelia Grand Saigon',54,height-54,width-102);
 }
 
 function Led({slide,laptop=false}:{slide?:Slide;laptop?:boolean}) {
@@ -155,9 +158,9 @@ function Led({slide,laptop=false}:{slide?:Slide;laptop?:boolean}) {
   </group>;
 }
 
-function BoardroomDoor({world,stateLabel}:{world:Journey;stateLabel:string}) {
+function BoardroomDoor({world,stateLabel,briefing}:{world:Journey;stateLabel:string;briefing:boolean}) {
   return <>
-    {boardLeaves.map((leaf,i)=><HingedLeaf key={i} world={world} door={world.meetingDoor} leaf={leaf} id="mg-entry" height={2.36}>
+    {boardLeaves.map((leaf,i)=><HingedLeaf key={i} world={world} door={world.meetingDoor} heldOpen={briefing} leaf={leaf} id="mg-entry" height={2.36}>
       <Box at={[leaf.width/2,1.17,0]} size={[leaf.width,2.36,.068]} color="#a7c9bf" opacity={.35}/>
       <Box at={[leaf.width-.025,1.2,0]} size={[.04,2.40,.079]} color={brass}/>
       <Box at={[leaf.width-.13,1.20,0]} size={[.045,.42,.155]} color={gold}/>
@@ -167,7 +170,7 @@ function BoardroomDoor({world,stateLabel}:{world:Journey;stateLabel:string}) {
       <Box at={[leaf.width/2,1.48,0]} size={[leaf.width-.17,.93,.08]} color="#556965"/>
       <Box at={[leaf.width-.15,1,0]} size={[.16,.054,.15]} color={brass}/>
     </HingedLeaf>)}
-    <group position={[boardroom.door[0],0,boardroom.door[2]]}>
+    <group rotation={[0,Math.PI/2,0]} position={[boardroom.door[0],0,boardroom.door[2]]}>
     <Box at={[0,2.42,0]} size={[.15,.12,2.06]} color={gold}/>
     <Label text="PHÒNG HỌP ĐIỀU HÀNH" at={[.117,2.79,0]} width={2.63} height={.21} rotation={[0,Math.PI/2,0]}/>
     <Label text="EXECUTIVE BOARDROOM · TẦNG 2" at={[.116,2.56,0]} width={2.63} height={.145} rotation={[0,Math.PI/2,0]}/>
@@ -205,15 +208,16 @@ function Attendee({world,item,index,tracker}:{world:Journey;item:Seat;index:numb
     if(!result){motion.current={state:'IDLE'};return;}
     const {sample,traveled,elapsed,invited,departing}=result;
     const speaking=state.managementSpeaker===item.agent&&traveled>=length+1.8&&invited;
-    const [x,h,z]=item.anchor;
+    const [x,,z]=item.anchor;
     const chairEntry=placement.current=MathUtils.smoothstep(traveled,length,length+1.8);
     progress.speaking=MathUtils.clamp(progress.speaking+Math.min(dt,.12)*(speaking?2:-2),0,1);
     const sit=chairEntry*(1-progress.speaking);
     const isSeated=sit>=1;
     if(isSeated && invited && item.agent) world.markExecutiveSeated(item.agent);
     const aroundChair=MathUtils.smoothstep(sit,0,.32)*(1-MathUtils.smoothstep(sit,.74,1));
+    actor.userData.meetingRole=isSeated?item.agent:undefined;
     actor.position.set(sample.done?MathUtils.lerp(sample.x,x,sit)+.61*aroundChair:sample.x,
-      sample.done?sit*(h-(.698-.075)*guestScale):0,
+      sample.done?sit*seatedY:0,
       sample.done?MathUtils.lerp(sample.z,z,sit):sample.z);
     const speaker=state.managementSpeaker&&seats.find(seat=>seat.agent&&assignedExecutive(state,seat.agent)===state.managementSpeaker);
     const face=sample.done? (speaker && !speaking ?
@@ -228,9 +232,9 @@ function Attendee({world,item,index,tracker}:{world:Journey;item:Seat;index:numb
   const roles=['desk','house','bartender','attendant','desk','manager','security','manager'] as const;
   const role=simulationAgent(item.agent!)?.npcLook??roles[index%roles.length];
   return <>
-    <group ref={group} visible={false} scale={guestScale}>
+    <group name={'delegate/'+item.agent} ref={group} visible={false} scale={guestScale}>
       {mounted&&world.get().managementSpeaker===item.agent&&<Html center position={[0,2.16,0]} pointerEvents="none" zIndexRange={[28,17]}><span className="ma-talk" ref={bubble}/></Html>}
-      {mounted&&(<Chibi grip="laptop" role={role} shadow={false} animation={()=>motion.current}/>)}</group>
+      {mounted&&(<Chibi grip="laptop" role={role} idleSeed={index+1} playbackRate={()=>world.paused?0:world.visitRate} shadow={false} animation={()=>motion.current}/>)}</group>
     {mounted&&<ExecutiveLaptop actor={group} placement={placement} seat={item} tracker={tracker}/>}
   </>;
 }
@@ -255,6 +259,7 @@ function SignedPacket({world}:{world:Journey}) {
 }
 
 export default function ExecutiveFloor({world,state,lang,low}:{world:Journey;state:Snapshot;lang:Lang;low:boolean}) {
+  const {briefing,experience}=useHotelShift();
   const tracker=useRef<LaptopTracker>(new Map()).current;
   useFrame(({gl})=>{
     const data=gl.domElement.dataset;
@@ -274,16 +279,16 @@ export default function ExecutiveFloor({world,state,lang,low}:{world:Journey;sta
   });
   const slide=world.executiveBoard;
   const active=state.meetingActivity==='prepare';
-  const doorStatus=state.managementSpeaker?'DO NOT DISTURB':state.executiveMeetingOpen?'IN PROGRESS':active?'MEETING SCHEDULED':'AVAILABLE';
+  const doorStatus=briefing?'IN PROGRESS':state.managementSpeaker?'DO NOT DISTURB':state.executiveMeetingOpen?'IN PROGRESS':active?'MEETING SCHEDULED':'AVAILABLE';
   return <group name="aurelia-executive-floor">
     <FinishPlane area={[bx,bz,bw,bd]} y={.005} kind="wool" cuts={[[storyBuilding.lift.x,storyBuilding.lift.z,2.02,2.04]]} across/>
     {officePartitions.map(({id,rect:[x,z,w,d]})=><Box key={id} at={[x,1.41,z]} size={[w,2.82,d]} color="#c9bba6"/>)}
     {executiveRooms.map(room=><group key={room.id}>
-      <Label text={room.vi+'  ·  '+room.en} at={[room.open[0],2.35,room.open[1]-.1]} rotation={[0,Math.PI,0]} width={2.4} height={.26}/>
-      <Box at={[5.84,.004,8.08]} size={[8,.15,4.62]} color={wood}/>
-      <Box visible={!state.observation} at={[5.84,4.51,8.08]} size={[8,.19,4.62]} color="#eee0cc"/>
+      <Label text={room.vi+'  ·  '+room.en} at={[room.open[0],2.35,room.open[1]+.1]} rotation={[0,0,0]} width={2.4} height={.26}/>
+
     </group>)}
     {boardroomWalls.map(({id,rect:[x,z,w,d]})=>{
+      if(state.observation&&id.endsWith('-south'))return null;
       if(id==='glass-north') return <group key={id}>
         <Box at={[x,.30,z]} size={[w,.51,.15]} color={wood}/>
         <Box at={[x,3.93,z]} size={[w,.86,.15]} color={wood}/>
@@ -318,7 +323,7 @@ export default function ExecutiveFloor({world,state,lang,low}:{world:Journey;sta
     </group>)}
     </group>
     {!low && <pointLight position={[-4.4,3.8,-2.8]} intensity={22} color="#ffd398" distance={12}/>}
-    <BoardroomDoor world={world} stateLabel={doorStatus}/>
+    <BoardroomDoor world={world} stateLabel={doorStatus} briefing={briefing}/>
     <Label text="AURELIA GRAND SAIGON" at={[-10.36,4.03,-2.85]} width={4.19} height={.31} rotation={[0,Math.PI/2,0]}/>
     <Tube at={[-10.32,3.34,.89]} size={[.53,.059,.53]} color={gold} rotation={[0,0,Math.PI/2]}/>
     <Box at={[-10.27,3.38,.89]} size={[.023,.16,.025]} color={navy}/>
@@ -343,25 +348,36 @@ export default function ExecutiveFloor({world,state,lang,low}:{world:Journey;sta
     {[-2.02,2.02].map(delta=><Box key={delta} at={[tx+delta,.413,tz]} size={[.56,.73,td*.42]} color={wood}/>)}
     {[...batches].map(([color,parts])=><FurnitureBatch key={color} {...{color,parts}}/>)}
     <LaptopFinish>
-    {seats.map((item,i)=>{
+    {briefing&&briefingSeats.map((item,i)=>{
+      const id=i===0?'A02':departmentHeads[i-1];
+      const [x,,z]=item.anchor;
+      return <group key={id} name={'briefing/'+id} position={[x,seatedY,z]} rotation={[0,item.yaw,0]}
+        scale={guestScale} userData={{aureliaStaff:true,staffId:id,role:id,anchorId:'boardroom/'+item.id,
+          shiftId:'office-09-18',seated:true,meetingRole:id,ambient:'meeting'}}>
+        <Chibi role={simulationAgent(id)?.npcLook??'manager'} idleSeed={i+4}
+          playbackRate={()=>world.paused?0:world.visitRate} shadow={false} animation={()=>({state:'SITTING',seat:'desk'})}/>
+      </group>;
+    })}
+    {!experience&&seats.map((item,i)=>{
       const id=item.agent&&assignedExecutive(state,item.agent);
       if(!id)return null;
       const assignment={...item,agent:id};
       return <group key={item.id+'-'+id}>
-        <DeskName item={assignment} lang={lang}/><Attendee item={assignment} {...{world,index:i-1,low,tracker}}/>
+        <DeskName item={assignment} lang={lang}/><Attendee item={assignment} {...{world,index:state.executiveRoster?.indexOf(id)??i-1,low,tracker}}/>
       </group>;
     })}
     <Led slide={slide} laptop/>
     </LaptopFinish>
     <Box at={deskItems['mg-tablet']} size={[.26,.032,.24]} color={state.meetingActivity==='depart'?'#518378':'#263b51'}/>
     <SignedPacket world={world}/>
+    <DirectorShift world={world}/>
     <Box at={[.24,.89,-2.23]} size={[.024,.025,.19]} color={gold}/>
     <Box at={deskItems['mg-phone']} size={[.12,.027,.20]} color={navy}/>
     <Box at={deskItems['mg-remote']} size={[.067,.032,.175]} color={brass}/>
     <Tube at={deskItems['mg-mic']} size={[.047,.31,.047]} color={navy} rotation={[0,0,.20]}/>
     <Tube at={[.14,.91,-3.54]} size={[.137,.12,.137]} color={cream}/>
-    <Box at={[5.79,2.08,-4.3]} size={[4.07,4.15,.13]} color={wood}/>
-    <Box at={[7.2,2.08,1.91]} size={[6.85,4.15,.13]} color={cream}/>
+    <Box at={[5.79,state.observation?.27:2.08,-4.3]} size={[4.07,state.observation?.54:4.15,.13]} color={wood}/>
+    <Box visible={!state.observation} at={[7.2,2.08,1.91]} size={[6.85,4.15,.13]} color={cream}/>
     <Box visible={!state.observation} at={[7.18,4.19,-1.2]} size={[6.92,.12,6.47]} color={cream}/>
     <Box at={[7.18,.058,-1.2]} size={[6.92,.017,6.47]} color="#d7b999"/>
     <Box at={[6.85,.072,.66]} size={[6.10,.012,1.58]} color="#243942"/>
@@ -371,8 +387,19 @@ export default function ExecutiveFloor({world,state,lang,low}:{world:Journey;sta
       <Box at={[x,3.41,1.73]} size={[.13,.36,.17]} glow={.62} color="#ffe5a4"/>
       <Box at={[x,2.1,-4.21]} size={[.045,3.93,.04]} color={brass}/>
     </group>)}
+    <group visible={!state.observation}>
     <Box at={[7.16,1.72,1.76]} size={[5.64,.53,.06]} color={navy}/>
     <Label text="PHÒNG HỌP ĐIỀU HÀNH   ·   EXECUTIVE BOARDROOM   →" at={[7.16,1.72,1.719]} width={5.54} height={.32} rotation={[0,Math.PI,0]}/>
+    </group>
+    {state.observation&&[5.32,8.45].map(x=><group key={x} position={[x,.07,-1.6]}>
+      <Box at={[0,.77,0]} size={[2.36,.09,.89]} color={wood}/>
+      {[-1,1].map(k=><Box key={k} at={[k,.38,0]} size={[.09,.76,.72]} color={brass}/>)}
+      <Box at={[0,1.13,.16]} size={[.78,.47,.07]} color={navy}/>
+      <Box at={[0,.88,.16]} size={[.13,.19,.06]} color={brass}/>
+      <Box at={[0,.84,-.24]} size={[.62,.04,.19]} color={cream}/>
+      <Box at={[0,.26,-.99]} size={[.61,.52,.56]} color={navy}/>
+      <Box at={[0,.8,-1.24]} size={[.61,.58,.08]} color={navy}/>
+    </group>)}
     <Box at={[10.56,2.08,-.92]} size={[.13,4.15,13.1]} color="#ac8e73"/>
     <Label text="02  /  EXECUTIVE FLOOR" at={[8.34,2.54,-3.42]} width={2.20} height={.21}/>
   </group>;

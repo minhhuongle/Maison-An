@@ -4,7 +4,7 @@ import { FormEvent, useState } from 'react';
 import { Building2, Check, Crown, Loader2 } from 'lucide-react';
 import { AuthenticatedUser, AuthError, authApi, SetupDetails } from '../../services/auth';
 
-const input = 'w-full rounded-lg border border-luxora-line bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#B8860B]/50';
+const input = 'w-full rounded-lg border border-maisonan-line bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#B8860B]/50';
 const label = 'grid gap-1.5 text-xs font-semibold text-[#111B33]';
 const button = 'rounded-lg bg-[#111B33] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50';
 
@@ -38,17 +38,17 @@ export function SetupWizard({ requiresCode, onLogin, navigate }: {
     } finally { setBusy(false); }
   }
 
-  return <main className="luxora-shell min-h-dvh px-4 py-7 sm:px-8">
+  return <main className="maisonan-shell min-h-dvh px-4 py-7 sm:px-8">
     <div className="mx-auto max-w-2xl">
-      <button type="button" onClick={() => navigate('/welcome')} className="mb-5 flex items-center gap-3 text-sm font-extrabold tracking-[0.12em] text-[#805d15]"><Crown size={22} /> Maison An</button>
+      <button type="button" onClick={() => navigate('/welcome')} className="mb-5 flex items-center gap-3 text-sm font-extrabold tracking-[0.12em] text-[#805d15]"><Crown size={22} /> Aurelia Grand Saigon</button>
       <h1 className="mb-4 text-3xl font-extrabold text-[#111B33]">{t('Khởi tạo hệ thống', 'System setup')}</h1>
       <ol className="mb-4 grid grid-cols-3 gap-2" aria-label={t('Tiến độ khởi tạo', 'Setup progress')}>
         {steps.map((item, index) => <li key={item} aria-current={index === step ? 'step' : undefined}
-          className={`flex flex-col items-start gap-1.5 rounded-lg border p-2 text-[11px] font-semibold sm:flex-row sm:items-center sm:p-3 sm:text-xs ${index === step ? 'border-[#B8860B] bg-[#FBEDD1] text-[#745410]' : 'border-luxora-line bg-white/80 text-slate-600'}`}>
+          className={`flex flex-col items-start gap-1.5 rounded-lg border p-2 text-[11px] font-semibold sm:flex-row sm:items-center sm:p-3 sm:text-xs ${index === step ? 'border-[#B8860B] bg-[#FBEDD1] text-[#745410]' : 'border-maisonan-line bg-white/80 text-slate-600'}`}>
           <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#111B33] text-white">{index < step ? <Check size={14} /> : index + 1}</span>{item}
         </li>)}
       </ol>
-      <form onSubmit={(event) => void submit(event)} className="luxora-surface space-y-4 p-4 sm:p-6">
+      <form onSubmit={(event) => void submit(event)} className="maisonan-surface space-y-4 p-4 sm:p-6">
         <h2 className="text-lg font-bold text-[#111B33]">{steps[step]}</h2>
         {error && <p role="alert" className="rounded-lg bg-rose-50 p-2 text-sm text-rose-800">{text(error)}</p>}
         {step === 0 && <>
@@ -68,8 +68,8 @@ export function SetupWizard({ requiresCode, onLogin, navigate }: {
           <label className={label}>{t('Địa điểm', 'Location')}<input className={input} minLength={2} maxLength={120} required value={setup.city} onChange={(e) => update('city', e.target.value)} /></label>
           <label className={label}>{t('Số lượng phòng', 'Room count')}<input className={input} type="number" min={1} max={1000} step={1} required value={setup.roomCount || ''} onChange={(e) => update('roomCount', Number(e.target.value))} /></label>
         </>}
-        {step === 2 && <div className="rounded-xl border border-luxora-line bg-luxora-canvas/70 p-4 text-sm">
-          <div className="mb-3 flex gap-2 font-bold"><Building2 size={18} className="text-luxora-gold" /> {setup.groupName}</div>
+        {step === 2 && <div className="rounded-xl border border-maisonan-line bg-maisonan-canvas/70 p-4 text-sm">
+          <div className="mb-3 flex gap-2 font-bold"><Building2 size={18} className="text-maisonan-gold" /> {setup.groupName}</div>
           <dl className="grid gap-3 sm:grid-cols-2">
             <div><dt className="text-xs text-slate-600">{t('Quản trị viên tối cao · Tập đoàn', 'Super administrator · Group')}</dt><dd className="break-all font-semibold">{account.email}</dd></div>
             <div><dt className="text-xs text-slate-600">{t('Thương hiệu', 'Brand')}</dt><dd className="font-semibold">{setup.brandName}</dd></div>
@@ -78,7 +78,7 @@ export function SetupWizard({ requiresCode, onLogin, navigate }: {
           </dl>
         </div>}
         <div className="flex flex-wrap justify-end gap-2">
-          {step > 0 && <button type="button" disabled={busy} className="rounded-lg border border-luxora-line px-4 py-2 text-sm" onClick={() => setStep(step - 1)}>{t('Quay lại', 'Back')}</button>}
+          {step > 0 && <button type="button" disabled={busy} className="rounded-lg border border-maisonan-line px-4 py-2 text-sm" onClick={() => setStep(step - 1)}>{t('Quay lại', 'Back')}</button>}
           <button disabled={busy} className={button + ' flex items-center gap-2'}>{busy && <Loader2 className="animate-spin" size={16} />}
             {step === 2 ? t('Khởi tạo và đăng nhập', 'Set up and sign in') : t('Tiếp theo', 'Next')}
           </button>

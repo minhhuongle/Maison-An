@@ -1,10 +1,11 @@
 import openpyxl,sqlite3,json,os,pathlib,bcrypt
 if not __debug__:raise RuntimeError('Verification requires Python assertions')
 def rows():
- for idx,f in enumerate(['D:/LUXORA_Aurelia_Danh_Sach_Tai_Khoan_Test.xlsx','D:/LUXORA_Danh_Sach_Tai_Khoan_RBAC.xlsx']):
+ for idx,f in enumerate(['D:/MAISONAN_Aurelia_Danh_Sach_Tai_Khoan_Test.xlsx','D:/MAISONAN_Danh_Sach_Tai_Khoan_RBAC.xlsx']):
+  if not pathlib.Path(f).exists(): f=f.replace("MAISONAN","LUXORA")
   book=openpyxl.load_workbook(f,data_only=True,read_only=True)
-  sheets=['LUXORA Accounts RBAC'] if idx else ['Tai_Khoan_Khach_Hang','Tai_Khoan_Quan_Tri_LUXORA']
-  for k,s in enumerate(book[t] for t in sheets):
+  sheets=['MAISONAN Accounts RBAC'] if idx else ['Tai_Khoan_Khach_Hang','Tai_Khoan_Quan_Tri_MAISONAN']
+  for k,s in enumerate(book[t if t in book.sheetnames else t.replace("MAISONAN","LUXORA")] for t in sheets):
    group='R' if idx else 'A' if k else 'K'
    first=5 if idx else 2
    for i,r in enumerate(list(s.values)[first-1:10 if idx else 6 if k else 16],first):
@@ -13,7 +14,8 @@ def rows():
 def db(name): return sqlite3.connect(pathlib.Path(name).resolve().as_uri()+'?mode=ro',uri=True)
 def check(file):
  c=db(file)
- customers=dict(json.loads(c.execute("select payload from WorkspaceState where namespace='aurelia/access'").fetchone()[0])['accounts']['$luxoraMap'])
+ accounts=json.loads(c.execute("select payload from WorkspaceState where namespace='aurelia/access'").fetchone()[0])['accounts']
+ customers=dict(accounts.get('$maisonanMap',accounts.get('$luxoraMap',[])))
  print(file,'guest_auth',len(customers),'users',c.execute('select count(*) from Users').fetchone()[0],'profiles',c.execute('select count(*) from CustomerProfiles').fetchone()[0])
  for r in rows():
   em=r['email'];v=next((v for k,v in customers.items() if k.endswith('/'+em)),{})
@@ -57,5 +59,5 @@ if __name__=='__main__':
    import uuid
    with sqlite3.connect(target.parent/('snapshot-'+uuid.uuid4().hex+'.db')) as b: db(target).backup(b)
   source.close()
-  child=subprocess.run(['node','--import','tsx','server/scripts/v6/provision.ts'],input=json.dumps(records).encode(),env={**os.environ,'LUXORA_AUDIT_RUN':'v6'})
+  child=subprocess.run(['node','--import','tsx','server/scripts/v6/provision.ts'],input=json.dumps(records).encode(),env={**os.environ,'MAISONAN_AUDIT_RUN':'v6'})
   sys.exit(child.returncode)

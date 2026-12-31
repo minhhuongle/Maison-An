@@ -2,13 +2,13 @@ export type IntroSite = 'management' | 'hotel';
 export type IntroLanguage = 'vi' | 'en';
 
 const keys: Record<IntroSite, string> = {
-  management: 'luxora_management_intro_seen_v1',
+  management: 'maisonan_management_intro_seen_v1',
   hotel: 'aurelia_hotel_intro_seen_v1',
 };
-const entryPaths: Record<IntroSite, string> = { management: '/luxora', hotel: '/aurelia-saigon' };
+const entryPaths: Record<IntroSite, string> = { management: '/maisonan', hotel: '/aurelia-saigon' };
 const seen = new Set<IntroSite>();
 
-export const replayManagementIntro = () => window.dispatchEvent(new Event('luxora:replay-intro'));
+export const replayManagementIntro = () => window.dispatchEvent(new Event('maisonan:replay-intro'));
 
 export function rememberIntro(site: IntroSite) {
   seen.add(site);

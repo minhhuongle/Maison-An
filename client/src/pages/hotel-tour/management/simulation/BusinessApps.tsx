@@ -6,7 +6,7 @@ import {aggregate,capacity,DAY,description,iso,million,number,period,periods,pre
 interface Props {business:Business;save:()=>void;mode:'bi'|'finance'|'execution'}
 type Act=(command:()=>void)=>void;
 function download(file:string,body:string){
-  const blob=new Blob(['\uFEFFMaison An · Aurelia Group · Aurelia Grand Saigon\nDữ liệu minh họa · VND · Asia/Ho_Chi_Minh\n\n',body],{type:'text/plain;charset=utf-8'});
+  const blob=new Blob(['\uFEFFAurelia Group · Aurelia Grand Saigon\nDữ liệu minh họa · VND · Asia/Ho_Chi_Minh\n\n',body],{type:'text/plain;charset=utf-8'});
   const link=document.createElement('a');
   link.href=URL.createObjectURL(blob);link.download='Maison-An-'+file+'.txt';link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),2000);

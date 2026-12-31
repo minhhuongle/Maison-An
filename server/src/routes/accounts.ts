@@ -29,7 +29,7 @@ const forbidden = () => new AccountError(403, 'Chỉ Super Admin cấp tập đo
 
 accountRouter.use((req, res, next) => {
   res.set('Cache-Control', 'no-store');
-  const actor = req.luxoraActor;
+  const actor = req.maisonanActor;
   if (!actor || actor.roleCode !== 'GROUP_OWNER' || actor.scopeLevel !== 'GROUP' || !hasPermission(actor, 'admin:rbac')) {
     res.status(403).json({ error: forbidden().message });
     return;
@@ -38,7 +38,7 @@ accountRouter.use((req, res, next) => {
 });
 
 accountRouter.get('/', (req, res, next) => {
-  const hotelGroupId = req.luxoraActor!.hotelGroupId;
+  const hotelGroupId = req.maisonanActor!.hotelGroupId;
   void Promise.all([
     prisma.user.findMany({ where: { assignment: { hotelGroupId } }, select, orderBy: [{ createdAt: 'desc' }, { fullName: 'asc' }] }),
     prisma.role.findMany({ select: { code: true, name: true, defaultScope: true }, orderBy: { name: 'asc' } }),
@@ -70,7 +70,7 @@ async function assignmentFor(tx: Prisma.TransactionClient, hotelGroupId: string,
 }
 
 async function changeAccount(req: Request, action: Action) {
-  const actor = req.luxoraActor!;
+  const actor = req.maisonanActor!;
   const id = String(req.params.id);
   const input = (req.body ?? {}) as Record<string, unknown>;
   return serializeDatabase(() => prisma.$transaction(async (tx) => {
@@ -78,7 +78,7 @@ async function changeAccount(req: Request, action: Action) {
       where: { id: actor.id },
       select: { status: true, isActive: true, tokenVersion: true, assignment: { include: { role: true } } },
     });
-    if (!currentActor || !currentActor.isActive || currentActor.status !== 'ACTIVE' || currentActor.tokenVersion !== req.luxoraTokenVersion ||
+    if (!currentActor || !currentActor.isActive || currentActor.status !== 'ACTIVE' || currentActor.tokenVersion !== req.maisonanTokenVersion ||
       currentActor.assignment?.hotelGroupId !== actor.hotelGroupId || currentActor.assignment?.scopeLevel !== 'GROUP' ||
       currentActor.assignment?.roleCode !== 'GROUP_OWNER' ||
       !Array.isArray(currentActor.assignment.role.permissions) || !currentActor.assignment.role.permissions.includes('admin:rbac')) throw forbidden();

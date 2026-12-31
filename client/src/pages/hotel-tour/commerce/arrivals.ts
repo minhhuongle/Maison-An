@@ -1,21 +1,26 @@
+import {isRfOpen} from '../hotelHours';
+import {hubs,transfer,terminals,recycleAgent,MAX_ACTIVE_WORLD_AGENTS,type Transfer,type Hub} from '../transit';
 import type {Inventory} from '../roomLedger';
 import {apply,balance,canBook,day,fmt,hh,post,remaining,rooms,serviceRoom,slotMinute,tickets,validPass,
  type Book,type Command} from './ledger';
 import {advanceBook} from './settlement';
 
+import {bookCar,type Dispatch} from '../hospitalityRoutes';
 export type Phase='enter'|'line'|'consult'|'offer'|'early'|'return'|'waitLift'|'escort'|'ride'|'hall'|'deliver'|'stay'|'outHall'|'down'|'checkoutLine'|'teaWalk'|'teaServe'|'teaSit'|'exit'
- |'checkout'|'verify'|'release'|'clean'|'inspect'|'teaReturn'|'stroll'|'overflow'|'welcome'|'farewell';
+ |'checkout'|'verify'|'release'|'collect'|'linen'|'clean'|'inspect'|'teaReturn'|'stroll'|'overflow'|'welcome'|'farewell';
 export type Visit={
+ curb?:number;hub?:Hub;excursion?:{slot:number;start:number;wedding:boolean};
  id:string;name:string;people:number;phase:Phase;since:number;due:number;room?:string;slot?:string;folio?:string;
  reason?:string;actor:string;line:string;outfit?:'casual'|'formal'|'resort'|'afternoon';bell?:number;position?:number;bay?:number;
- rest?:{bed?:number;isOccupied:boolean;preloaded:boolean};walkSide?:number;solo?:boolean;
+ stairs?:boolean;rest?:{bed?:number;isOccupied:boolean;preloaded:boolean};walkSide?:number;solo?:boolean;
 };
 export type ArrivalDesk={
+ motorcade?:Dispatch[];transfers?:Transfer[];nextTransfer?:number;tripCount?:number;
  seed:number;serial:number;next:number;current?:Visit;queue:Visit[];cleaning?:Visit;turnovers:Visit[];
  guests?:Visit[];bells?:Visit[];liftUntil?:number;lastBell?:number;lastSpawn?:number;
  journal:{at:number;name:string;actor:string;line:string;id:string}[];
 };
-export type Conditions={stock:Inventory;busy:string[];blocked:boolean;lift:boolean;linen:boolean;tea:boolean};
+export type Conditions={transit?:boolean;stock:Inventory;busy:string[];blocked:boolean;lift:boolean;linen:boolean;tea:boolean};
 const names=['Minh Anh','Hà My','Quốc Bảo','Trúc Linh','Tuấn Kiệt','Hoàng Duy','Ngọc Hân','Thanh Tùng','Bích Ngọc','Thiên An','Đức Minh','Khánh Vy'];
 export const atCounter=(v:Visit)=>['consult','offer','return','checkout','verify','release'].includes(v.phase);
 export const inLine=(v:Visit)=>v.phase==='line'||v.phase==='checkoutLine';
@@ -26,6 +31,8 @@ const daytime=(minute:number)=>minute>=360&&minute<1320;
 const staying=(list:Visit[])=>list.filter(v=>v.phase==='stay').length;
 export function greeting(list:Visit[],now:number):Visit|undefined{
  const visitor=list.find(v=>{
+  if(v.curb!==undefined&&v.phase==='enter')return now===v.curb+5;
+  if(v.curb!==undefined&&v.phase==='exit')return now===v.curb-2;
   const age=now-v.since;
   if(v.phase==='enter')return age===(v.walkSide?3:1);
   return v.phase==='exit'&&age===v.due-v.since-3;
@@ -78,7 +85,7 @@ function book(b:Book,v:Visit){
 function chooseRoom(b:Book,d:ArrivalDesk,c:Conditions,people:number){
  const available=rooms.filter(r=>vacant(b,c,r.roomId,people));
  if(!available.length)return;
- const counts=[0,0,0,0,0];
+ const counts:Record<number,number>=Object.fromEntries(rooms.map(r=>[r.floor,0]));
  for(const v of guests(d))if(v.room&&checkedIn(v)){
   const room=rooms.find(r=>r.roomId===v.room);
   if(room)counts[room.floor]++;
@@ -95,12 +102,32 @@ function rest(d:ArrivalDesk,v:Visit,preloaded=false){
  const bed=free.length&&(preloaded||draw(d,100)<80)?free[draw(d,free.length)]:undefined;
  v.rest={bed,isOccupied:bed!==undefined,preloaded};
 }
+// Terminal dispatches are part of the same timeline and transaction as the front desk.
+function connections(b:Book,d:ArrivalDesk){
+ const now=b.now;
+ const pending=d.transfers=(d.transfers??[]).filter(t=>!recycleAgent(t,now));
+ for(const t of pending)if(!t.returning&&now>t.end+12){
+  Object.assign(t,transfer(t.id,t.name,t.people,t.hub,now,true));
+ }
+ if(now<(d.nextTransfer??now))return;
+ d.nextTransfer=now+(6-now%6);
+ if(now%6!==0)return;
+ if(now%1440<330||now%1440>=1290||pending.length+capacity+9>=MAX_ACTIVE_WORLD_AGENTS||
+    pending.filter(t=>!t.returning).length>=5)return;
+ const n=d.tripCount=(d.tripCount??0)+1;
+ const hub=hubs[Math.floor((now-330)/6)%3],name=names[(n*5)%names.length];
+ const t=transfer('hub-'+n,name,n%3===0?2:1,hub,now);
+ pending.push(t);
+ d.journal.push({id:t.id,name,at:now,actor:terminals[hub].name,line:'Đón '+name+' · xe '+(t.car+1)+' đến Aurelia Grand Saigon lúc '+hh(t.end)});
+ if(d.journal.length>60)d.journal.shift();
+}
 function arrive(b:Book,d:ArrivalDesk,c:Conditions,mode:'seed'|'desk'|'direct'|'walk'){
  const list=guests(d);
- const people=draw(d,4)===0?2:1;
+ const inbound=c.transit&&(mode==='direct'||mode==='walk')?d.transfers?.find(t=>!t.returning&&t.end<=b.now):undefined;
+ const people=inbound?.people??(draw(d,4)===0?2:1);
  const initial=mode==='seed'?chooseRoom(b,d,c,people):undefined;
  if(mode==='seed'&&!initial)return;
- const walker=mode==='walk';
+ const walker=mode==='walk'&&!inbound;
  const rent=!walker||draw(d,100)<90;
  const tea=!rent&&c.tea&&!list.some(v=>v.slot)&&slot(b,people);
  const choices=names.filter(n=>!list.some(v=>v.name===n));
@@ -108,6 +135,13 @@ function arrive(b:Book,d:ArrivalDesk,c:Conditions,mode:'seed'|'desk'|'direct'|'w
   phase:'enter',since:b.now,due:b.now+(walker?8:5),actor:'',line:'',slot:tea||undefined,
   walkSide:walker?(draw(d,2)?1:-1):undefined,
   outfit:(['casual','formal','resort','afternoon'] as const)[draw(d,4)]};
+ if(inbound){
+  d.transfers=d.transfers!.filter(t=>t!==inbound);
+  v.name=inbound.name;v.id=inbound.id;v.hub=inbound.hub;
+  v.curb=bookCar(d.motorcade??=[],b.now+4,v.id,inbound.car,false);
+  v.due=v.curb+8;
+  v.outfit=inbound.hub==='airport'?'formal':'resort';
+ }
  list.push(v);
  if(initial){
   v.room=initial.roomId;
@@ -133,6 +167,11 @@ function dispatch(b:Book,d:ArrivalDesk,c:Conditions,v:Visit){
  const act=(cmd:Command)=>apply(b,{role:'guest',id:v.id},v.id+'-'+now+'-'+cmd.type,cmd);
  const step=(phase:Phase,minutes:number,actor:string,line:string)=>{
   v.phase=phase;v.since=now;v.due=now+minutes;delete v.reason;
+  if(phase==='exit'&&v.hub){
+   const jobs=d.motorcade??=[];
+   v.curb=bookCar(jobs,now+6,v.id,0,true);v.due=v.curb+6;
+   jobs[jobs.length-1].car=transfer(v.id,v.name,v.people,v.hub,v.due,true).car;
+  }
   log(d,v,now,actor,line);
  };
  const wait=(reason:string)=>{
@@ -143,7 +182,13 @@ function dispatch(b:Book,d:ArrivalDesk,c:Conditions,v:Visit){
  const busy=(id:string)=>c.busy.includes(id);
  const blocked=()=>c.blocked||c.lift||(d.liftUntil??0)>now;
  const decline=()=>leave('Rất tiếc, hiện chưa có chỗ phù hợp. Hẹn gặp lại quý khách.');
- if(v.phase==='exit'||v.phase==='stroll'){list.splice(list.indexOf(v),1);return;}
+ if(v.phase==='exit'||v.phase==='stroll'){
+  if(v.hub){
+   const trip=transfer(v.id,v.name,v.people,v.hub,now,true);
+   (d.transfers??=[]).push(trip);
+   log(d,v,now,'Điều phối','Xe '+(trip.car+1)+' đưa khách về '+terminals[v.hub].name);
+  }
+  list.splice(list.indexOf(v),1);return;}
  if(v.phase==='enter'||v.phase==='down'||v.phase==='overflow'){
   if(list.filter(inLine).length>=5){
    if(v.phase!=='overflow')step('overflow',1,'Điều phối','Mời quý khách chờ tại sảnh.');
@@ -231,6 +276,9 @@ function dispatch(b:Book,d:ArrivalDesk,c:Conditions,v:Visit){
   if(v.rest)v.rest.isOccupied=false;
   step('outHall',5,v.name,'Tôi xuống sảnh trả phòng.');return;
  case 'outHall':
+  if(!c.blocked&&v.room?.startsWith('4')&&(blocked()||Number(v.room.slice(-1))%2===1)){
+   v.stairs=true;step('down',23,v.name,'Tôi đi cầu thang bộ xuống sảnh trả phòng.');return;
+  }
   if(blocked())return wait('Đang chờ thang xuống sảnh.');
   d.liftUntil=now+2;step('down',4,v.name,'Xin phép xuống tầng một.');return;
  case 'teaWalk':
@@ -262,7 +310,7 @@ function dispatch(b:Book,d:ArrivalDesk,c:Conditions,v:Visit){
   if(balance(b,f)!==0||f.dispute||f.payment)return wait('Cần đối soát số dư '+f.code+' trước khi trả phòng.');
   if(busy('A33'))return wait('Chờ lễ tân nhận thẻ phòng.');
   act({type:'close',id});
-  d.turnovers.push({...v,id:v.id+'-clean',phase:'clean',actor:'Lễ tân',line:'Đã giao dọn phòng '+f.room});
+  d.turnovers.push({...v,id:v.id+'-clean',phase:'collect',actor:'Lễ tân',line:'Đã giao dọn phòng '+f.room});
   leave('Đã tất toán phòng '+f.room+'. Cảm ơn quý khách và hẹn gặp lại!');return;
  }
 }
@@ -280,6 +328,11 @@ function turnover(b:Book,d:ArrivalDesk,c:Conditions){
   if(!v.reason)log(d,v,b.now,'Điều phối','Chờ nhân viên, lối đi và đồ vải sạch · '+room);
   v.reason=v.line;v.due=b.now+3;return;
  }
+ if(status==='dirty'&&v.phase==='collect'){
+  delete v.reason;
+  v.phase='linen';v.since=b.now;v.due=b.now+7;
+  log(d,v,b.now,'Buồng phòng','Lấy khăn, ga và gối tại kho trước khi lên phòng '+room);return;
+ }
  const phase=status==='dirty'?'clean':'inspect';
  if(v.phase!==phase||v.reason||v.actor==='Lễ tân'){
   delete v.reason;v.phase=phase;v.since=b.now;v.due=b.now+(phase==='clean'?22+draw(d,9):4);
@@ -295,6 +348,8 @@ function turnover(b:Book,d:ArrivalDesk,c:Conditions){
 
 function tick(b:Book,d:ArrivalDesk,c:Conditions){
  const m=b.now%1440,list=guests(d);
+ if(d.motorcade)d.motorcade=d.motorcade.filter(j=>j.at+6>=b.now);
+ if(c.transit)connections(b,d);
  if(!d.guests){
   const old=[...list,...d.queue];
   d.guests=old;d.queue=[];d.bells=[];
@@ -310,6 +365,25 @@ function tick(b:Book,d:ArrivalDesk,c:Conditions){
  d.bells=d.bells?.filter(bell=>bell.due>b.now);
  for(const v of active)if(v.phase==='stay'&&!v.rest)rest(d,v,true);
  for(const v of [...active])if(v.due<=b.now)dispatch(b,d,c,v);
+ if(c.transit){
+  const occupiedSlots=new Set(active.flatMap(v=>v.phase==='stay'&&v.excursion?[v.excursion.slot]:[]));
+  for(const v of active){
+   if(v.phase!=='stay'||v.excursion||!v.room||v.due-b.now<23||m<360||m>=1290)continue;
+   const slot=[0,1,2,3].find(i=>!occupiedSlots.has(i));
+   if(slot===undefined)break;
+   const serial=Number(v.id.split('-').at(-1));
+   if(!v.hub&&serial%2===0)continue;
+   const wedding=!!v.hub&&v.hub!=='marina'&&serial%4===0;
+   if(!wedding&&!isRfOpen(m))continue;
+   // Reserve one departure slot at a time so the guests don't meet on the ladder.
+   const start=Math.max(b.now+2,...active.map(g=>g.phase==='stay'&&g.excursion?g.excursion.start+5:0));
+   if(start>b.now+12||start%1440>1290)continue;
+   v.excursion={slot,start,wedding};
+   v.due=Math.max(v.due,start+28);
+   occupiedSlots.add(slot);
+   log(d,v,b.now,'Điều phối',wedding?'Hướng dẫn khách đến sảnh cưới T3.':'Hướng dẫn khách lên RF · Sky Bar.');
+  }
+ }
  turnover(b,d,c);
  if(daytime(m)&&active.length<capacity&&d.lastSpawn!==b.now){
   const urgent=active.filter(checkedIn).length<occupiedTarget;
@@ -322,7 +396,7 @@ function tick(b:Book,d:ArrivalDesk,c:Conditions){
  active.filter(v=>v.phase==='overflow').forEach((v,i)=>{v.position=i+1;});
  d.current=active.find(atCounter)??active.find(v=>v.phase!=='stay'&&v.phase!=='stroll')??active[0];
 }
-export function advanceVisits(b:Book,to:number,cut:()=>void,conditions?:Conditions){
+export function advanceVisits(b:Book,to:number,cut:()=>void,conditions?:Conditions,observe?:(at:number,d:ArrivalDesk)=>void){
  if(!conditions)return advanceBook(b,to,cut);
  // Initialize a fresh closing-minute session before the immutable night cut.
  if(!b.arrivals?.guests&&!b.revision&&!b.seq&&b.now%1440===1439&&b.now===b.start)b.now--;
@@ -332,7 +406,7 @@ export function advanceVisits(b:Book,to:number,cut:()=>void,conditions?:Conditio
   const list=guests(d),morning=day(b.now)*1440+360;
   const opening=b.now%1440>=1320?morning+1440:morning;
   const spawn=!d.guests?b.now:list.length>=capacity?Infinity:Math.max(d.next,opening);
-  const due=Math.min(spawn,...list.map(v=>v.due),...(d.bells??[]).map(v=>v.due),d.cleaning?.due??d.turnovers[0]?.due??Infinity);
+  const due=Math.min(spawn,conditions.transit?d.nextTransfer??b.now:Infinity,...list.map(v=>v.due),...(d.bells??[]).map(v=>v.due),d.cleaning?.due??d.turnovers[0]?.due??Infinity);
   if(due>to)break;
   const at=Math.max(b.now,due);
   if(at%1440===1439){
@@ -340,6 +414,7 @@ export function advanceVisits(b:Book,to:number,cut:()=>void,conditions?:Conditio
    advanceBook(b,at+1,cut);
   }else advanceBook(b,at,cut);
   tick(b,d,conditions);
+  observe?.(b.now,d);
  }
  if(to>b.now)advanceBook(b,to,cut);
 }

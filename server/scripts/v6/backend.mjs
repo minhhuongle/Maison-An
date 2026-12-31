@@ -1,4 +1,4 @@
-process.env.LUXORA_AUDIT_RUN='v6';
+process.env.MAISONAN_AUDIT_RUN='v6';
 const {ensureSandbox,isolatedEnv}=await import('../system-audit/paths.mjs');
 ensureSandbox();
 Object.assign(process.env,isolatedEnv());

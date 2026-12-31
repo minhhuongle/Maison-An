@@ -12,7 +12,7 @@ import './phone.css';
 
 type Screen='home'|'list'|'chat'|'contacts'|'calls'|'calendar'|'call';
 type Props=Pick<AppProps,'board'|'advisor'>&{close:()=>void;voice:ReturnType<typeof useBoardroomSpeech>};
-const labels={home:'Maison An',list:'Zalo nội bộ',chat:'Tin nhắn',contacts:'Danh bạ',calls:'Điện thoại',calendar:'Lịch họp',call:'Cuộc gọi'};
+const labels={home:'Aurelia Grand Saigon',list:'Zalo nội bộ',chat:'Tin nhắn',contacts:'Danh bạ',calls:'Điện thoại',calendar:'Lịch họp',call:'Cuộc gọi'};
 const names=(ids:AgentId[])=>ids.length>5?groupName:ids.map(i=>person(i)?.name).join(', ')||groupName;
 export function MaisonPhone({board,advisor,voice,close}:Props){
   const [screen,go]=useState<Screen>(board.call?'call':'home'),[ids,select]=useState<AgentId[]>(board.call?.participants??[]);
@@ -64,7 +64,7 @@ export function MaisonPhone({board,advisor,voice,close}:Props){
     const unseen=rows.filter(r=>!r.read);
     if(unseen.length)board.readThread(unseen.map(r=>r.id));
   },[last?.id,screen,key]);
-  return <div className="ma-screen" ref={wrap} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Maison An Phone"
+  return <div className="ma-screen" ref={wrap} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Aurelia Grand Saigon Phone"
     onKeyDown={e=>{e.stopPropagation();if(e.key==='Escape')back();}} onPointerDown={e=>{if(e.target===e.currentTarget)close();}}>
     <section data-device="phone" data-page={screen}>
       <header><b>{time(minute)}</b><TourMusicButton/><Signal size={18}/><BatteryFull/><button aria-label="Cất điện thoại" onClick={close}><X/></button></header>

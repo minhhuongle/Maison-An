@@ -41,7 +41,7 @@ function limit(req: Request) {
   const item = row && row.expires > now ? row : { expires: now + 600000, count: 0 };
   visits.set(key, item);
   // Allow the isolated workbook's 15 guests to sign in from one QA workstation.
-  if (req.path === '/login' && process.env.LUXORA_AUDIT_RUN === 'v6' && isLocalAuditDemo()) return ++item.count <= 45;
+  if (req.path === '/login' && process.env.MAISONAN_AUDIT_RUN === 'v6' && isLocalAuditDemo()) return ++item.count <= 45;
   return ++item.count <= (/login|register|verify|lookup|walk-in|password/.test(req.path) ? 8 : 60);
 }
 function run(handler: (req: Request, res: Response) => unknown) {

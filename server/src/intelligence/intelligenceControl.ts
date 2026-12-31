@@ -92,7 +92,7 @@ function requireRiskReview(scope: ResolvedScope) {
 
 function reviewSecret(userId: string): string | undefined {
   try {
-    const keys = JSON.parse(process.env.LUXORA_APPROVAL_KEYS ?? '{}') as Record<string, unknown>;
+    const keys = JSON.parse(process.env.MAISONAN_APPROVAL_KEYS ?? '{}') as Record<string, unknown>;
     const key = Object.hasOwn(keys, userId) ? keys[userId] : undefined;
     return typeof key === 'string' && /^[a-f0-9]{64}$/i.test(key) ? key.toLowerCase() : undefined;
   } catch {
@@ -289,7 +289,7 @@ class IntelligenceControl {
     if (!canDecide(scope, proposal.action.kind)) throw new ForbiddenError('Vai trò hiện tại không có quyền phê duyệt đề xuất này.');
     confirmReviewer(scope, credential);
     if (decision !== 'APPROVE' && decision !== 'REJECT') throw new ValidationError('Chọn phê duyệt hoặc từ chối.');
-    if (decision === 'APPROVE' && process.env.LUXORA_PAUSE_AGENT_WRITES === '1') {
+    if (decision === 'APPROVE' && process.env.MAISONAN_PAUSE_AGENT_WRITES === '1') {
       throw new ValidationError('Đang tạm dừng thực thi đề xuất. Quyết định phê duyệt chưa được ghi.');
     }
     if (proposal.status !== 'PENDING') throw new ValidationError('Đề xuất đã được xử lý.');

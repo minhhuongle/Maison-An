@@ -1,9 +1,9 @@
 import { useLocale } from '../../config/language';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, Boxes, Coffee, MessageCircle, ConciergeBell, GitBranch, Loader2, Receipt, RefreshCw, Users } from 'lucide-react';
-import { luxoraApi } from '../../services/api';
+import { maisonanApi } from '../../services/api';
 import { BusinessPage, PropertyOption, Workspaces } from '../../types/business';
-import { ContextBootstrap, ScopeParams } from '../../types/luxora';
+import { ContextBootstrap, ScopeParams } from '../../types/maisonan';
 import { Action, secondaryClass } from './BusinessControls';
 import { TouchpointsView } from './TouchpointsView';
 import { ExperiencesView } from './ExperiencesView';
@@ -48,7 +48,7 @@ export function BusinessWorkspace({ page, scope, context, canWrite }: {
   const load = useCallback(async () => {
     const current = ++generation.current;
     try {
-      const result = await luxoraApi.getBusiness(scope, page);
+      const result = await maisonanApi.getBusiness(scope, page);
       if (generation.current === current) {
         setWorkspace(result);
       }
@@ -60,7 +60,7 @@ export function BusinessWorkspace({ page, scope, context, canWrite }: {
   useEffect(() => {
     void load();
     const timer = ['channels', 'experiences', 'pulse', 'touchpoints'].includes(page) ? window.setInterval(() => { if (!pending.current) void load(); }, 5000) : undefined;
-    const events = page === 'touchpoints' || page === 'pulse' ? luxoraApi.serviceEvents(scope) : undefined;
+    const events = page === 'touchpoints' || page === 'pulse' ? maisonanApi.serviceEvents(scope) : undefined;
     if (events) events.onmessage = () => { if (!pending.current) void load(); };
     return () => {
       generation.current++;
@@ -76,7 +76,7 @@ export function BusinessWorkspace({ page, scope, context, canWrite }: {
     setError('');
     setNotice('');
     try {
-      const result = await luxoraApi.businessAction(scope, page, action, payload);
+      const result = await maisonanApi.businessAction(scope, page, action, payload);
       onResult?.(result);
       setNotice(action === 'sync' ? 'sync' : 'done');
       await load();

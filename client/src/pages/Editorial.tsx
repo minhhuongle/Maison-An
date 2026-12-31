@@ -1,16 +1,16 @@
 import { identity } from '../config/identity';
-import { useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { ArrowDown, ArrowRight, ArrowUpRight, Building2, ChartNoAxesCombined, CloudSun, Code2, Crown, Database, Facebook, HeartHandshake, QrCode, Server, Sparkles } from 'lucide-react';
 import { LandingLanguageProvider, useLandingLanguage } from '../i18n/LandingLanguageContext';
-import HotelExperience from './hotel-tour/HotelExperience';
+const HotelExperience = lazy(() => import('./hotel-tour/HotelExperience'));
 import './editorial.css';
 
 const base = import.meta.env.BASE_URL;
 const photos = base + 'aurelia-saigon/public/';
 const heroImage = base + 'hospitality/aurelia-grand-entry-';
 const standalone = import.meta.env.MODE === 'showcase';
-const pmsUrl = standalone ? import.meta.env.VITE_SHOWCASE_PMS_URL : '/luxora';
+const pmsUrl = standalone ? import.meta.env.VITE_SHOWCASE_PMS_URL : '/maisonan/?screen=/login';
 const guestUrl = standalone ? import.meta.env.VITE_SHOWCASE_AURELIA_URL : '/aurelia-saigon';
 const featureIcons = [Building2, ChartNoAxesCombined, Crown, QrCode, CloudSun, Sparkles];
 const stack = [
@@ -25,6 +25,22 @@ const team = [
 const external = { target: '_blank', rel: 'noopener noreferrer' } as const;
 const wordmark = <span className="ed-mark"><span aria-hidden="true">✦</span>{identity.product}</span>;
 const sections = ['giai-phap', 'cong-nghe', 'trai-nghiem-3d', 'doi-ngu'];
+
+function TourEntry() {
+  const anchor = useRef<HTMLElement>(null);
+  const [load, setLoad] = useState(() => location.hash === '#trai-nghiem-3d' || /\/lobby-3d\/?$/.test(location.pathname));
+  useEffect(() => {
+    if (load) return;
+    if (!window.IntersectionObserver) { setLoad(true); return; }
+    const near = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setLoad(true);
+    }, {rootMargin: '420px'});
+    if (anchor.current) near.observe(anchor.current);
+    return () => near.disconnect();
+  }, [load]);
+  const placeholder = <section className="ed-section" id="trai-nghiem-3d" ref={anchor} style={{minHeight:'72vh'}} aria-busy="true" />;
+  return load ? <Suspense fallback={placeholder}><HotelExperience /></Suspense> : placeholder;
+}
 
 function Landing() {
   const { copy, language, setLanguage } = useLandingLanguage();
@@ -84,7 +100,7 @@ function Landing() {
         </div>
       </section>
 
-      <HotelExperience />
+      <TourEntry />
 
       <section className="ed-section ed-features" id="nang-luc">
         <div className="ed-section-head">

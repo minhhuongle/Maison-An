@@ -1,8 +1,9 @@
 // Server-only Vite middleware. No access to PMS, browser account stores or an LLM.
 import {homedir} from 'node:os';
 import {join} from 'node:path';
-import {parseEnv} from 'node:util';
+import {loadEnv} from 'vite';
 import {readFileSync} from 'node:fs';
+import {parse} from 'dotenv';
 import {mkdir,readdir,readFile,writeFile,rename,unlink} from 'node:fs/promises';
 import nodemailer from 'nodemailer';
 
@@ -12,9 +13,13 @@ const limit=3*1024*1024;
 const home=join(homedir(),'.maison-an');
 const docType='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-function settings(){
-  let cfg;
-  try{cfg=parseEnv(readFileSync(join(home,'mail.env'),'utf8'));}catch{return;}
+export function mailEnv(root,mode){
+  const prefixes=['SMTP_','RESEND_'];
+  const local=join(home,'mail.env');
+  const homeValues=(()=>{try{return parse(readFileSync(local));}catch{return {};}})();
+  return {...loadEnv(mode,join(root,'..'),prefixes),...loadEnv(mode,root,prefixes),...homeValues};
+}
+export function settings(cfg){
   const {SMTP_USER:user,SMTP_PASS:pass,SMTP_HOST:host,SMTP_FROM:from=user}=cfg;
   const port=Number(cfg.SMTP_PORT||465);
   if(!user||!pass||!host||!address.test(from)||![465,587].includes(port))return;
@@ -129,6 +134,6 @@ export function attachMail(server,box){
   });
 }
 function install(server){
-  attachMail(server,outbox(join(home,'outbox'),settings()));
+  attachMail(server,outbox(join(home,'outbox'),settings(mailEnv(server.config.root,server.config.mode))));
 }
 export const localMail=()=>({name:'maison-local-mail',configureServer:install,configurePreviewServer:install});

@@ -7,8 +7,6 @@ import {DoorWreath} from './Christmas';
 export function RoomGallery({floor}:{floor:Floor}){
  const height=level(floor).height;
  return <>
-   <Box at={[0,.021,0]} size={[18.5,.032,1.96]} color={floor===2?'#285c5c':floor===3?'#172a47':'#895a3e'}/>
-   {[-1,1].map(dir=><Box key={dir} at={[0,.041,dir*.86]} size={[18.35,.012,.041]} color="#dab87c"/>)}
    {paRooms.filter(r=>r.floor===floor).map(({roomId,width,x,door,bed,side})=>
     <group key={roomId} position={[x,0,door[1]]} rotation={[0,side>0?Math.PI:0,0]}>
       {[-1,1].map(sign=><Box key={sign} at={[sign*(width/4+.31),height/2,0]} size={[width/2-.6,height,.16]} color="#e2d3b6"/>)}
@@ -21,7 +19,5 @@ export function RoomGallery({floor}:{floor:Floor}){
       <DoorWreath/>
       <Label text={bed} at={[-.93,1.41,.094]} width={.46} height={.16}/>
     </group>)}
-   <Box at={[-8.2,1.04,3.49]} size={[1.8,2.08,.74]} color="#785236"/>
-   <Label text="ĐỒ VẢI" at={[-8.2,1.5,3.09]} rotation={[0,Math.PI,0]} width={.93} height={.2}/>
  </>;
 }

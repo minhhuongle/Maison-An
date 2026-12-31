@@ -1,5 +1,6 @@
+import {paidVisit} from './paid-journey';
 import assert from 'node:assert/strict';
-import {Journey,spots,passTimes,teaChoices,pastryChoices,drinks} from '../src/pages/hotel-tour/journey';
+import {Journey,spots,teaChoices,pastryChoices,drinks} from '../src/pages/hotel-tour/journey';
 const w=new Journey();
 function until(label:string,done:()=>boolean){
   for(let i=0;i<1800;i++){if(done())return;w.update(1/30);}
@@ -13,7 +14,7 @@ function reception(){
 function board(){
   w.closePanel();w.interact('lift-call');until('lift',()=>w.get().lift.phase==='ready');
 }
-reception();w.chooseScenario('walk-in');w.confirm(2);board();
+reception();w.chooseScenario('walk-in');assert.equal(w.confirm(2),false);paidVisit(w,'405');board();
 w.interact('lift-2');until('room',()=>w.get().stage==='corridor');
 assert.equal(w.get().assigned,2);
 w.interact('locker');until('enter',()=>w.get().stage==='suite');
@@ -25,7 +26,7 @@ console.log('PASS walk-in, assigned room, protected opposite door');
 for(const service of ['pool','tea','both'] as const){
   reception();w.chooseScenario('day');
   w.issueDayPass(service,8,'00:00');assert.equal(w.get().dayPass,undefined);
-  w.issueDayPass(service,2,passTimes[service][0]);board();
+  paidVisit(w,'',service);board();
   w.interact('lift-6');assert.equal(w.get().lift.phase,'ready');
   w.interact('lift-5');until('rooftop',()=>w.get().stage==='roof');
   w.closePanel();

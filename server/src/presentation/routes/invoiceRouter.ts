@@ -8,7 +8,7 @@ export const invoiceRouter = Router();
 invoiceRouter.post('/issue', async (req: Request, res, next) => {
   try {
     if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) throw new ValidationError('Dữ liệu hóa đơn không hợp lệ.');
-    const actor = req.luxoraActor!;
+    const actor = req.maisonanActor!;
     const result = await issueInvoice(actor, () => {
       const scope = requestedScope(req, actor);
       if (!scope) throw new ForbiddenError('Phạm vi yêu cầu nằm ngoài quyền truy cập.');

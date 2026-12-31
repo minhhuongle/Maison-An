@@ -6,8 +6,8 @@ import {demoIdentity} from '../../server/src/dataAccess/demoIdentity.ts';
 import {landingCopy} from '../src/i18n/landingCopy.ts';
 
 const load=file=>readFileSync(new URL('../'+file,import.meta.url),'utf8');
-assert.deepEqual({...identity},{product:'Maison An',os:'Maison An OS',phone:'Maison An Phone',
- desktop:'Maison An Desktop',staffThread:'Nhân viên Aurelia',group:'Aurelia Group',groupCode:'AG-GRP',hotel:'Aurelia Grand Saigon'});
+assert.deepEqual({...identity},{product:'Aurelia Grand Saigon',os:'Aurelia Grand Saigon OS',phone:'Aurelia Grand Saigon Phone',
+ desktop:'Aurelia Grand Saigon Desktop',staffThread:'Nhân viên Aurelia',group:'Aurelia Group',groupCode:'AG-GRP',hotel:'Aurelia Grand Saigon'});
 assert.equal(demoIdentity.name,identity.group);
 assert.equal(demoIdentity.code,identity.groupCode);
 for(const locale of ['vi','en']){
@@ -18,7 +18,7 @@ for(const file of ['index.html','showcase.html','aurelia-saigon/index.html']){
  const expected=file.includes('saigon')?identity.hotel:identity.product;
  const html=load(file);
  assert.ok(html.includes('<title>'+expected));
- assert.doesNotMatch(html.replaceAll('bg-luxora-canvas',''),/luxora|aurelia hospitality group/i);
+ assert.doesNotMatch(html.replaceAll('bg-maisonan-canvas',''),/luxora|aurelia hospitality group/i);
 }
 for(const [file,name] of Object.entries({'../package.json':'maison-an-platform','package.json':'@maison-an/client','../server/package.json':'@maison-an/server'})){
  assert.equal(JSON.parse(load(file)).name,name);

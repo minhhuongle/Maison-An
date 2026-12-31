@@ -7,6 +7,7 @@ import {day,hh,iso,rooms,stamp,type Book} from './ledger';
 import {guests as visitors,atCounter,inLine} from './arrivals';
 import type {ReportType} from './reportClock';
 
+import {estateAt,executiveReceipts} from '../estate';
 type Task={department:string;task:string;action:string};
 type Backlog={urgent:Task[];carryover:Task[]};
 const team=(id:string)=>agent(id)?.department[0]??id;
@@ -56,7 +57,7 @@ export function captureShift(board:Workspace,reportType:ReportType){
   urgent.push({department:'Lễ tân',task:'Khách chờ xử lý · '+stay.id,action:'Kiểm tra phòng thay thế và báo giờ nhận phòng cho khách.'});
  }
  const events=s.shift.journal.filter(e=>e.at<=at).slice(-8).map(e=>({at:e.at,text:e.actor+' → '+e.to+' · '+e.note}));
- return {reportType,at,session:s.id,simDay:today-day(business.opening.at)+1,urgent,carryover,events,maintenance,sold,
+ return {estate:executiveReceipts(estateAt(s.id,at)),reportType,at,session:s.id,simDay:today-day(business.opening.at)+1,urgent,carryover,events,maintenance,sold,
   blocked:!!s.shift.work?.blockedRoute,budget:ledger(business).available};
 }
 
@@ -65,7 +66,7 @@ export function timelineReport(b:Book,s:Shift,previous:Task[]=[]){
  const {at,simDay,reportType}=s,today=day(at);
  if(b.now!==at)throw Error('Sổ phòng chưa đồng bộ với đồng hồ khách sạn.');
  const visits=visitors(b.arrivals);
- const base={reportType,simDay,date:iso(today),time:hh(at)};
+ const base={estate:s.estate,reportType,simDay,date:iso(today),time:hh(at)};
  if(reportType==='EVENING_BACKLOG'){
   const urgent=[...s.urgent],carryover=[...s.carryover];
   const repairs=new Set(s.maintenance);

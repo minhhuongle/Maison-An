@@ -3,15 +3,15 @@
 @tailwind utilities;
 
 :root {
-  --luxora-canvas: #FAF6F0;
-  --luxora-line: #E8DCC4;
-  --luxora-warm-shadow: 0 8px 30px rgb(184 134 11 / 0.08);
+  --maisonan-canvas: #FAF6F0;
+  --maisonan-line: #E8DCC4;
+  --maisonan-warm-shadow: 0 8px 30px rgb(184 134 11 / 0.08);
 }
 
 @layer base {
   body {
     font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
-    background-color: var(--luxora-canvas);
+    background-color: var(--maisonan-canvas);
     color: #1e293b;
   }
 
@@ -21,23 +21,23 @@
   }
 }
 
-.luxora-shell {
-  background: radial-gradient(ellipse at 88% -12%, #f1e3ca 0, transparent 42%), var(--luxora-canvas);
+.maisonan-shell {
+  background: radial-gradient(ellipse at 88% -12%, #f1e3ca 0, transparent 42%), var(--maisonan-canvas);
 }
 
-.luxora-workspace :where(div, section, article, button).bg-white.rounded-xl {
+.maisonan-workspace :where(div, section, article, button).bg-white.rounded-xl {
   background-color: rgb(255 255 255 / 0.94);
-  box-shadow: var(--luxora-warm-shadow);
+  box-shadow: var(--maisonan-warm-shadow);
 }
 
-.luxora-surface {
-  border: 1px solid var(--luxora-line);
+.maisonan-surface {
+  border: 1px solid var(--maisonan-line);
   border-radius: 1rem;
   background-color: rgb(255 255 255 / 0.92);
-  box-shadow: var(--luxora-warm-shadow);
+  box-shadow: var(--maisonan-warm-shadow);
 }
 
-.luxora-kpi {
+.maisonan-kpi {
   background: linear-gradient(146deg, #fff 0%, #fffaf1 100%) padding-box,
     linear-gradient(118deg, #e4d1ab, #fff7e7 40%, #d5b45f 100%) border-box;
   border-color: transparent;
@@ -45,37 +45,37 @@
   transition: box-shadow 180ms ease;
 }
 
-.luxora-kpi:hover, .luxora-property-card:hover {
+.maisonan-kpi:hover, .maisonan-property-card:hover {
   box-shadow: 0 10px 32px rgb(153 101 21 / 0.17);
 }
 
-.luxora-badge,
-.luxora-workspace span.rounded-full:is([class*="bg-amber-"], [class*="bg-emerald-"], [class*="bg-rose-"], [class*="bg-sky-"]) {
+.maisonan-badge,
+.maisonan-workspace span.rounded-full:is([class*="bg-amber-"], [class*="bg-emerald-"], [class*="bg-rose-"], [class*="bg-sky-"]) {
   background-image: linear-gradient(125deg, rgb(255 255 255 / 0.28), transparent 70%);
   box-shadow: inset 0 1px rgb(255 255 255 / 0.36), 0 2px 5px rgb(153 101 21 / 0.08);
 }
 
-.luxora-workspace button[class~="bg-[#14213D]"], .luxora-primary {
+.maisonan-workspace button[class~="bg-[#14213D]"], .maisonan-primary {
   color: #fff;
   background-image: linear-gradient(120deg, #111B33, #253858 56%, #111B33);
   box-shadow: inset 0 0 0 1px rgb(230 194 122 / 0.25), 0 3px 12px rgb(153 101 21 / 0.07);
   transition: box-shadow 180ms ease, filter 180ms ease;
 }
 
-.luxora-primary:focus-visible {
+.maisonan-primary:focus-visible {
   color: #fff;
   outline: 3px solid #B8860B;
   outline-offset: 3px;
 }
 
-.luxora-workspace button[class~="bg-[#14213D]"]:hover:not(:disabled), .luxora-primary:hover:not(:disabled) {
+.maisonan-workspace button[class~="bg-[#14213D]"]:hover:not(:disabled), .maisonan-primary:hover:not(:disabled) {
   box-shadow: inset 0 0 0 1px rgb(230 194 122 / 0.56), 0 5px 16px rgb(153 101 21 / 0.16);
   filter: brightness(1.1);
 }
 
-.luxora-topbar { container-type: inline-size; }
+.maisonan-topbar { container-type: inline-size; }
 
-.luxora-topbar-grid {
+.maisonan-topbar-grid {
   display: grid;
   grid-template: "search actions" auto "filters filters" auto / minmax(0, 1fr) auto;
   align-items: center;
@@ -87,41 +87,41 @@
 .topbar-actions { grid-area: actions; }
 
 @container (min-width: 48rem) {
-  .luxora-topbar-grid {
+  .maisonan-topbar-grid {
     grid-template: "filters search actions" auto / auto minmax(9rem, 1fr) auto;
     min-height: 66px;
   }
 }
 
-.luxora-filter:hover {
+.maisonan-filter:hover {
   border-color: #c8a966;
 }
 
-.luxora-icon-button {
+.maisonan-icon-button {
   display: grid;
   width: 2.5rem;
   height: 2.5rem;
   place-items: center;
-  border: 1px solid var(--luxora-line);
+  border: 1px solid var(--maisonan-line);
   border-radius: 0.625rem;
   background-color: #fff;
   color: #111b33;
   transition: background-color 160ms ease, border-color 160ms ease;
 }
 
-.luxora-icon-button:hover, .luxora-icon-button[aria-expanded="true"] {
+.maisonan-icon-button:hover, .maisonan-icon-button[aria-expanded="true"] {
   background-color: #fbf1df;
   border-color: #c8a966;
 }
 
-.luxora-popover {
-  border: 1px solid var(--luxora-line);
+.maisonan-popover {
+  border: 1px solid var(--maisonan-line);
   border-radius: 0.75rem;
   background-color: #fffdf9;
   box-shadow: 0 12px 36px rgb(58 39 12 / 0.15);
 }
 
-.luxora-search-row {
+.maisonan-search-row {
   display: flex;
   justify-content: space-between;
   gap: 0.65rem;
@@ -131,22 +131,22 @@
   text-align: left;
 }
 
-.luxora-search-row:hover { background: var(--luxora-canvas); }
-.luxora-search-row > :first-child { font-weight: 650; color: #111b33; }
-.luxora-search-row > :last-child { color: #695f52; }
+.maisonan-search-row:hover { background: var(--maisonan-canvas); }
+.maisonan-search-row > :first-child { font-weight: 650; color: #111b33; }
+.maisonan-search-row > :last-child { color: #695f52; }
 
-.luxora-sidebar {
+.maisonan-sidebar {
   background-image: radial-gradient(ellipse at 28% 0, #233151 0, transparent 58%);
 }
 
-.luxora-nav-active {
+.maisonan-nav-active {
   background-image: linear-gradient(106deg, #f0d497, #d4ad61);
   color: #111B33;
   box-shadow: 0 4px 14px rgb(230 194 122 / 0.14);
 }
 
 @media (max-width: 1023px) {
-  .luxora-sidebar-expanded {
+  .maisonan-sidebar-expanded {
     position: absolute;
     left: 0;
     inset-block: 0;
@@ -155,59 +155,59 @@
   }
 }
 
-.luxora-lumi-button {
+.maisonan-lumi-button {
   box-shadow: inset 0 0 0 1px rgb(255 244 208 / 0.65), 0 7px 20px rgb(153 101 21 / 0.34);
   isolation: isolate;
   transition: box-shadow 200ms ease, transform 200ms ease;
 }
 
-.luxora-lumi-button:hover {
+.maisonan-lumi-button:hover {
   transform: translateY(-2px);
   box-shadow: inset 0 0 0 1px rgb(255 244 208 / 0.8), 0 12px 27px rgb(153 101 21 / 0.4);
 }
 
-.luxora-lumi-ring {
+.maisonan-lumi-ring {
   position: absolute;
   inset: -4px;
   border-radius: inherit;
   border: 1px solid #d4af37;
   pointer-events: none;
-  animation: luxora-lumi-ring 3.4s ease-out infinite;
+  animation: maisonan-lumi-ring 3.4s ease-out infinite;
 }
 
-@keyframes luxora-lumi-ring {
+@keyframes maisonan-lumi-ring {
   0%, 100% { opacity: 0.18; transform: scale(1); }
   48% { opacity: 0.55; transform: scale(1.025); }
 }
 
-.luxora-lumi-panel {
+.maisonan-lumi-panel {
   width: min(26rem, calc(100vw - 2rem));
   height: min(36rem, calc(100dvh - 7rem));
   box-shadow: 0 16px 48px rgb(47 33 20 / 0.25);
   transition: transform 220ms ease, opacity 220ms ease, visibility 220ms;
 }
 
-.luxora-lumi-panel[aria-hidden="true"] {
+.maisonan-lumi-panel[aria-hidden="true"] {
   visibility: hidden;
   pointer-events: none;
   opacity: 0;
   transform: translateY(0.85rem);
 }
 
-.luxora-lumi-panel[aria-hidden="false"] {
+.maisonan-lumi-panel[aria-hidden="false"] {
   visibility: visible;
   opacity: 1;
   transform: translateY(0);
 }
 
-.luxora-reduced-motion .luxora-lumi-ring { animation: none; opacity: 0.3; }
-.luxora-reduced-motion :is(.luxora-lumi-panel, .luxora-lumi-button, .luxora-kpi) { transition: none; }
-.luxora-reduced-motion .luxora-lumi-button:hover { transform: none; }
+.maisonan-reduced-motion .maisonan-lumi-ring { animation: none; opacity: 0.3; }
+.maisonan-reduced-motion :is(.maisonan-lumi-panel, .maisonan-lumi-button, .maisonan-kpi) { transition: none; }
+.maisonan-reduced-motion .maisonan-lumi-button:hover { transform: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .luxora-lumi-ring { animation: none; opacity: 0.3; }
-  :is(.luxora-lumi-panel, .luxora-lumi-button, .luxora-kpi) { transition: none; }
-  .luxora-lumi-button:hover { transform: none; }
+  .maisonan-lumi-ring { animation: none; opacity: 0.3; }
+  :is(.maisonan-lumi-panel, .maisonan-lumi-button, .maisonan-kpi) { transition: none; }
+  .maisonan-lumi-button:hover { transform: none; }
 }
 
 .tabular-nums { font-variant-numeric: tabular-nums; }

@@ -1,3 +1,6 @@
+import {cycleMinutes,deliveryMinutes,discountFor,freeService,perkIds,rewards,wallet,type Benefit,type Claim,type Request1807} from './loyalty';
+import {dishes,drinks,type Order as SuiteOrder} from '../roomCalls';
+import {roomLevel} from '../building';
 import {paRooms} from '../pa01';
 import {available,roofSchedule} from '../roofCapacity';
 
@@ -12,8 +15,8 @@ export const methods={cash:'Tiền mặt',card:'Thẻ',qr:'QR'};
 export type Method=keyof typeof methods;
 export type Pass='tea'|'pool'|'both';
 export const tickets={tea:450000,pool:300000,both:650000};
-export const rooms=paRooms.map(r=>({...r,price:[2000000,3000000,5000000][r.floor-2],max:r.dining?4:2,
-  grade:['Deluxe','Executive','Suite'][r.floor-2],view:r.side>0?'Sông':'Phố'}));
+export const rooms=paRooms.map(r=>({...r,price:roomLevel(r.floor)!.rate,max:r.dining?4:2,
+  grade:r.vip?'VIP Corner':roomLevel(r.floor)!.name.split(' ')[0],view:r.side>0?'Sông':'Phố'}));
 export const departments={room:'Phòng',tea:'Trà chiều',bar:'Bar',mini:'Minibar',pool:'Hồ bơi',other:'Khác',desk:'Lễ tân'};
 type Dept=keyof typeof departments;
 type Product={name:string;rate:number;dept:Dept;who:string};
@@ -31,6 +34,7 @@ export const products:Record<string,Product>={
  dinner:{name:'Nhà hàng',rate:600000,dept:'other',who:'A43'},
  meal:{name:'Bữa ăn tại phòng',rate:350000,dept:'other',who:'A43'},
  laundry:{name:'Giặt là',rate:120000,dept:'other',who:'A38'},
+ gym:{name:'Gym',rate:180000,dept:'other',who:'Gym'},
  spa:{name:'Spa',rate:800000,dept:'other',who:'Spa'}
 };
 type Kind='night'|'sale'|'deposit'|'payment'|'refund'|'discount'|'gift'|'event'|'arrival'|'departure'|'dispute';
@@ -40,6 +44,7 @@ export type Order={id:string;item:string;qty:number;total:number;label:string;po
 type Charge='advance'|'balance'|'order';
 export type Intent={id:string;purpose:Charge;method:Method;amount:number;until:number;percent?:number;unknown?:boolean;token:string};
 export type Stay={
+ claims?:Claim[];calls?:Request1807[];
  id:string;owner:string;code:string;stay:string;in:number;out:number;room:string;rate:number;off:number;people:number;
  state:'hold'|'reserved'|'in'|'closed'|'cancelled'|'expired'|'ticket'|'used';
  until:number;ticket?:Pass;slot?:string;segments:{room:string;from:number;end?:number;card:string}[];
@@ -47,6 +52,8 @@ export type Stay={
  incident?:{id:string;approved?:string;moved?:boolean;gift?:string};percent:number;bags?:boolean;
 };
 export interface Book {
+ // Local replay credits only, never a folio or payment on the management timeline.
+ tourCredits?:Record<string,{owner:string;at:number;points:number}>;
  arrivals?:import('./arrivals').ArrivalDesk;
  schema:1;id:string;start:number;now:number;revision:number;seq:number;deposit:number;supportLimit:number;
  rooms:Record<string,'dirty'|'inspect'|'repair'>;folios:Stay[];rows:Row[];auto:boolean;legacy:boolean;
@@ -116,6 +123,8 @@ export type Command=
  |({id:string}&(
  |{type:'pay';purpose:Charge;method:Method;full?:boolean}
  |{type:'result';intent:string;outcome:'success'|'failed'|'cancel'|'unknown'|'verify';tender?:number}
+ |{type:'benefit';perk:Benefit;pct?:number}
+ |{type:'call1807';room:string;order:SuiteOrder}
  |{type:'order';item:string;qty:number;post:boolean;detail?:string}
  |{type:'refund'|'discount';ref:string;amount:number;reason:string}
  |{type:'assign'|'bags'|'cancel'|'serve'|'void'|'inspect'|'extra'|'accept'|'dispute'|'resolve'|'close'|'approve'|'move'|'gift'|'redeem'|'extend'}
@@ -163,6 +172,7 @@ export function apply(b:Book,actor:Actor,op:string,c:Command){
  const shortStay=b.arrivals?.guests?.some(v=>v.id===actor.id&&v.folio===f.id);
  const log=(label:string,by='A31',ref?:string)=>post(b,f,op,'event',label,0,{by,ref});
  const idle=!f.payment&&!f.order&&!f.dispute;
+ const pendingRoomCall=(f.calls?.at(-1)?.at??-Infinity)+deliveryMinutes>b.now;
  const booking=['hold','reserved'].includes(f.state);
  if(c.type==='result'){
   const p=f.payment;
@@ -218,12 +228,51 @@ export function apply(b:Book,actor:Actor,op:string,c:Command){
  case 'extend':
   requireThat(idle&&f.state==='in'&&!f.inspection&&today===f.out&&canBook(b,f.room,f.out,f.out+1,f.people,f));
   f.out++;log('Gia hạn một đêm');break;
+ case 'benefit':{
+  requireThat(!gm&&!f.ticket&&idle&&!f.inspection&&!shortStay,'Đặc quyền chỉ dành cho khách lưu trú.');
+  const w=wallet(b,f.owner,f);
+  requireThat(!w.has(c.perk),'Đã đổi đặc quyền này trong kỳ lưu trú.');
+  if(c.perk==='room'){
+   const option=rewards.room.find(t=>t.pct===c.pct);
+   requireThat(option&&w.points>=option.cost,'Không đủ điểm hoặc mức giảm không hợp lệ.');
+   const discount=discountFor(f,option.pct);
+   requireThat((f.state==='hold'||f.state==='reserved'||cardValid(b,f))&&!f.off&&!rows.some(r=>r.kind==='night')&&net(b,f)<=quote(f)-discount,
+    'Chỉ đổi trước khi chốt đêm và khi số tiền đã ứng không vượt giá mới.');
+   f.off=discount;
+   (f.claims??=[]).push({perk:'room',at:b.now,discount,nights:f.out-f.in,cost:option.cost});
+   log('Giảm '+option.pct+'% tiền phòng · '+option.cost+' điểm');
+  }else{
+   requireThat(cardValid(b,f)&&perkIds.includes(c.perk),'Cần nhận phòng trước khi đổi dịch vụ.');
+   const {label,cost}=rewards.perks[c.perk];
+   requireThat(w.points>=cost,'Chưa đủ điểm.');
+   (f.claims??=[]).push({perk:c.perk,at:b.now,cost});
+   log('Đổi '+label+' · '+cost+' điểm');
+  }
+  break;
+ }
+ case 'call1807':{
+  requireThat(!gm&&cardValid(b,f)&&f.room===c.room&&!f.inspection&&idle&& !shortStay,'Kiểm tra thẻ phòng và giao dịch đang mở.');
+  const previous=f.calls?.at(-1);
+  requireThat(!previous||b.now-previous.at>=cycleMinutes,'Nhân viên đang phục vụ.');
+  requireThat(!f.calls?.some(job=>job.id===op),'Đơn đã ghi nhận.');
+  const order=c.order;
+  if(order.kind==='meal'){
+   if(order.tea)requireThat(wallet(b,f.owner,f).freeAfternoonTea,'Cần đổi trà chiều trước khi gọi.');
+   else requireThat((order.food||order.drink)&&(!order.food||dishes.includes(order.food))&&(!order.drink||drinks.includes(order.drink)));
+  }else requireThat(order.kind==='clean');
+  (f.calls??=[]).push({at:b.now,room:f.room,id:op,order:order.kind==='meal'&&order.tea?
+   {kind:'meal',tea:true,food:'Bánh ngọt',drink:'Trà sen'}:order});
+  log('1807 · '+(order.kind==='clean'?'Dọn phòng':order.tea?'Trà chiều tại phòng · 0 đ':[order.food,order.drink].filter(Boolean).join(' · ')));
+  break;
+ }
  case 'order':{
   requireThat(idle&&!f.inspection&&Object.prototype.hasOwnProperty.call(products,c.item));integer(c.qty,10);
   const p=products[c.item];
   requireThat(cardValid(b,f)||validPass(b,f)&&!c.post&&(f.ticket==='both'?['tea','pool','bar'].includes(p.dept):
    f.ticket==='tea'?p.dept==='tea':['pool','bar'].includes(p.dept)),'Quyền dịch vụ không phù hợp.');
-  const included=c.item==='pool' || c.item==='tea'&&!!f.ticket&&!rows.some(r=>r.item==='tea'&&r.kind==='sale');
+  const perk=freeService(b,f,c.item);
+  if(perk)requireThat(c.qty===1,'Mỗi đặc quyền áp dụng cho một lượt.');
+  const included=perk||c.item==='pool'&&!!f.ticket || c.item==='tea'&&!!f.ticket&&!rows.some(r=>r.item==='tea'&&r.kind==='sale');
   if(included)requireThat(c.qty<=f.people,'Vượt số khách trong gói.');
   const total=included?0:c.qty*p.rate;
   const label=(c.detail||p.name).slice(0,100);
@@ -236,20 +285,22 @@ export function apply(b:Book,actor:Actor,op:string,c:Command){
   requireThat(o&&(o.post||o.paid||!o.total),'Chưa thanh toán.');
   const p=products[o.item];
   post(b,f,op,'sale',o.label,o.total,{ref:o.paid??o.id,dept:p.dept,qty:o.qty,by:p.who,item:o.item,
-   status:o.included?'Trong gói':!o.total?'Miễn phí':o.post?'Ghi phòng':'Đã thanh toán'});
+   status:freeService(b,f,o.item)?'Đặc quyền':o.included?'Trong gói':!o.total?'Miễn phí':o.post?'Ghi phòng':'Đã thanh toán'});
   delete f.order;break;
  }
  case 'approve':
   requireThat(f.incident&&!f.incident.approved&&f.state==='in'&&b.supportLimit>=120000&&canBook(b,'406',today,f.out,f.people,f)&&remaining(b,'tea','14:00')>=f.people,'Không đủ hạn mức, phòng hoặc bàn trà.');
   f.incident.approved=actor.id;log('Duyệt đổi phòng và tặng trà',actor.id,f.incident.id);break;
  case 'move':
-  requireThat(idle&&f.state==='in'&&f.incident?.approved&&!f.incident.moved&&f.room==='405'&&today<f.out&&b.supportLimit>=120000&&canBook(b,'406',today,f.out,f.people,f)&&remaining(b,'tea','14:00')>=f.people,'Cần duyệt và kiểm tra phòng 406.');
+  requireThat(idle&&!pendingRoomCall&&f.state==='in'&&f.incident?.approved&&!f.incident.moved&&f.room==='405'&&today<f.out&&b.supportLimit>=120000&&canBook(b,'406',today,f.out,f.people,f)&&remaining(b,'tea','14:00')>=f.people,'Cần duyệt và kiểm tra phòng 406.');
   f.segments.at(-1)!.end=b.now;b.rooms[f.room]='repair';f.room='406';f.incident.moved=true;
   f.segments.push({room:f.room,from:b.now,card:log('Khách đồng ý · thu thẻ 405 → giao thẻ 406','A31',f.incident.id)});break;
  case 'gift':
   requireThat(f.incident?.moved&&!f.incident.gift&&f.state==='in'&&b.supportLimit>=120000&&remaining(b,'tea','14:00')>=f.people);
   f.incident.gift=post(b,f,op,'gift','Trà hỗ trợ · duyệt bởi '+f.incident.approved,120000,{dept:'tea',ref:f.incident.id,by:'A47',status:'Tặng'});break;
- case 'inspect':requireThat(f.state==='in'&&idle&&!f.inspection&&(shortStay||today>=day(f.segments[0].from)+1),'Chỉ quyết toán sau đêm đầu tiên.');
+ case 'inspect':
+  requireThat(!pendingRoomCall,'Vui lòng đợi nhân viên hoàn thành đơn 1807.');
+  requireThat(f.state==='in'&&idle&&!f.inspection&&(shortStay||today>=day(f.segments[0].from)+1),'Chỉ quyết toán sau đêm đầu tiên.');
   if(shortStay&&today===f.in&&!rows.some(r=>r.kind==='night'))
    post(b,f,op+'-day','night','Lưu trú trong ngày '+iso(today),quote(f),{dept:'room',by:'A07',status:'Ghi phòng'});
   f.inspection='asked';log('Buồng phòng nhận yêu cầu');break;

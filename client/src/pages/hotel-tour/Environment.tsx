@@ -1,5 +1,6 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo } from 'react';
+import {SeasonScope} from './SetPieces';
+import { useContext, useEffect, useMemo } from 'react';
 import { BackSide, Color, ShaderMaterial, Vector3 } from 'three';
 import { lighting, type Lighting } from './showcaseState';
 
@@ -14,7 +15,7 @@ void main(){viewDirection=position;gl_Position=projectionMatrix*modelViewMatrix*
 const fragmentShader = `
 varying vec3 viewDirection;
 uniform vec3 zenith, horizon, lightDirection, sunColor;
-uniform float skyTime, night, cloudDetail;
+uniform float heat, snow, skyTime, night, cloudDetail, winterMoon;
 float hash(vec2 xy){return fract(sin(dot(xy,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 xy){vec2 i=floor(xy);vec2 f=fract(xy);vec2 u=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),u.x),mix(hash(i+vec2(0.0,1.0)),hash(i+1.0),u.x),u.y);}
 void main(){
@@ -25,6 +26,7 @@ void main(){
  float glow=pow(nearLight,8.0)*(.20-night*.12);
  float disc=smoothstep(.9988,.99945,nearLight);
  if(night>.5){float moonCut=smoothstep(.9978,.99945,dot(d,normalize(lightDirection+vec3(.021,.009,0.0))));disc*=1.0-moonCut*.78;}
+ if(winterMoon>.5){disc=0.0;glow=0.0;}
  vec2 eq=vec2(atan(d.z,d.x),asin(d.y));
  vec2 seed=floor(eq*vec2(150.0,119.0));
  float speck=hash(seed);
@@ -38,19 +40,26 @@ void main(){
   veil=(smoothstep(.56,.73,layers)*.47 + smoothstep(.71,.84,farCloud)*.24)*smoothstep(.018,.25,h)*(1.0-smoothstep(.47,.95,h));
  }
  color=mix(color,mix(vec3(.85,.82,.79),vec3(.42,.46,.58),night),veil*(1.0-night*.55));
+ color=mix(color,vec3(.61,.69,.79)*(1.0-night*.8),.33*snow);
+ color+=heat*(1.0-night)*(color*.19+sunColor*(.28*pow(nearLight,32.0)+.46*pow(nearLight,190.0)));
  color+=sunColor*(glow+disc*.78)+vec3(.77,.87,.99)*stars;
  gl_FragColor=vec4(color,1.0);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`;
 
-export function SkyDome({ preset, low }: { preset: Lighting; low: boolean }) {
+export function SkyDome({ preset, low, weather }: { weather:import('./weather').WeatherDirector; preset: Lighting; low: boolean }) {
   const style = lighting[preset], sun = celestialDirection(style.hour);
   const shader = useMemo(() => new ShaderMaterial({ vertexShader, fragmentShader, side: BackSide, depthWrite:false,
     uniforms: { zenith:{value:new Color()}, horizon:{value:new Color()}, lightDirection:{value:new Vector3()},
-      sunColor:{value:new Color()}, skyTime:{value:0}, night:{value:0}, cloudDetail:{value:0} } }), []);
+      sunColor:{value:new Color()}, heat:{value:0},snow:{value:0},skyTime:{value:0}, winterMoon:{value:0}, night:{value:0}, cloudDetail:{value:0} } }), []);
   useEffect(() => () => shader.dispose(), [shader]);
-  useFrame(({ clock }) => { shader.uniforms.skyTime.value = clock.elapsedTime; });
+  useFrame(() => {
+    shader.uniforms.skyTime.value=weather.seconds+weather.windX*.45;
+    shader.uniforms.heat.value=weather.sunlight;
+    shader.uniforms.snow.value=weather.snow;
+  });
+  shader.uniforms.winterMoon.value=useContext(SeasonScope)==='Đông'&&(preset==='night'||preset==='evening')?1:0;
   shader.uniforms.zenith.value.set(style.background);
   shader.uniforms.horizon.value.set(style.horizon);
   shader.uniforms.sunColor.value.set(style.sun);

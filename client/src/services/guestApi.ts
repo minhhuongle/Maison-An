@@ -10,7 +10,7 @@ interface Survey { property: string; submitted: boolean; reviewUrl: string }
 
 async function send<T>(path: string, input?: object, preview = false): Promise<T> {
   const res = await fetch(apiUrl('/api/guest' + path), { credentials: preview ? 'omit' : 'include', cache: 'no-store',
-    ...(input && { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-luxora-request': '1' }, body: JSON.stringify(input) }) });
+    ...(input && { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-maisonan-request': '1' }, body: JSON.stringify(input) }) });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || 'Cổng khách hàng chưa thể xử lý yêu cầu.');
   return data as T;

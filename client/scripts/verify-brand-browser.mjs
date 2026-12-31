@@ -31,7 +31,7 @@ try{
    const p=new URL(params.request.url).pathname;
    const body=p.endsWith('/status')?{requiresSetup:true,requiresSetupCode:false}:p==='/api/auth/me'?{error:'Unauthenticated'}:null;
    await rpc('Fetch.fulfillRequest',{requestId:params.requestId,responseCode:p==='/api/auth/me'?401:200,
-    responseHeaders:[{name:'Content-Type',value:'application/json'},{name:'Access-Control-Allow-Origin',value:base},{name:'Access-Control-Allow-Credentials',value:'true'},{name:'Access-Control-Allow-Headers',value:'Content-Type,X-Luxora-Request'}],
+    responseHeaders:[{name:'Content-Type',value:'application/json'},{name:'Access-Control-Allow-Origin',value:base},{name:'Access-Control-Allow-Credentials',value:'true'},{name:'Access-Control-Allow-Headers',value:'Content-Type,X-MaisonAn-Request'}],
     body:Buffer.from(JSON.stringify(body)).toString('base64')});
   }
   if(jobs.has(id)){const j=jobs.get(id);jobs.delete(id);if(error)j.reject(error);else j.resolve(result);}
@@ -41,7 +41,7 @@ try{
  const run=async expression=>(await rpc('Runtime.evaluate',{expression,returnByValue:true})).result.value;
  for(const [lang,w,h] of [['vi',1366,768],['en',390,844]]){
   if(hook)await rpc('Page.removeScriptToEvaluateOnNewDocument',{identifier:hook.identifier});
-  hook=await rpc('Page.addScriptToEvaluateOnNewDocument',{source:"for(const key of ['aurelia-language','luxora-landing-language','luxora-language'])localStorage.setItem(key,'"+lang+"');"});
+  hook=await rpc('Page.addScriptToEvaluateOnNewDocument',{source:"for(const key of ['aurelia-language','maisonan-landing-language','maisonan-language'])localStorage.setItem(key,'"+lang+"');"});
   await rpc('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:w<500});
   await rpc('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
   for(const [route,selector] of [['/','.ed-mark'],['/login','input[type=password]'],['/setup','input[placeholder]'],['/aurelia-saigon','header']]){
@@ -50,7 +50,7 @@ try{
    const ready=await until(()=>run('location.pathname.replace(/\\/$/,"")==='+JSON.stringify(route.replace(/\/$/,''))+'&&!!document.querySelector('+JSON.stringify(selector)+')'),slug).catch(()=>false);
    await delay(820);
    const row=await run(`(()=>{const text=[document.title,document.body.innerText,...Array.from(document.querySelectorAll('[title],[aria-label],[placeholder],[alt]'),n=>['title','placeholder','aria-label','alt'].map(k=>n.getAttribute(k)).join(' '))].join(' ');
-    return {old:/luxora|aurelia hospitality group|maison an hospitality group|lux-grp|aur-grp/i.test(text),product:text.includes('Maison An'),group:text.includes('Aurelia Group'),hotel:document.title.includes('Aurelia Grand Saigon'),overflow:document.documentElement.scrollWidth>innerWidth+1,lang:document.documentElement.lang}})()`);
+    return {old:/luxora|aurelia hospitality group|maison an hospitality group|lux-grp|aur-grp/i.test(text),product:text.includes('Aurelia Grand Saigon'),group:text.includes('Aurelia Group'),hotel:document.title.includes('Aurelia Grand Saigon'),overflow:document.documentElement.scrollWidth>innerWidth+1,lang:document.documentElement.lang}})()`);
    output.push({slug,w,ready,...row});console.log(slug,w,ready,row);
    const shot=await rpc('Page.captureScreenshot',{format:'jpeg',quality:80});
    fs.writeFileSync(path.join(out,[phase,slug,lang].join('-')+'.jpg'),Buffer.from(shot.data,'base64'));
@@ -64,12 +64,12 @@ try{
         import {LanguageProvider} from './i18n/LanguageContext';
         import {Topbar} from './components/layout/Topbar';
         import {OrganizationView} from './components/views/OrganizationView';
-        import {luxoraApi} from './services/api';
+        import {maisonanApi} from './services/api';
         const group={id:'g',code:'AG-GRP',name:'Aurelia Group',headquarters:'Saigon',legalName:'QA Fixture',baseCurrency:'VND',timezone:'Asia/Ho_Chi_Minh',status:'ACTIVE'};
         const brand={id:'grand',hotelGroupId:'g',name:'Aurelia Grand',positioning:'',accentColor:'#B8860B',description:'',code:'AUR-GRAND'};
         const site={id:'sgn',brandId:'grand',hotelGroupId:'g',name:'Aurelia Grand Saigon',code:'SGN',propertyType:'CITY_HOTEL',starRating:5,address:'Saigon',trackedRoomsCount:1,totalRooms:1,buildingCount:1,floorCount:1};
         const hierarchy={groups:[group],brands:[brand],properties:[site],inventory:[],buildings:[],floors:[],rooms:[],roomTypes:[]};
-        luxoraApi.getOrganization=async()=>hierarchy;
+        maisonanApi.getOrganization=async()=>hierarchy;
         function Probe(){
           const [scope,set]=useState({});
           const [locked,lock]=useState(false);

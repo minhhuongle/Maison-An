@@ -1,4 +1,4 @@
-import {offices} from '../../pa01';
+import {offices,roomById,spineZ} from '../../pa01';
 import {exchange,reconcile,type Exchange,type OfficeInput} from './handover';
 import type {Checkpoint} from './servicePosts';
 import type {Floor} from '../../building';
@@ -203,27 +203,36 @@ export function acceptNight(w:Workflow,id:string,version:number,who:AgentId,note
 }
 
 // Each handover references actual path progress in the shift, independent of the camera.
-export type Stop={floor:Floor;x:number;z:number;label:string;duration:number};
+import {serviceSteps} from '../../coreLayout';
+export type Stop={floor:Floor;height?:number;x:number;z:number;label:string;duration:number};
 export interface Trip {id:string;caseId:string;actor:AgentId;stops:Stop[];step:number;fraction:number;
-  boardingAt?:number;clearedAt?:number;
+  stairs?:boolean;boardingAt?:number;clearedAt?:number;
   began:number;arrived?:number;finished?:number;waiting:number;reason:string;title:string;owner:AgentId}
 const halt=(floor:Floor,x:number,z:number,label:string,duration=0):Stop=>({floor,x,z,label,duration});
 const hall=halt(1,9.25,-9,'Chờ thang nội bộ');
 const lift=halt(1,9.25,-11.6,'Vào cabin');
-const ride=halt(3,9.25,-11.6,'Đang lên tầng 4',2);
-const exit=halt(3,9.25,-9,'Ra khỏi cabin');
-const guestHall=[halt(3,9.25,0,'Hành lang tầng 4'),halt(3,2.3,.48,'Cửa phòng 405')];
+const ride=halt(2,9.25,-11.6,'Đang lên tầng 4',2);
+const exit=halt(2,9.25,-9,'Ra khỏi cabin');
+const room405=roomById('405')!;
+const jobStop=(label:string,duration=0)=>halt(room405.floor,...room405.approach,label,duration);
+const guestHall=[halt(2,9.25,spineZ(2),'Hành lang tầng 4'),halt(2,room405.x,spineZ(2),'Trước phòng 405'),jobStop('Cửa phòng 405')];
 export function dispatch(kind:'linen'|'repair'|'tea'|'inspect',at:number,actor:AgentId,owner:AgentId):Trip{
  const isMorning=kind==='linen'||kind==='inspect',caseId=iso(today(at))+(isMorning?'-am':'-405');
- const path=kind==='tea'?[halt(1,2.27,-3.48,'Nhận khay'),halt(1,.32,-1.28,'Đang mang khay'),halt(1,-3.65,-1.2,'Mời trà khách chờ'),halt(1,-3.65,-1.2,'Phục vụ trà',1)]:
-   kind==='inspect'?[halt(3,6.3,0,'Nhận bàn giao'),...guestHall.slice(1),halt(3,2.3,.48,'Đối chiếu vải',2)]:
-   [...(isMorning?[halt(1,-20,-15.1,'Nhận xe vải sạch'),halt(1,-20,-12.15,'Đẩy xe vải'),halt(1,6.16,-12.15,'Đến ngách'),halt(1,6.16,-9,'Gọi thang')]:[halt(1,8,-8.65,'Nhận dụng cụ từ kho')]),
-    hall,lift,ride,exit,...guestHall,halt(3,2.3,.48,isMorning?'Bổ sung vải':'Kiểm tra điều hòa',isMorning?3:1)];
- return {id:caseId+'/'+kind,caseId,actor,owner,stops:path,step:0,fraction:0,began:at,waiting:0,reason:'',
+ const path=kind==='repair'?[
+   halt(1,8,-8.65,'Nhận dụng cụ từ kho'),halt(1,11.76,-8.6,'Đến cửa thang bộ'),
+   ...serviceSteps.map(p=>({...halt(p.floor,p.x,p.z,'Đi thang bộ đến tầng 4'),height:p.y})),
+   halt(2,11.76,-8.6,'Ra sảnh thang'),halt(2,9.25,-8.6,'Rẽ vào hành lang'),
+   ...guestHall,jobStop('Kiểm tra điều hòa',1)]:
+   kind==='tea'?[halt(1,2.27,-3.48,'Nhận khay'),halt(1,.32,-1.28,'Đang mang khay'),halt(1,-3.65,-1.2,'Mời trà khách chờ'),halt(1,-3.65,-1.2,'Phục vụ trà',1)]:
+   kind==='inspect'?[halt(2,8.34,spineZ(2),'Nhận bàn giao'),...guestHall.slice(1),jobStop('Đối chiếu vải',2)]:
+   [halt(1,-10.6,-15.1,'Nhận xe vải sạch'),halt(1,-10.6,spineZ(1),'Đẩy xe vải'),halt(1,5.08,spineZ(1),'Gọi thang'),
+    hall,lift,ride,exit,...guestHall,jobStop('Bổ sung vải',3)];
+ return {id:caseId+'/'+kind,caseId,actor,owner,stairs:kind==='repair',stops:path,step:0,fraction:0,began:at,waiting:0,reason:'',
    title:{linen:'Xe vải · Buồng phòng',repair:'Kỹ thuật · Phòng 405',tea:'Phục vụ trà',inspect:'Nghiệm thu phòng'}[kind]};
 }
 // Locate the vertical leg by geometry so restored trips don't depend on translated text.
 export function cabinLeg(t:Trip){
+ if(t.stairs)return;
  const i=t.stops.findIndex((p,n)=>n>0&&p.floor!==t.stops[n-1].floor);
  if(i<2||t.step<i-2||t.step>i||t.finished||t.step===i-2&&!t.fraction)return;
  return {from:t.stops[i-1].floor,to:t.stops[i].floor,
@@ -232,7 +241,8 @@ export function cabinLeg(t:Trip){
 }
 export function place(t:Trip){
  const a=t.stops[t.step],b=t.stops[t.step+1]??a;
- return {floor:a.floor,x:a.x+(b.x-a.x)*t.fraction,z:a.z+(b.z-a.z)*t.fraction,
+ return {floor:t.stairs&&t.fraction>=.5?b.floor:a.floor,x:a.x+(b.x-a.x)*t.fraction,z:a.z+(b.z-a.z)*t.fraction,
+  y:a.height!==undefined&&b.height!==undefined?a.height+(b.height-a.height)*t.fraction:undefined,
   elevation:b.floor!==a.floor?t.fraction:undefined,label:t.finished?'Đã bàn giao':t.reason||b.label};
 }
 export function drive(t:Trip,w:Workflow,at:number){
@@ -242,7 +252,7 @@ export function drive(t:Trip,w:Workflow,at:number){
   const a=t.stops[t.step],b=t.stops[t.step+1];
   t.reason=w.blockedRoute?'Lối đi bị chặn':'';
   const after=t.stops[t.step+2];
-  if(!t.fraction&&after&&after.floor!==b.floor&&a.floor===b.floor){
+  if(!t.stairs&&!t.fraction&&after&&after.floor!==b.floor&&a.floor===b.floor){
     const taken=w.trips.some(other=>other!==t&&other.boardingAt!==undefined&&other.boardingAt<=at&&
       (other.clearedAt===undefined||other.clearedAt>=at));
     if(at<w.busyUntil||taken)t.reason='Chờ thang nội bộ';
@@ -254,7 +264,7 @@ export function drive(t:Trip,w:Workflow,at:number){
   const spent=Math.min(left,cost*(1-t.fraction));
   t.fraction+=spent/cost;left-=spent;
   if(t.fraction>=.999999){
-    if(t.stops[t.step-1]&&t.stops[t.step-1].floor!==a.floor)t.clearedAt=at;
+    if(!t.stairs&&t.stops[t.step-1]&&t.stops[t.step-1].floor!==a.floor)t.clearedAt=at;
     t.fraction=0;t.step++;
     if(t.step===t.stops.length-2)t.arrived=at;
   }

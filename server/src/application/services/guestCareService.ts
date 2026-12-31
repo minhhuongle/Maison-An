@@ -88,7 +88,7 @@ export function teaPrep(property: Property) {
 }
 
 async function eveningJobs() {
-  if (!bridgeConfig('LUXORA_GUEST_BRIDGE')) return [];
+  if (!bridgeConfig('MAISONAN_GUEST_BRIDGE')) return [];
   return runWorkspace(undefined, async () => repo.getProperties().filter((row) => row.status === 'OPERATIONAL').flatMap((property) => {
     const jobs = [] as { booking: ExperienceBooking; contact: string; language: Language; propertyName: string }[];
     const sent = experienceOpsState().sentEvening;

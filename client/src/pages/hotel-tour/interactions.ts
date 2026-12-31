@@ -63,7 +63,7 @@ const lobbySeats = [
   chair('seat-lobby-west-right','Ghế sofa sảnh phải',-7.27,2.57,Math.PI,.605,'sofa',.79),
   chair('seat-lobby-east-left','Ghế đợi bên cửa sổ',7.27,2.43,0,.605,'sofa',.74),
   chair('seat-lobby-east-right','Ghế đợi gần cửa',8.37,2.43,0,.605,'sofa',.74),
-  chair('seat-lobby-armchair','Ghế bành đại sảnh',-8.58,-1.69,1.1,.51,'relaxed',1.56),
+  chair('seat-lobby-armchair','Ghế bành đại sảnh',-9.7,.62,1.1,.51,'relaxed',.94),
 ];
 const suiteSeats = [
   chair('sofa','Ngồi sofa trong phòng',-3.72,-1.71,Math.PI/2,.677,'sofa',.82),
@@ -71,17 +71,15 @@ const suiteSeats = [
   chair('seat-window','Ngồi ghế cạnh cửa sổ',4.21,.148,Math.PI,.455,'relaxed',.86),
 ];
 const terraceSeats = [
-  chair('sofa','Nghỉ trên ghế tắm nắng',-6.91,3.28,Math.PI/2,.415,'sunbathe',1.08),
-  chair('seat-pool-middle','Ghế tắm nắng cạnh hồ',-4.48,3.52,Math.PI/2+.15,.415,'sunbathe',.91),
-  chair('seat-pool-east','Ghế tắm nắng cuối hồ',-.82,4.08,Math.PI/2,.415,'sunbathe',.87),
-  chair('seat-cabana','Ghế nghỉ trong cabana',-.42,0,Math.PI/2,.415,'recline',1.02,{ at:[-6.58,0,.16] }),
+  ...storyBuilding.rooftop.chairs.map((x,i)=>chair(storyBuilding.rooftop.seatIds[i],'Ghế tắm nắng '+(i+1),x,1.38,0,.415,'sunbathe',.65)),
+  chair('seat-cabana','Ghế nghỉ trong cabana',-.42,0,Math.PI/2,.415,'recline',1.02,{at:[-10.73,0,-2]}),
   chair('tea-seat','Ngồi vào bàn trà',storyBuilding.rooftop.tea.seat[0],storyBuilding.rooftop.tea.seat[1],Math.PI,.445,'upright',-.62),
-  chair('seat-tea-banquette','Ghế băng Trà chiều',3.42,-2.18,0,.455,'sofa',-.84),
+  chair('seat-tea-banquette','Ghế băng Trà chiều',...storyBuilding.rooftop.tea.banquette,0,.455,'sofa',-.84),
   ...[-7.14,-5.43,-2.2,-.94].map((x,i) => chair('seat-bar-'+i,'Ghế cao Sky Bar '+ (i+1),x,-1.78,Math.PI,.716,'stool',-.58)),
-  chair('seat-terrace-left','Ghế bàn sân thượng',-8.27,1.672,Math.PI/2,.518,'relaxed',-.65),
-  chair('seat-terrace-right','Ghế bàn sân thượng',-6.53,1.672,-Math.PI/2,.518,'relaxed',-.65),
+  chair('seat-terrace-left','Ghế bàn sân thượng',-11.77,-5.218,Math.PI/2,.518,'relaxed',-.65),
+  chair('seat-terrace-right','Ghế bàn sân thượng',-10.03,-5.218,-Math.PI/2,.518,'relaxed',-.65),
 ];
-const terraceLadder: Template = { id:'ladder',label:'Xuống hoặc lên hồ bơi',type:'ladder',local:[],hit:[.65,.32,2.23],size:[.58,1.13,.74],
+const terraceLadder: Template = { id:'ladder',label:'Xuống hoặc lên hồ bơi',type:'ladder',local:[],hit:[storyBuilding.rooftop.ladder[0],.32,storyBuilding.rooftop.ladder[1]],size:[.58,1.13,.74],
   approach:[mark([storyBuilding.rooftop.deck[0],0,storyBuilding.rooftop.deck[1]], Math.PI/2)], contact:mark(poolEntry,Math.PI/2),
   exit:mark([storyBuilding.rooftop.deck[0],0,storyBuilding.rooftop.deck[1]],Math.PI/2), radius:.25, action:'ENTER_POOL',allowed:'either' };
 const bath = [
@@ -90,7 +88,7 @@ const bath = [
   service('sink','Rửa tay','sink',[3.0,.95,-4.57],[3.62,0,-4.51],[.62,.38,.82],-Math.PI/2),
   service('mirror','Dùng gương LED','mirror',[2.92,1.59,-4.67],[3.62,0,-4.63],[.27,.79,1.1],-Math.PI/2),
   service('bath-light','Bật hoặc tắt đèn phòng tắm','bath-light',[3.13,1.13,-2.61],[3.68,0,-2.95],[.28,.33,.25],-Math.PI/2),
-  service('towel','Dùng khăn và mặc áo choàng','towel',[3.15,1.02,-5.53],[3.76,0,-5.54],[.4,.48,.45],-Math.PI/2),
+  service('towel','Dùng khăn và mặc áo choàng','towel',[3.15,1.02,-5.53],[3.76,0,-5.11],[.4,.48,.45],-Math.PI/2),
 ];
 const resolved = new Map<Floor, InteractionAnchor[]>();
 export function interactionsOn(floor: Floor) {

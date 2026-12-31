@@ -9,8 +9,10 @@ export interface Inventory {
 export const dayKey=(minute:number)=>Math.floor(minute/1440);
 export function inventory(opening:number):Inventory{
   const night:Night={};
-  for(const [i,room] of paRooms.entries()){
-    night[room.roomId]={state:i<11?'sold':i>=22?'maintenance':'available',net:i<11?2000000:0};
+  // Leave inventory available on several floors, including the accessible VIP corner.
+  const sold=new Set(['401','402','403','404','405','406','501','502','503','601','602']);
+  for(const {roomId} of paRooms){
+    night[roomId]={state:sold.has(roomId)?'sold':['604','702'].includes(roomId)?'maintenance':'available',net:sold.has(roomId)?2000000:0};
   }
   return {version:1,nights:{[dayKey(opening)]:night},entries:[]};
 }

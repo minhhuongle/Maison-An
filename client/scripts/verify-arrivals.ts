@@ -17,7 +17,7 @@ const advance=(b:Book,c:Conditions,n:number)=>advanceVisits(b,b.now+n,()=>{},c);
  const {b,c}=start(550);
  c.stock.nights[day(base)]={};
  advance(b,c,0);
- assert.equal(new Set(guests(b.arrivals).slice(0,4).map(v=>v.room![0])).size,3);
+ assert.equal(new Set(guests(b.arrivals).slice(0,4).map(v=>v.room![0])).size,4);
  advance(b,c,2);
  assert.equal(b.folios.filter(f=>f.state==='in').length,5);
  advance(b,c,28);
@@ -30,7 +30,7 @@ const advance=(b:Book,c:Conditions,n:number)=>advanceVisits(b,b.now+n,()=>{},c);
   const r=rooms.find(r=>r.roomId===v.room)!,p=restPoint(v)!;
   if(p.bed){
    assert.equal(p.yaw,r.side===1?Math.PI:0);
-   assert(Math.abs(p.at[1]-r.side*4.23)<.1);
+   assert(Math.abs(p.at[1]-(r.door[1]+r.side*(r.rect[3]-1.53)))<.1);
    if(r.bed==='Twin')assert(Math.abs(Math.abs(p.at[0]-r.x)-.614)<.001);
   }else assert.equal(p.at[0],r.x-r.width/2+.93);
  }
@@ -38,7 +38,7 @@ const advance=(b:Book,c:Conditions,n:number)=>advanceVisits(b,b.now+n,()=>{},c);
  blocked.c.busy=['A33'];
  advance(blocked.b,blocked.c,11);
  assert.deepEqual(guests(blocked.b.arrivals).filter(inLine).map(v=>v.position),[1,2,3,4,5]);
- console.log('Three eligible floors, king, twin, stool, solo guest, four-second check-in and five queue places OK');
+ console.log('Four eligible floors, king, twin, stool, solo guest, four-second check-in and five queue places OK');
 }
 {
  const en={name:'English Natural',lang:'en-GB',localService:true};
@@ -70,7 +70,7 @@ const advance=(b:Book,c:Conditions,n:number)=>advanceVisits(b,b.now+n,()=>{},c);
   advance(b,c,0);
   const a=b.arrivals!;
   assert.deepEqual(guests(a).map(v=>v.phase),['stay','stay','stay','stay',minute<1320?'consult':'stay']);
-  assert.equal(new Set(guests(a).slice(0,4).map(v=>v.room![0])).size,2);
+  assert.equal(new Set(guests(a).slice(0,4).map(v=>v.room![0])).size,4);
   assert(guests(a).slice(0,4).every(v=>c.stock.nights[day(base)][v.room!].state==='available'));
   assert(guests(a).slice(0,4).every(v=>v.rest?.isOccupied));
   const snapshot=structuredClone(a);
@@ -147,7 +147,10 @@ const advance=(b:Book,c:Conditions,n:number)=>advanceVisits(b,b.now+n,()=>{},c);
  const f=b.folios.find(f=>f.id===b.arrivals?.cleaning?.folio)!;
  assert(f);assert.equal(balance(b,f),0);assert.equal(b.rooms[f.room],'dirty');
  assert(!canBook(b,f.room,day(b.now),day(b.now)+1,1));
- c.linen=true;c.busy=['A37'];advance(b,c,45);
+ c.linen=true;c.busy=['A37'];advance(b,c,4);
+ assert.equal(b.arrivals?.cleaning?.phase,'linen');
+ assert(b.arrivals?.journal.some(e=>e.line.includes('Lấy khăn, ga và gối')&&e.line.includes(f.room)));
+ advance(b,c,41);
  assert.equal(b.rooms[f.room],'inspect');
  c.busy=[];advance(b,c,12);
  assert(!b.rooms[f.room]);

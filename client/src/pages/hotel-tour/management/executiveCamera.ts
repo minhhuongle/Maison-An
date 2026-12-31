@@ -27,7 +27,7 @@ const sight=bounds.map(({rect:[x,z,w,d],min,max}) => new Box3(
 ));
 const shots = [
   { name:['Toàn cảnh','Establishing shot'], eye:[2.68,3.28,-6.48], aim:[-4.43,1.05,-2.59] },
-  { name:['Đón các trưởng bộ phận','Boardroom entrance'], eye:[.79,2.66,-.21], aim:[3.74,1.08,.65] },
+  { name:['Đón các trưởng bộ phận','Boardroom entrance'], eye:[-2.31,2.66,-4.39], aim:boardroom.door },
   { name:['Sau vai chủ tọa','Over the chair'], eye:[2.72,1.82,-2.43], aim:[-6.2,1.45,-2.85] },
   { name:['Người phát biểu','Speaker focus'], eye:[-3.1,2.01,-2.66], aim:[-4.28,1.20,-4.9] },
   { name:['Phản biện','Reaction'], eye:[-2.14,1.73,-2.69], aim:[-5.65,1.15,-.8] },
@@ -72,5 +72,5 @@ export function planCameraPath(from:Vector3,to:Vector3) {
   const route=[from,upper(from),upper(to),to];
   return route.slice(1).every((p,i)=>clearCameraPath(route[i],p)) ? route.slice(1) : [];
 }
-export const managerEye = { standing:1.57,sitting:1.26 };
+export const managerEye = { standing:1.65,sitting:1.26 };
 export const chairEyeAnchor = gmSeat.anchor;

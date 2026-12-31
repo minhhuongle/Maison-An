@@ -2,7 +2,7 @@ import { LocaleText, useLocale } from '../../config/language';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Loader2, ShieldCheck, X } from 'lucide-react';
 import { formatShortTime } from '../../utils/formatters';
-import { luxoraApi } from '../../services/api';
+import { maisonanApi } from '../../services/api';
 import { Account, AccountAction, AccountDraft, AccountsData, AccountScope, AccountStatus } from '../../types/accounts';
 
 const statuses: Record<AccountStatus, string> = { ACTIVE: 'Đang hoạt động', PENDING: 'Chờ phê duyệt', SUSPENDED: 'Đã khóa' };
@@ -18,8 +18,8 @@ const actionConfirm: Record<AccountAction, string> = {
   suspend: 'Xác nhận khóa', delete: 'Xác nhận xóa', reactivate: 'Xác nhận mở khóa',
 };
 const fieldClass = 'grid gap-1.5 text-xs font-semibold text-[#111B33]';
-const inputClass = 'w-full min-w-0 rounded-lg border border-luxora-line bg-white px-3 py-2 text-sm';
-const secondary = 'rounded-lg border border-luxora-line px-2.5 py-1.5 text-xs font-semibold hover:bg-luxora-canvas';
+const inputClass = 'w-full min-w-0 rounded-lg border border-maisonan-line bg-white px-3 py-2 text-sm';
+const secondary = 'rounded-lg border border-maisonan-line px-2.5 py-1.5 text-xs font-semibold hover:bg-maisonan-canvas';
 const roleLabel = (data: AccountsData, code: string) => code === 'GROUP_OWNER' ? 'Super Admin (Group Owner)' : data.roles.find((role) => role.code === code)?.name ?? code;
 
 function initialDraft(account: Account, action: AccountAction): AccountDraft {
@@ -57,14 +57,14 @@ function AccountDialog({ account, action, data, onClose, onSaved }: {
     setBusy(true);
     setError('');
     try {
-      const result = await luxoraApi.changeAccount(account.id, action, editing ? draft : undefined);
+      const result = await maisonanApi.changeAccount(account.id, action, editing ? draft : undefined);
       onSaved(result);
     } catch (err) {
       setError((err as Error).message);
     } finally { setBusy(false); }
   }
 
-  return <dialog ref={dialog} aria-labelledby="account-dialog-title" className="luxora-surface w-[calc(100%-2rem)] max-w-lg text-[#111B33] backdrop:bg-[#111B33]/55"
+  return <dialog ref={dialog} aria-labelledby="account-dialog-title" className="maisonan-surface w-[calc(100%-2rem)] max-w-lg text-[#111B33] backdrop:bg-[#111B33]/55"
     onCancel={(event) => { event.preventDefault(); if (!busy) onClose(); }}>
     <form onSubmit={(event) => void submit(event)} className="space-y-4 p-4 sm:p-5">
       <header className="flex items-center justify-between gap-3">
@@ -90,7 +90,7 @@ function AccountDialog({ account, action, data, onClose, onSaved }: {
           <option value=""><LocaleText vi={"Chọn thương hiệu"} en={"Select a brand"} /></option>{data.brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}</select></label>}
         {draft.scopeLevel === 'PROPERTY' && <label className={fieldClass}><LocaleText vi={"Cơ sở"} en={"Property"} /><select required className={inputClass} value={draft.propertyId} onChange={(event) => set('propertyId', event.target.value)}>
           <option value=""><LocaleText vi={"Chọn cơ sở"} en={"Select a property"} /></option>{data.properties.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
-      </div> : <p className="rounded-lg bg-luxora-canvas p-3 text-sm">
+      </div> : <p className="rounded-lg bg-maisonan-canvas p-3 text-sm">
         {text(action === 'reactivate' ? 'Tài khoản có thể đăng nhập lại với phân quyền đã lưu.'
           : action === 'reject' ? 'Yêu cầu đăng ký sẽ bị từ chối và tài khoản sẽ được lưu ở trạng thái đã khóa.'
           : 'Tài khoản sẽ bị khóa, mọi phiên hiện tại bị thu hồi và hồ sơ kiểm toán được lưu.')}
@@ -116,7 +116,7 @@ export function AccountsView() {
   useEffect(() => {
     let active = true;
     setError('');
-    luxoraApi.getAccounts().then((value) => { if (active) setData(value); })
+    maisonanApi.getAccounts().then((value) => { if (active) setData(value); })
       .catch((err: Error) => { if (active) setError(err.message); });
     return () => { active = false; };
   }, [revision]);
@@ -124,14 +124,14 @@ export function AccountsView() {
 
   return <div className="space-y-4">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="flex items-center gap-2 text-xl font-extrabold text-[#111B33]"><ShieldCheck size={23} className="text-luxora-gold" /><LocaleText vi={"Quản trị Tài khoản & Phân quyền"} en={"Account & Access Administration"} /></h1>
+      <h1 className="flex items-center gap-2 text-xl font-extrabold text-[#111B33]"><ShieldCheck size={23} className="text-maisonan-gold" /><LocaleText vi={"Quản trị Tài khoản & Phân quyền"} en={"Account & Access Administration"} /></h1>
       <button type="button" className={secondary} onClick={() => setRevision((value) => value + 1)}><LocaleText vi={"Làm mới"} en={"Refresh"} /></button>
     </header>
     {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{text(error)}</p>}
     {message && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{message}</p>}
-    {!data && !error && <Loader2 size={20} className="animate-spin text-luxora-gold" aria-label={text('Đang tải tài khoản')} />}
-    {data && <section className="luxora-surface min-w-0 overflow-hidden">
-      <div className="flex flex-wrap gap-2 border-b border-luxora-line p-3" aria-label={text('Lọc tài khoản theo trạng thái')}>
+    {!data && !error && <Loader2 size={20} className="animate-spin text-maisonan-gold" aria-label={text('Đang tải tài khoản')} />}
+    {data && <section className="maisonan-surface min-w-0 overflow-hidden">
+      <div className="flex flex-wrap gap-2 border-b border-maisonan-line p-3" aria-label={text('Lọc tài khoản theo trạng thái')}>
         {(['ALL', 'ACTIVE', 'PENDING', 'SUSPENDED'] as const).map((status) => <button type="button" key={status} aria-pressed={filter === status}
           onClick={() => setFilter(status)} className={`${secondary} ${filter === status ? 'bg-[#F6EAD0] text-[#644409]' : 'text-slate-600'}`}>
           {text(status === 'ALL' ? 'Tất cả' : statuses[status])} · {status === 'ALL' ? data.accounts.length : data.accounts.filter((account) => account.status === status).length}
@@ -139,8 +139,8 @@ export function AccountsView() {
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[690px] text-left text-sm">
-          <thead className="bg-luxora-canvas text-xs font-bold text-slate-600"><tr>{['Tài khoản', 'Vai trò & phạm vi', 'Trạng thái', 'Thao tác'].map((title) => <th scope="col" key={title} className="px-3 py-2.5">{text(title)}</th>)}</tr></thead>
-          <tbody className="divide-y divide-luxora-line">{rows.map((account) => {
+          <thead className="bg-maisonan-canvas text-xs font-bold text-slate-600"><tr>{['Tài khoản', 'Vai trò & phạm vi', 'Trạng thái', 'Thao tác'].map((title) => <th scope="col" key={title} className="px-3 py-2.5">{text(title)}</th>)}</tr></thead>
+          <tbody className="divide-y divide-maisonan-line">{rows.map((account) => {
             const access = account.assignment;
             const scopeName = access.scopeLevel === 'PROPERTY' ? data.properties.find((row) => row.id === access.propertyId)?.name
               : access.scopeLevel === 'BRAND' ? data.brands.find((row) => row.id === access.brandId)?.name : undefined;
@@ -153,7 +153,7 @@ export function AccountsView() {
                 <div className="font-semibold">{localizedRole(account.status === 'PENDING' ? account.requestedRoleCode ?? access.roleCode : access.roleCode)}</div>
                 <div className="text-xs text-slate-600">{account.status === 'PENDING' ? text('Đề nghị') + ' · ' : ''}{({ GROUP: t('Tập đoàn', 'Group'), BRAND: t('Thương hiệu', 'Brand'), PROPERTY: t('Cơ sở', 'Property') })[access.scopeLevel]}{scopeName ? ` · ${scopeName}` : ''}</div>
               </td>
-              <td className="px-3 py-3 align-top"><span className={`luxora-badge inline-block whitespace-nowrap rounded-full px-2 py-1 text-xs font-semibold ${tones[account.status]}`}>{text(statuses[account.status])}</span>
+              <td className="px-3 py-3 align-top"><span className={`maisonan-badge inline-block whitespace-nowrap rounded-full px-2 py-1 text-xs font-semibold ${tones[account.status]}`}>{text(statuses[account.status])}</span>
                 <div className="mt-1 text-xs text-slate-600">{formatShortTime(account.createdAt, locale)}</div></td>
               <td className="px-3 py-3 align-top"><div className="flex flex-wrap gap-1.5">
                 {account.status === 'PENDING' && <>{actionButton('approve', 'Phê duyệt')}{actionButton('reject', 'Từ chối', 'text-rose-800')}</>}

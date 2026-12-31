@@ -70,7 +70,7 @@ async function tables(db: Pick<PrismaClient, 'hotelGroup' | 'brand' | 'property'
 async function verify() {
   const { database, databaseUrl, ensureSandbox } = await import('./paths.mjs');
   ensureSandbox();
-  if (process.env.LUXORA_SQLITE_URL !== databaseUrl(database)) throw new Error('Kiểm tra chỉ đọc SQLite demo.');
+  if (process.env.MAISONAN_SQLITE_URL !== databaseUrl(database)) throw new Error('Kiểm tra chỉ đọc SQLite demo.');
   const result = await runWorkspace(undefined, async () => {
     const { tx, dataset, attributes } = workspace();
     const count = await tables(tx);

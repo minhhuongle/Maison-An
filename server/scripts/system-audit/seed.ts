@@ -15,7 +15,7 @@ import { initializeAureliaDemo } from '../../src/application/services/aureliaAcc
 async function seed() {
   const { assertFile, database, databaseUrl, demo, ensureSandbox } = await import('./paths.mjs');
   ensureSandbox();
-  if (process.env.LUXORA_SQLITE_URL !== databaseUrl(database)) throw new Error('Seed chỉ ghi vào SQLite demo.');
+  if (process.env.MAISONAN_SQLITE_URL !== databaseUrl(database)) throw new Error('Seed chỉ ghi vào SQLite demo.');
   const marker = auditDemoMarker;
   const dry = process.argv.includes('--dry-run');
   const credentials = resolve(demo, 'DEMO_ACCOUNTS.local.md');

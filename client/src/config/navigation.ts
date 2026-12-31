@@ -1,6 +1,6 @@
 import { Activity, BarChart3, BedDouble, Building2, CalendarCheck, ClipboardList, Coffee, Compass, ConciergeBell, MessageCircle, FileText, GitBranch, KeyRound,
   LayoutDashboard, LucideIcon, Package, Receipt, ShieldCheck, Users, Wallet, Workflow } from 'lucide-react';
-import { UserPersona } from '../types/luxora';
+import { UserPersona } from '../types/maisonan';
 import { Language, translate } from './language';
 
 const ops = 'operations:read';

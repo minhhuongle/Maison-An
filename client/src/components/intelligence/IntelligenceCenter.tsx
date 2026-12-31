@@ -2,9 +2,9 @@ import { LocaleText, useLocale } from '../../config/language';
 import { useEffect, useState } from 'react';
 import { Activity, AlertTriangle, ChartNoAxesCombined, Loader2, RefreshCw } from 'lucide-react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { luxoraApi } from '../../services/api';
+import { maisonanApi } from '../../services/api';
 import { Forecast, IntelligenceWorkspace } from '../../types/intelligence';
-import { ContextBootstrap, ScopeParams } from '../../types/luxora';
+import { ContextBootstrap, ScopeParams } from '../../types/maisonan';
 import { Panel, propertyName, secondaryClass, Select, Table, Tabs, useBusinessFormat } from '../business/BusinessControls';
 import { ProposalCard, ReviewForm, toolMode, toolStatus } from './ReviewForm';
 
@@ -80,7 +80,7 @@ export function IntelligenceCenter({ scope, context, revision, onDecision }: {
   useEffect(() => {
     let current = true;
     setError('');
-    luxoraApi.getIntelligenceWorkspace(scope)
+    maisonanApi.getIntelligenceWorkspace(scope)
       .then((result) => { if (current) setData(result); })
       .catch((err: Error) => { if (current) setError(err.message); });
     return () => { current = false; };
@@ -137,7 +137,7 @@ export function IntelligenceCenter({ scope, context, revision, onDecision }: {
             {!data.proposals.length && <p className="text-sm text-slate-500"><LocaleText vi={"Chưa có đề xuất trong phạm vi hiện tại."} en={"No recommendations in this scope."} /></p>}
             {data.proposals.map((proposal) => <ProposalCard key={proposal.id} proposal={proposal} property={propertyName(properties, proposal.propertyId)}
               onDecide={async (id, decision, reason, key) => {
-                const result = await luxoraApi.decideIntelligence(scope, id, decision, reason, key);
+                const result = await maisonanApi.decideIntelligence(scope, id, decision, reason, key);
                 setData((previous) => previous && { ...previous, proposals: previous.proposals.map((item) => item.id === id ? result : item) });
                 onDecision();
               }} />)}
@@ -154,7 +154,7 @@ export function IntelligenceCenter({ scope, context, revision, onDecision }: {
         }))} />
         {risk && !risk.review && <div className="mt-3"><ReviewForm key={risk.id} heading={risk.title} confirmText="Lưu kết quả kiểm tra"
           reasonRequired onCancel={() => setRisk('')} onConfirm={async (reason, key) => {
-            await luxoraApi.reviewIntelligenceRisk(scope, risk.id, reason, key);
+            await maisonanApi.reviewIntelligenceRisk(scope, risk.id, reason, key);
             setRisk('');
             onDecision();
           }} /></div>}

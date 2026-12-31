@@ -35,7 +35,7 @@ import {
   ExecutiveDashboardPayload,
   HousekeepingStatus,
   OperationalStatus,
-} from '../../types/luxora';
+} from '../../types/maisonan';
 import { propertyDisplayName } from '../../data/hospitalityMedia';
 import { PropertyShowcase } from './PropertyShowcase';
 import { formatShortTime, formatVndCompact, formatVndFull } from '../../utils/formatters';
@@ -202,7 +202,7 @@ export function ExecutiveDashboard({
             <h1 className="text-2xl font-extrabold text-[#111B33] tracking-tight">
               {t('Tổng quan điều hành', 'Executive Dashboard')}
             </h1>
-            <span className="luxora-badge px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F5EDD6] text-[#8C6505] border border-[#B8860B]/30">
+            <span className="maisonan-badge px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F5EDD6] text-[#8C6505] border border-[#B8860B]/30">
               {t('Vận hành trực tiếp', 'Live Operations')}
             </span>
           </div>
@@ -218,13 +218,13 @@ export function ExecutiveDashboard({
         </div>
       </div>
 
-      <section className="luxora-surface space-y-2 p-4">
+      <section className="maisonan-surface space-y-2 p-4">
         <h2 className="text-sm font-bold">{t('Vận hành trực tiếp', 'Live operations')}</h2>
         <p className="text-xs text-slate-600">{operations.businessDate} · {operations.timezone} · {
           new Intl.DateTimeFormat(locale, { timeZone: operations.timezone, timeStyle: 'medium' }).format(new Date(operations.lastUpdated))
         }</p>
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {liveCounts.map(([label, value]) => <div key={label} className="rounded-lg bg-luxora-canvas p-2">
+          {liveCounts.map(([label, value]) => <div key={label} className="rounded-lg bg-maisonan-canvas p-2">
             <dt className="text-xs text-slate-600">{label}</dt><dd className="font-bold tabular-nums">{value.toLocaleString(locale)}</dd>
           </div>)}
         </dl>
@@ -243,7 +243,7 @@ export function ExecutiveDashboard({
           return (
             <div
               key={card.id}
-              className="luxora-surface luxora-kpi min-w-0 p-4 sm:p-5"
+              className="maisonan-surface maisonan-kpi min-w-0 p-4 sm:p-5"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
@@ -376,7 +376,7 @@ export function ExecutiveDashboard({
                   margin={{ top: 10, right: 12, left: 0, bottom: 5 }}
                 >
                   <defs>
-                    <linearGradient id="luxoraRevGrad" x1="0" y1="0" x2="0" y2="1">
+                    <linearGradient id="maisonanRevGrad" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#B8860B" stopOpacity={0.35} />
                       <stop offset="95%" stopColor="#B8860B" stopOpacity={0.02} />
                     </linearGradient>
@@ -410,7 +410,7 @@ export function ExecutiveDashboard({
                     dataKey="revenueMil"
                     stroke="#14213D"
                     strokeWidth={2.5}
-                    fill="url(#luxoraRevGrad)"
+                    fill="url(#maisonanRevGrad)"
                   />
                 </AreaChart>
               </ResponsiveContainer>

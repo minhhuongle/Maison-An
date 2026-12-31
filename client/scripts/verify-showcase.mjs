@@ -20,7 +20,7 @@ async function walk(folder = '') {
       for (const url of urls) assert.ok((await stat(join(root, url.slice(base.length)))).isFile());
     } else if (entry.name.endsWith('.js')) {
       const code = await readFile(join(root, file), 'utf8');
-      assert.ok(!/\/api\/(auth|aurelia|v1|guest)|localhost:3001|DEMO_ACCOUNTS|LUXORA_JWT_SECRET/.test(code), 'Business application included in the showcase bundle');
+      assert.ok(!/\/api\/(auth|aurelia|v1|guest)|localhost:3001|DEMO_ACCOUNTS|MAISONAN_JWT_SECRET/.test(code), 'Business application included in the showcase bundle');
     }
     checked++;
   }

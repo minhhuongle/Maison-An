@@ -16,7 +16,7 @@ const roles:Record<string,[string,string,string,string,string?]>={
 async function main(){
  const {isolatedEnv,ensureSandbox,database}=await import('../system-audit/paths.mjs');
  ensureSandbox();
- assert.equal(process.env.LUXORA_AUDIT_RUN,'v6');
+ assert.equal(process.env.MAISONAN_AUDIT_RUN,'v6');
  Object.assign(process.env,isolatedEnv());
  assert(isLocalAuditDemo());
  const {prisma}=await import('../../src/dataAccess/prisma/client');

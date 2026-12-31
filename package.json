@@ -8,6 +8,7 @@
     "server"
   ],
   "scripts": {
+    "gen:billboard-video": "node --import tsx scripts/generate-billboard-video.mjs",
     "demo": "node server/scripts/launcher.mjs",
     "demo:export-accounts": "python -X utf8 server/scripts/v81/export-accounts.py",
     "test:garden": "node --import tsx client/scripts/verify-garden.ts",
@@ -43,7 +44,7 @@
     "test:sim": "node node_modules/tsx/dist/cli.mjs client/scripts/verify-simulation-72.ts && node node_modules/tsx/dist/cli.mjs client/scripts/verify-simulation-ai.ts",
     "test:sim:live": "node node_modules/tsx/dist/cli.mjs client/scripts/verify-simulation-ai.ts --live",
     "test:sim:browser": "node --experimental-websocket client/scripts/verify-simulation-browser.mjs",
-    "dev": "node ./node_modules/concurrently/dist/bin/concurrently.js -n SERVER,CLIENT -c navy,yellow \"npm run dev --workspace=server\" \"npm run dev --workspace=client\"",
+    "dev": "node server/scripts/local-first.mjs",
     "build": "npm run build --workspace=server && npm run build --workspace=client",
     "build:showcase": "npm run build:showcase --workspace=client",
     "db:push": "npm run db:push --workspace=server",
@@ -62,9 +63,12 @@
     "audit:v6": "python -X utf8 server/scripts/v6/workbooks.py",
     "provision:v6": "python -X utf8 server/scripts/v6/workbooks.py --apply",
     "demo:v6": "node server/scripts/v6/start.mjs",
-    "demo:audit": "node server/scripts/system-audit/demo.mjs start"
+    "demo:audit": "node server/scripts/system-audit/demo.mjs start",
+    "verify:local": "npm run check:imports --workspace=client && npm run test:gm-reports && node --import tsx client/scripts/verify-weather.ts && node --import tsx client/scripts/verify-city-life.ts && npm run build"
   },
   "devDependencies": {
+    "@ffmpeg-installer/ffmpeg": "^1.1.0",
+    "@napi-rs/canvas": "^1.2.1",
     "concurrently": "^9.1.0"
   },
   "overrides": {

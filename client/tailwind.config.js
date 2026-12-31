@@ -5,7 +5,7 @@ export default {
     extend: {
       colors: {
         slate: { 50: '#FBF8F2', 100: '#F5EEE2', 200: '#E8DCC4', 300: '#DBCCB3', 400: '#8D7D69', 500: '#6F6355', 600: '#5B5146', 700: '#494135' },
-        luxora: {
+        maisonan: {
           navy: '#14213D',
           'navy-light': '#1E2F54',
           gold: '#B8860B',

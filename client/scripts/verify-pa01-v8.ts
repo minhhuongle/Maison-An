@@ -16,16 +16,16 @@ for(const [name,x,z,r,heading] of landmarks){
 const cells=districtCells(false);
 assert.ok(Math.max(...cells.map(c=>Math.hypot(c.x,c.z)))>=9500);
 console.log('W10',cells.length,'urban volumes',landmarks.length,'markers');
-assert.equal(new Set(paRooms.map(r=>r.roomId)).size,24);
-assert.equal(new Set(paRooms.map(r=>r.fixtureId('lamp'))).size,24);
-assert.deepEqual([2,3,4].map(n=>paRooms.filter(r=>r.floor===n).length),[10,8,6]);
+assert.equal(new Set(paRooms.map(r=>r.roomId)).size,25);
+assert.equal(new Set(paRooms.map(r=>r.fixtureId('lamp'))).size,25);
+assert.deepEqual([2,3,8,4].map(n=>paRooms.filter(r=>r.floor===n).length),[7,7,6,5]);
 assert.equal(roomById('404')?.bed,'Twin');
 assert.equal(roomById('405')?.lounge,true);
 const ledger=inventory(540);
-assert.deepEqual(occupancy(ledger,0),{rooms:22,sold:11,net:22000000,adr:2000000,revpar:1000000,occupancy:50});
-assert.equal(record(ledger,0,'301','available',0,0,'A05'),false);
-assert.equal(record(ledger,0,'301','available',0,0,'A02'),true);
-assert.equal(record(ledger,0,'302','available',0,0,'A02'),false);
+assert.deepEqual(occupancy(ledger,0),{rooms:23,sold:11,net:22000000,adr:2000000,revpar:22000000/23,occupancy:1100/23});
+assert.equal(record(ledger,0,'401','available',0,0,'A05'),false);
+assert.equal(record(ledger,0,'401','available',0,0,'A02'),true);
+assert.equal(record(ledger,0,'402','available',0,0,'A02'),false);
 assert.equal(occupancy(ledger,0).sold,10);
 for(const r of paRooms)assert.ok(record(ledger,1,r.roomId,'maintenance',0,ledger.entries.length,'A02'));
 assert.equal(occupancy(ledger,1).revpar,null);
@@ -46,9 +46,9 @@ console.log('W05 separate lamp, curtain and minibar after reload, no shower rest
 const board=new Workspace(storage);
 board.setProfile('Bối','Chị',540);
 const day=dayKey(board.data.minute);
-assert.ok(record(board.data.pa01,day,'301','available',0,0,'A02'));board.saveBusiness();
+assert.ok(record(board.data.pa01,day,'401','available',0,0,'A02'));board.saveBusiness();
 assert.equal(occupancy(new Workspace(storage).data.pa01,day).sold,10);
-console.log('W21 PA01 11/22, denial, stale revision, full, zero, cancellation, reload');
+console.log('W21 PA01 11/20, denial, stale revision, full, zero, cancellation, reload');
 board.dial([]);const group=board.call!;
 assert.equal(group.group,true);assert.deepEqual(group.participants,[]);
 board.connectCall(group.id);assert.equal(group.state,'active');
@@ -78,7 +78,7 @@ for(const d of departments){
 assert.ok(j.planTrip(6,'mg-entry'));until('staff hall',()=>!j.get().destination);assert.ok(j.canReachLift());
 j.interact('staff-reader');until('inside',()=>j.get().stage==='cabin');assert.ok(j.chooseStaffFloor(2));
 until('guided',()=>j.get().floor===6&&!j.trip&&!j.get().destination&&j.get().staffPhase==='IDLE');
-assert.ok(distance(j.actor.at,[4.49,.65])<.1);
+assert.ok(distance(j.actor.at,[1.13,-8.38])<.1);
 console.log('W03 W07 W13 desks',departments.length,'shaft separation',distance([b.lift.x,b.lift.z],[b.staffLift.x,b.staffLift.z]));
 for(const room of paRooms){
  j.reset();j.interact('entry');j.interact('doors');until('arrival',()=>j.get().panel==='doorman');
@@ -91,6 +91,15 @@ for(const room of paRooms){
  j.interact('locker');until('enter '+room.roomId,()=>j.get().stage==='suite'&&j.get().camera==='follow');
  assert.equal(j.get().suiteId,room.roomId);
  j.interact('bed');until('rest',()=>j.get().action==='LYING');j.endActivity();until('stand',()=>!j.get().interaction);
+ for(const id of ['tv','wardrobe','shower','minibar'] as const){
+   j.roomService(id);
+   until('amenity '+id+' '+room.roomId,()=>id==='tv'?j.get().action==='SITTING':j.get().panel===({wardrobe:'wardrobe',shower:'bath',minibar:'shop'} as const)[id]);
+   if(id==='minibar'){j.tasteMinibar('Nước');assert.equal(j.get().pose,'sip');}
+   if(id==='tv')assert(j.get().fixtures.tv);
+   if(id==='shower')assert(j.get().fixtures.shower);
+   j.leaveService();
+   assert(!j.get().interaction&&!j.get().fixtures.shower&&!j.get().fixtures.minibar&&!j.get().fixtures.tv&&j.get().camera==='follow');
+ }
  j.interact('lift-call');until('return '+room.roomId,()=>j.get().lift.phase==='ready');
  j.interact('lift-1');until('home',()=>j.get().stage==='lobby');j.interact('desk');until('checkout',()=>j.get().panel==='confirmed');
  assert.equal(j.checkOut(),false);settle();assert.equal(j.get().keycard,false);

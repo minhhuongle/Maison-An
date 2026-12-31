@@ -14,12 +14,22 @@ import { demoLoginRoles } from './fixtures';
 
 const marker = auditDemoMarker;
 const samplePassword = '123456';
-type GuestAccount = { id: string; email: string; demo?: string; passwordHash: string; passwordChangedAt?: string };
-type GuestAccess = { accounts: { $luxoraMap: [string, GuestAccount][] }; sessions: { $luxoraMap: [string, { guestId: string }][] } };
+type GuestAccount = { id: string; name:string; propertyId:string; email: string; demo?: string; passwordHash: string; passwordChangedAt?: string };
+function guestPayload(value:unknown):GuestAccess {
+ const result=value as GuestAccess;
+ for(const map of [result.accounts,result.sessions]){
+  const old=map as unknown as Record<string,unknown>;
+  if(!old.$maisonanMap&&Array.isArray(old.$luxoraMap)){
+   old.$maisonanMap=old.$luxoraMap;delete old.$luxoraMap;
+  }
+ }
+ return result;
+}
+type GuestAccess = { accounts: { $maisonanMap: [string, GuestAccount][] }; sessions: { $maisonanMap: [string, { guestId: string }][] } };
 const credentials = resolve(demo, 'DEMO_ACCOUNTS.local.md');
 const pending = resolve(demo, 'DEMO_ACCOUNTS.pending.local.md');
-const workbook = resolve(demo, 'LUXORA_DEMO_ACCOUNTS.xlsx');
-const workbookPending = resolve(demo, 'LUXORA_DEMO_ACCOUNTS.pending.xlsx');
+const workbook = resolve(demo, 'MAISONAN_DEMO_ACCOUNTS.xlsx');
+const workbookPending = resolve(demo, 'MAISONAN_DEMO_ACCOUNTS.pending.xlsx');
 const includeProperty = { assignment: { include: { property: true } } } as const;
 type Staff = Prisma.UserGetPayload<{ include: typeof includeProperty }>;
 type StaffSample = { id: string; email: string; fullName: string; title: string; roleCode: RoleCode;
@@ -44,8 +54,7 @@ async function exportWorkbook(db: PrismaClient, rows: ReturnType<typeof readDemo
     db.workspaceState.findUnique({ where: { namespace: 'aurelia/access' } }),
     db.property.findMany({ select: { id: true, name: true } }),
   ]);
-  const accounts = (access?.payload as { accounts?: { $luxoraMap?: [string, { id: string; name: string; email: string; propertyId: string }][] } } | null)
-    ?.accounts?.$luxoraMap ?? [];
+  const accounts = access?.payload ? guestPayload(access.payload).accounts.$maisonanMap : [];
   const propertyNames = new Map(properties.map(({ id, name }) => [id, name]));
   const issued = new Set(rows.map(({ email }) => email));
   const roleDescriptions = new Map(roles.map(({ code, description }) => [code, description]));
@@ -70,7 +79,7 @@ async function exportWorkbook(db: PrismaClient, rows: ReturnType<typeof readDemo
     { name: '04_Role_Permission', rows: [['Role code', 'Tên vai trò', 'Phạm vi mặc định', 'Quyền', 'Diễn giải'],
       ...roles.map((role) => [role.code, role.name, role.defaultScope,
         Array.isArray(role.permissions) ? role.permissions.join(', ') : '', role.description])] },
-    { name: '05_Login_Guide', rows: [['Mục', 'Hướng dẫn'], ['Khởi động', 'Chạy npm run demo:audit trong luxora'],
+    { name: '05_Login_Guide', rows: [['Mục', 'Hướng dẫn'], ['Khởi động', 'Chạy npm run demo:audit trong maisonan'],
       ['Quản trị', ui + '/login'], ['Khách Aurelia', ui + '/aurelia-saigon'], ['Thông tin đăng nhập', info],
       ['Phạm vi', 'Dữ liệu thử nghiệm cục bộ. Tài khoản chỉ thấy nghiệp vụ trong phạm vi được cấp.'],
       ['Hiện trạng', 'ACTIVE là tài khoản hoạt động. Cột vị trí lấy thông tin đăng nhập xác định tài khoản cấp cho demo.']] },
@@ -86,7 +95,7 @@ async function exportWorkbook(db: PrismaClient, rows: ReturnType<typeof readDemo
   } catch (error) {
     // Excel can hold the existing workbook open on Windows.
     if (process.platform !== 'win32' || !['EPERM', 'EBUSY', 'EACCES'].includes((error as NodeJS.ErrnoException).code ?? '') || !existsSync(workbook)) throw error;
-    const alternate = resolve(demo, `LUXORA_DEMO_ACCOUNTS-${randomUUID().slice(0, 8)}.xlsx`);
+    const alternate = resolve(demo, `MAISONAN_DEMO_ACCOUNTS-${randomUUID().slice(0, 8)}.xlsx`);
     assertFile(alternate);
     renameSync(workbookPending, alternate);
     return alternate;
@@ -95,7 +104,7 @@ async function exportWorkbook(db: PrismaClient, rows: ReturnType<typeof readDemo
 
 async function main() {
   ensureSandbox();
-  if (process.env.LUXORA_SQLITE_URL !== databaseUrl(database) || !isLocalAuditDemo()) {
+  if (process.env.MAISONAN_SQLITE_URL !== databaseUrl(database) || !isLocalAuditDemo()) {
     throw new Error('Lệnh này chỉ được chạy qua provision:demo trên SQLite demo đã seed.');
   }
   [credentials, pending, workbook, workbookPending].forEach(assertFile);
@@ -110,8 +119,8 @@ async function main() {
     const resume = existsSync(pending);
     const rows = readDemoCredentials(readFileSync(resume ? pending : credentials, 'utf8'));
     const access = await db.workspaceState.findUniqueOrThrow({ where: { namespace: 'aurelia/access' } });
-    const guestAccess = access.payload as unknown as GuestAccess;
-    const seedGuests = guestAccess.accounts.$luxoraMap.filter(([, account]) => account.demo === 'SIGNUP' &&
+    const guestAccess = guestPayload(access.payload);
+    const seedGuests = guestAccess.accounts.$maisonanMap.filter(([, account]) => account.demo === 'SIGNUP' &&
       /^audit-guest-00[1-5]$/.test(account.id) && account.email === account.id + '@example.com');
     if (seedGuests.length !== 5) throw new Error('Thiếu một hoặc nhiều tài khoản khách mẫu.');
     const guestChanges = new Map<string, string>();
@@ -174,15 +183,15 @@ async function main() {
         }
         if (guestChanges.size) {
           const current = await tx.workspaceState.findUniqueOrThrow({ where: { namespace: 'aurelia/access' } });
-          const payload = current.payload as unknown as GuestAccess;
-          for (const [, guest] of payload.accounts.$luxoraMap) {
+          const payload = guestPayload(current.payload);
+          for (const [, guest] of payload.accounts.$maisonanMap) {
             const replacement = guestChanges.get(guest.id);
             if (replacement && seedGuests.some(([key, previous]) => key.endsWith('/' + guest.email) && previous.id === guest.id && guest.demo === 'SIGNUP')) {
               guest.passwordHash = replacement;
               delete guest.passwordChangedAt;
             }
           }
-          payload.sessions.$luxoraMap = payload.sessions.$luxoraMap.filter(([, session]) => !guestChanges.has(session.guestId));
+          payload.sessions.$maisonanMap = payload.sessions.$maisonanMap.filter(([, session]) => !guestChanges.has(session.guestId));
           await tx.workspaceState.update({ where: { namespace: 'aurelia/access' }, data: { payload: payload as unknown as Prisma.InputJsonValue } });
         }
         await tx.workspaceState.update({ where: { namespace: marker }, data: {

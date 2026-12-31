@@ -26,8 +26,8 @@ export class Delivery {
     const phase=this.phase;
     let [x,z]=this.cart;
     if(phase==='approach')this.van=lerp(23,15.8,1-(1-t)**2);
-    if(phase==='scan')x=lerp(14.6,12.6,t);
-    if(phase==='ramp')x=lerp(12.6,9.25,t);
+    if(phase==='scan')x=lerp(14.6,13.85,t);
+    if(phase==='ramp')x=lerp(13.85,9.25,t);
     if(phase==='load')z=lerp(-8.95,-11.52,t);
     if(phase==='unload')z=lerp(-11.52,-8.85,Math.max(0,Math.min(1,(elapsed-1)/2)));
     this.blocked=(!available&&phase==='wait')||(n>=3&&n<=7&&Math.hypot(x-guest[0],z-guest[1])<1.1);

@@ -6,8 +6,8 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 // With a standalone showcase preview on :14677, run node --experimental-websocket client/scripts/verify-doors-browser-v3.mjs.
 const testPort=process.argv.includes('--all-staff-stops')?14687:14686;
-const web=process.env.LUXORA_DOOR_TEST_URL||'http://127.0.0.1:14677/',debug='http://127.0.0.1:'+testPort;
-const dir=fs.mkdtempSync(path.join(os.tmpdir(),'luxora-doors-v3-')), out=path.resolve(import.meta.dirname,'../../..','docs','maison-an-v8','evidence');
+const web=process.env.MAISONAN_DOOR_TEST_URL||'http://127.0.0.1:14677/',debug='http://127.0.0.1:'+testPort;
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'maisonan-doors-v3-')), out=path.resolve(import.meta.dirname,'../../..','docs','maison-an-v8','evidence');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,label, attempts=320){let error;for(let i=0;i<attempts;i++){try{const v=await fn();if(v)return v}catch(e){error=e}await wait(125)}throw new Error(label+(error?': '+error.message:''))}
 let edge,ws;
@@ -99,6 +99,10 @@ async function main(){
      return true;
    })()`);
    await enterBoardroom({rpc,ev,snapshot:snap});
+   await wait(31000);
+   assert.equal(await ev('document.querySelector(".sim-stage canvas").dataset.doorPhase'),'OPEN');
+   await driver.travel('mg-entry');
+   await driver.leaf();
    await phase('CLOSED');
    const phases=await ev('window.stopDoorObservation()');
    const at=phases.findIndex(p=>p.phase==='OPEN');
@@ -111,9 +115,9 @@ async function main(){
    const timing={phases,holdMs,motionMs,interruptedClosings:phases.filter((p,i)=>p.phase==='OPENING'&&phases[i-1]?.phase==='CLOSING').length};
    console.log('Observed door timing',timing);
    fs.writeFileSync(path.join(out,'door-timing.json'),JSON.stringify(timing,null,2));
-   assert.ok(holdMs>=30000 && holdMs<32000,'Door open interval outside unblocked 30s window');
+   assert.ok(holdMs>=30000,'Unexpected automatic closing');
    assert.ok(motionMs>0,'Missing closing motion');
-   await snap('timed-close');
+   await snap('manual-close');
    await drag(449);await driver.travel('mg-entry');
    await pointer('01-boardroom-reopen');await phase('OPEN');await idle();await wait(500);
    await pointer('02-boardroom-closed',true);await phase('CLOSED');await idle();await wait(400);

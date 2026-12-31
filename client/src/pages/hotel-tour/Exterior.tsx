@@ -1,11 +1,13 @@
+import {colourGarden} from './foliage';
+import type {Season} from './estate';
 import {Christmas} from './Christmas';
 import {GuestFloor} from './GuestFloor';
-import {StaffWing} from './StaffWing';
+
 import { useEffect, useMemo } from 'react';
 import {
   BoxGeometry, BufferGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, DoubleSide, Euler, ExtrudeGeometry,
   Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D,
-  PlaneGeometry, Quaternion, Shape, SphereGeometry, SRGBColorSpace, TorusGeometry, Vector3,
+  PlaneGeometry, Quaternion, Shape, SphereGeometry, SRGBColorSpace, Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { elevationOrder, level, originalRoofElevation, storyBuilding } from './building';
@@ -87,10 +89,20 @@ function contour(width: number, depth: number, radius: number, divisions: number
     }));
 }
 
-function slab(b: Builder, shade: Shade, x: number, y: number, z: number, w: number, d: number, h: number, r: number, steps = 9) {
+function slab(b: Builder, shade: Shade, x: number, y: number, z: number, w: number, d: number, h: number, r: number, steps = 9, core = false) {
   const shape = new Shape();
   contour(w, d, r, steps).forEach(([a, c], i) => i ? shape.lineTo(a, -c) : shape.moveTo(a, -c));
   shape.closePath();
+  // Lower façade volumes remain visible in floor inspection. Cut through
+  // those volumes too, otherwise the stair descending from T7 is buried.
+  if(core){
+    for(const opening of [storyBuilding.stairs,storyBuilding.lift,storyBuilding.staffLift]){
+      const a=opening.x-x,b=z-opening.z,u=opening.w/2,v=opening.d/2;
+      const path=new Shape();
+      path.moveTo(a-u,b-v);path.lineTo(a+u,b-v);path.lineTo(a+u,b+v);path.lineTo(a-u,b+v);path.closePath();
+      shape.holes.push(path);
+    }
+  }
   const geometry = new ExtrudeGeometry(shape, { depth: h, bevelEnabled: false, steps: 1, curveSegments: 1 });
   geometry.rotateX(-Math.PI / 2);
   b.add(shade, geometry, [x, y, z]);
@@ -136,7 +148,7 @@ function roof(b: Builder, at: XYZ, w: number, d: number, rise: number, detail: b
   }
 }
 
-function facade(b: Builder, level: number, detail: boolean, walkThrough: boolean) {
+function facade(b: Builder, level: number, detail: boolean, walkThrough: boolean, section:boolean) {
   const plan = facades[level];
   const { width: w, depth: d, elevation: y } = plan;
   const height = plan.height - .05;
@@ -144,24 +156,29 @@ function facade(b: Builder, level: number, detail: boolean, walkThrough: boolean
     // Keep a real opening between the two entrance piers.
     for (const side of [-1, 1]) {
       b.box('walnut', [side * 5.05, y + height / 2, 5.57], [7.13, height, .32]);
-      if(!walkThrough)b.box('walnut', [side * 10.52, y + height / 2, -.95], [.28, height, d - 2.92]);
+      if(!walkThrough){
+        if(side<0)b.box('walnut', [side * (w/2-.3), y + height / 2, storyBuilding.centerZ], [.28, height, d - 2.92]);
+        else for(const [lo,hi] of [[-22.94,-10.01],[-7.89,.88],[3.12,4.54]])
+          b.box('walnut',[w/2-.3,y+height/2,(lo+hi)/2],[.28,height,hi-lo]);
+      }
     }
-    if(!walkThrough)b.box('walnut', [0, y + height / 2, -7.57], [w - 3.44, height, .26]);
-  } else slab(b, 'walnut', 0, y, -.95, w - .35, d - .33, height-.04, 2.12);
+    if(!walkThrough)b.box('walnut', [0, y + height / 2, storyBuilding.centerZ-d/2+.3], [w - 3.44, height, .26]);
+  } else slab(b, 'walnut', 0, y, storyBuilding.centerZ, w - .35, d - .33, height-.04, 2.12,9,section);
   // The walkable lobby already owns its floor, rear offices and lift openings.
   if(!walkThrough){
-    slab(b, 'stone', 0, y, -.95, w + .15, d + .12, .24, 2.12);
-    slab(b, 'bronze', 0, y + .26, -.95, w + .28, d + .29, .045, 2.16);
+    slab(b, 'stone', 0, y, storyBuilding.centerZ, w + .15, d + .12, .24, 2.12,9,section);
+    slab(b, 'bronze', 0, y + .26, storyBuilding.centerZ, w + .28, d + .29, .045, 2.16,9,section);
   }
-  slab(b, 'cream', 0, y + height - .21, -.95, w + .46, d + .46, .21, 2.31);
-  slab(b, 'bronze', 0, y + height - .055, -.95, w + .5, d + .52, .045, 2.34);
+  slab(b, 'cream', 0, y + height - .21, storyBuilding.centerZ, w + .46, d + .46, .21, 2.31,9,section);
+  slab(b, 'bronze', 0, y + height - .055, storyBuilding.centerZ, w + .5, d + .52, .045, 2.34,9,section);
   const bays = plan.width < 20 ? 8 : plan.kind === 'executive' ? 9 : 10;
   function elevation(side: number, across: number, depth: number, count: number, turns: number) {
     const cell = across / count, angle = turns * Math.PI / 2;
     const align = (q: number, p: number, v: number): XYZ =>
-      turns === 0 ? [q, p, -.95 + side * v] : [side * v, p, -.95 + q];
+      turns === 0 ? [q, p, storyBuilding.centerZ + side * v] : [side * v, p, storyBuilding.centerZ + q];
     for (let i = 0; i < count; i++) {
       const line = -across / 2 + cell * (i + .5);
+      if(level===0&&turns===1&&side>0&&(Math.abs(storyBuilding.centerZ+line-2)<3.1||Math.abs(storyBuilding.centerZ+line+8.95)<2.5))continue;
       if (level === 0 && turns === 0 && side > 0 && Math.abs(line) < 2.25) continue;
       const arch = plan.kind === 'executive' ? 3.35 : level === 0 ? 2.12 : 1.62;
       const mid = faceHeight(y, level);
@@ -193,7 +210,7 @@ function facade(b: Builder, level: number, detail: boolean, walkThrough: boolean
     for (const end of [-1, 1]) for (let i = 1; i <= 5; i++) {
       if(walkThrough&&end<0)continue;
       const a = i * .245;
-      const x = side * (w / 2 - 2.11 + Math.sin(a) * 2.06), z = -.95 + end * (d / 2 - 2.11 + Math.cos(a) * 2.06);
+      const x = side * (w / 2 - 2.11 + Math.sin(a) * 2.06), z = storyBuilding.centerZ + end * (d / 2 - 2.11 + Math.cos(a) * 2.06);
       b.box(i % 2 ? 'stone' : 'bronze', [x, y + height * .49, z], [.09, height - .12, .15], side * end * -a);
     }
   }
@@ -238,66 +255,34 @@ function entrance(b: Builder, detail: boolean, movable: boolean) {
 
 function terrace(b: Builder, detail: boolean) {
   const roofY = originalRoofElevation;
+  const {width,depth}=level(5);
+  slab(b,'walk',0,roofY-.21,storyBuilding.centerZ,width,depth,.19,2.09);
+  for(const k of [-1,1]){
+    b.box('bronze',[k*(width/2-.25),roofY+.12,storyBuilding.centerZ],[.12,.72,depth-3.6]);
+    if(k<0)b.box('bronze',[0,roofY+.12,storyBuilding.centerZ+k*(depth/2-.25)],[width-3.6,.72,.12]);
+  }
   slab(b, 'walnut', 0, 10.45, -1.06, 20.45, 12.53, .36, 2.4);
   slab(b, 'cream', 0, 10.78, -1.06, 20.6, 12.68, .10, 2.46);
   slab(b, 'walk', 0, roofY - .07, -1.03, 20, 12.06, .08, 2.19);
-  for (const x of [-9.73, 9.73]) b.box('stone', [x, 11.21, -1.02], [.16, .51, 8.1]);
-  for (const z of [-6.89, 4.71]) b.box('stone', [0, 11.19, z], [16.7, .46, .16]);
-
-  // The raised pavilion and the open pool sit on one terraced roof.
-  slab(b, 'walnut', 1.35, 10.94, -3.3, 13.78, 5.75, 1.94, 1.64);
-  for (let i = 0; i < 9; i++) b.box('slat', [-4.1 + i * 1.34, 11.91, -.31], [.06, 1.8, .15]);
-  for (const side of [-1, 1]) {
-    b.box('nightGlass', [1.35, 11.89, -3.3 + side * 2.78], [11.46, 1.64, .075]);
-    b.box('bronze', [1.35, 12.18, -3.3 + side * 2.86], [11.51, .05, .04]);
-    if (side > 0) for (let i = 0; i < 9; i++)
-      b.box(i % 3 ? 'windowB' : 'nightGlass', [-4.1 + i * 1.34, 11.9, -.4], [1.04, 1.71, .085]);
+  // Roof activities and pool are supplied by the same deck as the playable floor.
+  roof(b, [9,13.95,-16.6],8.1,5.7,.71,detail);
+  for(const k of [-1,1]){
+    b.box('nightGlass',[9+k*3.9,12.29,-16.6],[.12,2.7,5.4]);
+    b.box('nightGlass',[9,12.29,-16.6+k*2.7],[7.8,2.7,.12]);
   }
-  roof(b, [1.35, 12.79, -3.35], 16.5, 7.3, 1.63, detail);
-  roof(b, [-6.42, 11.74, -.72], 6.28, 4.82, .81, detail);
-
-  slab(b, 'cream', 4.33, 10.94, 2.35, 8.4, 3.23, .12, .57);
-  slab(b, 'water', 4.33, 11.06, 2.35, 8.08, 2.93, .047, .51);
-  b.box('turquoise', [4.33, 11.035, 3.82], [7.36, .059, .045]);
-  if (detail) for (let i = 0; i < 22; i++) {
-    const x = .75 + ((i * 73) % 690) / 100, z = 1.11 + ((i * 67) % 228) / 100;
-    b.box(i % 4 ? 'water' : 'turquoise', [x, 11.112, z], [.17 + (i % 4) * .1, .005, .018]);
-  }
-  for (const x of [-3.14, -1.78, -.42, .94]) {
-    b.box('slat', [x, 11.06, 4.09], [.59, .15, .93], -.12);
-    b.box('white', [x, 11.16, 4.09], [.51, .09, .85], -.12);
-    b.box('walk', [x, 11.22, 3.76], [.54, .15, .25], -.12);
-  }
-  for (const x of [-8.4, -7.14, -5.87]) {
-    b.tube('bronze', [x, 11.29, 2.91], [.07, .68, .07]);
-    b.tube('walnut', [x, 11.62, 2.91], [.7, .11, .7]);
-    for (const offset of [-.5, .5]) b.tube('cream', [x + offset, 11.2, 3.12], [.33, .47, .31]);
-  }
+  b.box('walnut',[-4,11.48,-3.02],[7.72,1.04,1.04]);
+  b.box('cream',[-4,12.03,-3.02],[7.81,.07,1.17]);
+  for(let i=0;i<16;i++)b.box('slat',[-7.68+i*.49,13.45,-3.97],[.19,.09,2.93]);
+  for(const x of [-7.6,-.4])b.box('bronze',[x,12.13,-3.69],[.1,2.54,.1]);
 }
 
-function vehicle(b: Builder, x: number, z: number, shade: Shade, rotation: number) {
-  const project = (u: number, y: number, v: number): XYZ =>
-    [x + u * Math.cos(rotation) + v * Math.sin(rotation), y, z - u * Math.sin(rotation) + v * Math.cos(rotation)];
-  b.orb('dark', project(0, .054, 0), [1.06, .012, 2.19], rotation);
-  b.box(shade, project(0, .344, 0), [1.01, .297, 2.06], rotation);
-  b.box('bronze', project(0, .212, 0), [1.02,.046,2.1],rotation);
-  b.box('nightGlass', project(0, .52, -.13), [.71, .21, .91], rotation);
-  b.box(shade, project(0, .64, -.12), [.67, .077, .64], rotation);
-  for (const u of [-.47, .47]) for (const v of [-.58, .58])
-    b.orb('black', project(u, .217, v), [.18, .348, .35],rotation);
-  for (const u of [-.29, .29]) {
-    b.box('windowB', project(u, .33, 1.04), [.24, .08, .045], rotation);
-    b.box('red', project(u, .33, -1.04), [.24, .08, .045], rotation);
-  }
-}
-
-function grounds(b: Builder, detail: boolean,vehicles:boolean, section:boolean) {
+function grounds(b: Builder, _detail: boolean,_vehicles:boolean, _section:boolean) {
   const { width, depth, centerZ } = storyBuilding.base;
   slab(b, 'base', 0, -.99, centerZ, width, depth, .75, .47);
   slab(b, 'bronze', 0, -.39, centerZ, width, depth, .037, .47);
   slab(b, 'dark', 0, -.24, 1.44, 27.76, 21.71, .26, .47);
   slab(b, 'lawn', 0, -.018, 1.44, 27.4, 21.37, .04, .42);
-  slab(b, 'road', 0, .023, 9.98, 26.91, 3.69, .02, .63);
+  slab(b, 'walk', 0, .023, 9.98, 26.91, 3.69, .02, .63);
   slab(b, 'walk', 0, .036, 7.9, 26.5, 1.06, .045, .5);
   slab(b, 'walk', 0, .021, -8.06, 23.3, 1.16, .04, .37);
   for (const x of [-11.88, 11.88]) {
@@ -314,34 +299,10 @@ function grounds(b: Builder, detail: boolean,vehicles:boolean, section:boolean) 
       for(let i=-4;i<=4;i++)b.box('ashlar',[side*x+i*.082,.071,8.54],[.033,.02,.22]);
     }
   }
-  // The service entry is separate from the passenger drop-off lane.
-  if(!section){
-  b.box('walnut',[5.4,1.25,-7.87],[3.64,2.5,.19]);
-  for(const x of [4.61,6.19])b.box('slat',[x,1.09,-8],[1.49,2.18,.12]);
-  b.box('roofLip',[5.4,2.55,-8.36],[4.25,.14,1.28]);
-  b.box('gold',[5.4,2.44,-8.98],[4.26,.055,.06]);
-  }
-  const x = -8.68, z = 8.68;
-  b.tube('cream', [x, .17, z], [3.25, .26, 2.25]);
-  b.tube('water', [x, .31, z], [3.01, .023, 2.02]);
-  b.tube('ashlar', [x, .47, z], [.45, .44, .45]);
-  b.tube('bronze', [x, .7, z], [.76, .076, .76]);
-  for (let i = 0; i < (detail ? 9 : 4); i++) {
-    const turn = i * 2.3999;
-    const ring = new TorusGeometry(.33 + (i % 3) * .13, .012, 3, 11, Math.PI * .65);
-    ring.rotateY(turn); ring.translate(x, .34, z);
-    b.add('turquoise', ring); ring.dispose();
-  }
   for (const p of [-11.3, -6.6, -3.9, 3.9, 6.6, 11.3]) {
     b.tube('bronze', [p, .68, 7.61], [.068, 1.14, .068]);
     b.box('windowB', [p, 1.28, 7.61], [.17, .19, .17]);
     b.box('roofLip', [p, 1.4, 7.61], [.22, .048, .22]);
-  }
-  if(vehicles){
-  vehicle(b, 6.4, 11.09, 'black', Math.PI / 2);
-  vehicle(b, -4.1, 11.08, 'gold', -Math.PI / 2);
-  b.box('gold', [-4.1, .67, 10.78], [.25, .10, .36]);
-  vehicle(b,10.65,11.18,'white',-Math.PI/2);
   }
   for (const x of [-10.22, 10.65]) {
     b.box('walnut', [x, .35, 7.65], [1.28, .09, .42]);
@@ -353,9 +314,6 @@ function grounds(b: Builder, detail: boolean,vehicles:boolean, section:boolean) 
 
 function garden(group: Group, b: Builder, detail: boolean) {
   const specimens = [
-    [-12.95, 5.8, 2.25], [-12.75, 3.15, 2.65], [-12.93, .1, 2.25], [-12.8, -3.95, 2.43], [-12.64, -6.59, 2.69],
-    [-10.59, -8.49, 2.56], [-6.72, -8.58, 2.16], [1.2, -8.61, 2.77], [5.85, -8.6, 2.46], [11.08, -8.31, 2.88],
-    [12.78, -6.24, 2.6], [12.86, -1.79, 2.41], [12.72, 2.56, 2.34], [12.82, 5.4, 2.58], [10.61, 6.4, 2.24],
     [6.27, 6.64, 2.69], [-6.46, 6.29, 2.56], [-10.42, 6.45, 2.33],
     [-8.41, 3.94, 1.55, level(5).elevation+.04], [-5.78, 2.12, 1.64, level(5).elevation+.04], [8.63, -.46, 1.58, level(5).elevation+.04],
   ];
@@ -385,7 +343,7 @@ function garden(group: Group, b: Builder, detail: boolean) {
     }
   }
   trunk.dispose();
-  leaves.computeBoundingSphere();
+  leaves.name='Shade trees';leaves.computeBoundingSphere();
   leaves.castShadow = true;
   leaves.receiveShadow = true;
   group.add(leaves);
@@ -393,9 +351,9 @@ function garden(group: Group, b: Builder, detail: boolean) {
     new MeshStandardMaterial({ color: '#ffffff', roughness: .91,flatShading:true }), 105);
   for (let i = 0; i < shrubs.count; i++) {
     const f = i * 1.618, edge = i%5, r = .36 + ((i * 7) % 21) / 52;
-    const x = edge < 2 ? (edge ? -1 : 1) * (12.52 + Math.sin(f) * .52)
+    const x = edge < 2 ? (edge ? -1 : 1) * (13.84 + Math.sin(f) * .12)
       : edge === 2 ? Math.cos(f) * 11.13 : Math.sin(f) * 8.85;
-    const z = edge < 2 ? -7.5 + (i % 31) / 31 * 14.15 : edge === 2 ? -8.89 : 4.51;
+    const z = edge < 2 ? -10 + (i % 31) / 31 * 9.55 : edge === 2 ? -20.82 : 4.51;
     model.position.set(x, (edge > 2 ? level(5).elevation+.01 : .02) + r * .34, z);
     model.rotation.set(0, f, 0);
     model.scale.set(r * 1.46, r * 1.29, r);
@@ -403,7 +361,7 @@ function garden(group: Group, b: Builder, detail: boolean) {
     shrubs.setMatrixAt(i, model.matrix);
     shrubs.setColorAt(i, new Color(i % 18 === 0 ? '#8c5357' : shades[(i + 3) % shades.length]));
   }
-  shrubs.computeBoundingSphere();
+  shrubs.name='Flower beds';shrubs.computeBoundingSphere();
   shrubs.receiveShadow = true;
   group.add(shrubs);
 }
@@ -439,9 +397,9 @@ function createExterior(detail: boolean, cutaway: boolean, movable: boolean, veh
   if (!combine) base.emit(root, colors);
   const parts = facades.map(({elevation:y,kind}, index) => {
     const part = new Group(), b = combine ? base : batcher(detail);
-    if (!cutaway) facade(b, index, detail,movable&&index===0);
+    if (!cutaway) facade(b, index, detail,movable&&index===0,section);
     else {
-      slab(b, 'stone', 0, y, -.91, 21.45, 12.83, .18, 1.35);
+      slab(b, 'stone', 0, y, storyBuilding.centerZ, facades[index].width, facades[index].depth, .18, 1.35);
       b.box('slat', [0, y + 1.12, -7.06], [20.6, 2.14, .17]);
       b.box('ashlar', [-10.34, y + 1.12, -.98], [.17, 2.14, 12.03]);
       if (index === 0) {
@@ -483,10 +441,15 @@ function createExterior(detail: boolean, cutaway: boolean, movable: boolean, veh
   return { root, parts, rooftop, colors };
 }
 
-export function Exterior({ view, quality, amber, movable = false, vehicles=true, below }: { view: ShowView; quality: Quality; amber: number; movable?: boolean; vehicles?:boolean; below?:import('./building').Floor }) {
+export function Exterior({ season,view, quality, amber, movable = false, vehicles=true, below }: { season:Season;view: ShowView; quality: Quality; amber: number; movable?: boolean; vehicles?:boolean; below?:import('./building').Floor }) {
   const cutaway = view === 'cutaway';
   const section=below!==undefined;
   const { root, parts, rooftop, colors } = useMemo(() => createExterior(quality !== 'low', cutaway, movable,vehicles,section), [quality, cutaway, movable,vehicles,section]);
+  useEffect(()=>{
+    colourGarden(root,season);
+    colors.lawn.color.set(season==='Đông'?'#eef5ff':season==='Thu'?'#dda450':palette.lawn);
+    colors.walk.color.set(season==='Đông'?'#ffffff':palette.walk);
+  },[root,colors,season]);
   parts.forEach((part,i)=>{part.visible=below===undefined||facades[i].elevation<level(below).elevation;});
   useEffect(() => {
     parts.forEach((part, i) => { part.position.y = view === 'cutaway' ? i * .99 : 0; });
@@ -506,7 +469,6 @@ export function Exterior({ view, quality, amber, movable = false, vehicles=true,
   }, [colors, root]);
   return <>
     <primitive key={root.uuid} object={root} />
-    {!cutaway&&below!==1&&<StaffWing walkThrough={movable}/>}
     {!cutaway&&!section&&<><Christmas area="entrance"/><Christmas area="balconies"/></>}
     {cutaway&&facades.map((plan,i)=>plan.kind==='room'&&
       <group key={plan.id} position={[0,plan.elevation+i*.99+.19,0]}>

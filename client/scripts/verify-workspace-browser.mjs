@@ -90,7 +90,7 @@ async function main(){
      await click('[aria-label="Đồ họa"]');await click('[data-quality="low"]');
      await mode('management');await until(()=>visible('[data-profile]'),'management');
      const shown=await m('.sim-stage');
-     assert.match(shown,/Maison An/);assert.doesNotMatch(shown,/luxora|SC0[1-9]/i);
+     assert.match(shown,/Aurelia Grand Saigon/);assert.doesNotMatch(shown,/luxora|SC0[1-9]/i);
      const result=await ev('({page:location.pathname,assets:performance.getEntriesByType("resource").filter(e=>e.name.includes("/assets/")).length,heap:performance.memory?.usedJSHeapSize})');
      assert.ok(result.assets>0);observations.push(result);
      await snap('pages-'+observations.length);
@@ -133,12 +133,12 @@ async function main(){
  // Keep the full pre-opening window even on software rendering. The default 08:55 is covered by v7_ui.
  await ev('(()=>{const t=document.querySelector(".lx-welcome input[type=time]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(t,"08:25");t.dispatchEvent(new Event("input",{bubbles:true}));return t.value})()');
  await physical.click('[data-profile] button');await until(()=>visible('.ma-hud'),'clock');
- const saved=()=>ev("JSON.parse(localStorage.getItem('luxora.simulation.free.v3'))");
+ const saved=()=>ev("JSON.parse(localStorage.getItem('maisonan.simulation.free.v3'))");
  assert.equal((await saved()).profile.name,'Bối');
  const phoneSend=async text=>{await put('.ma-screen form input',text);await physical.click('.ma-screen [aria-label="Gửi"]');};
  const closePhone=()=>physical.click('.ma-screen [aria-label="Cất điện thoại"]');
  const desktop=async()=>{await station('mg-desk');await device('desktop');};
- assert.doesNotMatch(await m('.sim-stage'),/SC0[1-9]|14 ngày|30 ngày|LUXORA/i);
+ assert.doesNotMatch(await m('.sim-stage'),/SC0[1-9]|14 ngày|30 ngày|MAISONAN/i);
  await phone();await snap('phone-home');
  await physical.click('.ma-apps button');await findText('.ma-screen','Nhân viên Aurelia');
  await physical.click('.ma-screen .ma-line');
@@ -337,7 +337,7 @@ async function main(){
  await enterBoardroom({rpc,ev});await desktop();await app('execution');await until(()=>visible('[data-v5-task]'),'restored tasks');await snap('restored');
  await app('settings');await click('[data-new-session]');await click('[data-confirm-reset]');
  await until(()=>visible('.lx-welcome'),'clean profile');
- assert.equal(await ev('localStorage.getItem("luxora.simulation.free.v3")'),null);
+ assert.equal(await ev('localStorage.getItem("maisonan.simulation.free.v3")'),null);
  const forbidden=requests.filter(u=>new URL(u).pathname.startsWith('/api/')||/^https?:/.test(u)&&['localhost','127.0.0.1'].includes(new URL(u).hostname)&&new URL(u).origin!==new URL(web).origin);
  assert.deepEqual(forbidden,[]);assert.deepEqual(errors,[]);
  const result={loadMs,walking,seated,bounds,forbidden,errors,speechFixture:speechTest,checks:['onboarding','chat','phone P','call','meeting','drag','minimize','maximize','touch','approval','finance','mail','BI','minutes','laptop','reload','new session']};

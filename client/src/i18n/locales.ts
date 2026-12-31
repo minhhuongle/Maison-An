@@ -9,7 +9,7 @@ export const locales = {
 
 export type Language = keyof typeof locales;
 export const defaultLanguage: Language = 'vi';
-export const languageStorageKey = 'luxora-language';
+export const languageStorageKey = 'maisonan-language';
 
 export function isLanguage(value: unknown): value is Language {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(locales, value);

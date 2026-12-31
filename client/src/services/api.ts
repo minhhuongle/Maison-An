@@ -20,7 +20,7 @@ import {
   RoomsRatesPayload,
   ScopeParams,
   SeasonalRule,
-} from '../types/luxora';
+} from '../types/maisonan';
 
 import { Account, AccountAction, AccountDraft, AccountsData } from '../types/accounts';
 import { sessionExpired } from './auth';
@@ -55,7 +55,7 @@ async function requestJson<T>(
     cache: 'no-store',
     headers: {
       'Content-Type': 'application/json',
-      'x-luxora-request': '1',
+      'x-maisonan-request': '1',
       ...(init?.headers ?? {}),
     },
   });
@@ -67,7 +67,7 @@ async function requestJson<T>(
   return res.json() as Promise<T>;
 }
 
-export const luxoraApi = {
+export const maisonanApi = {
   billingQuote(scope: ScopeParams, folioId: string) {
     return requestJson<PaymentQuote>('/business/billing/payment-quote', scope, { method: 'POST', body: JSON.stringify({ folioId }) });
   },
@@ -539,13 +539,13 @@ export const luxoraApi = {
 
   decideIntelligence(scope: ScopeParams, id: string, decision: Decision, reason: string, key: string) {
     return requestJson<IntelligenceProposal>(`/intelligence/proposals/${encodeURIComponent(id)}/decision`, scope, {
-      method: 'POST', headers: { 'x-luxora-review-key': key }, body: JSON.stringify({ decision, reason }),
+      method: 'POST', headers: { 'x-maisonan-review-key': key }, body: JSON.stringify({ decision, reason }),
     });
   },
 
   reviewIntelligenceRisk(scope: ScopeParams, id: string, reason: string, key: string) {
     return requestJson<unknown>(`/intelligence/risks/${encodeURIComponent(id)}/review`, scope, {
-      method: 'POST', headers: { 'x-luxora-review-key': key }, body: JSON.stringify({ reason }),
+      method: 'POST', headers: { 'x-maisonan-review-key': key }, body: JSON.stringify({ reason }),
     });
   },
 
@@ -557,7 +557,7 @@ export const luxoraApi = {
   },
   decideRefund(scope: ScopeParams, input: object, key: string) {
     return requestJson('/automation/refunds/decision', scope, {
-      method: 'POST', headers: { 'x-luxora-review-key': key }, body: JSON.stringify(input),
+      method: 'POST', headers: { 'x-maisonan-review-key': key }, body: JSON.stringify(input),
     });
   },
   getWorkforce(scope: ScopeParams) {
@@ -568,8 +568,8 @@ export const luxoraApi = {
   },
 
   decideLumi(scope: ScopeParams, id: string, decision: Decision, reason: string, key: string, language: import('../i18n/locales').Language) {
-    return requestJson<import('../types/luxora').LumiAction>(`/intelligence/copilot/proposals/${encodeURIComponent(id)}/decision`, scope, {
-      method: 'POST', headers: { 'x-luxora-review-key': key }, body: JSON.stringify({ decision, reason, language }),
+    return requestJson<import('../types/maisonan').LumiAction>(`/intelligence/copilot/proposals/${encodeURIComponent(id)}/decision`, scope, {
+      method: 'POST', headers: { 'x-maisonan-review-key': key }, body: JSON.stringify({ decision, reason, language }),
     });
   },
 

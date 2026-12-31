@@ -96,7 +96,7 @@ export async function handleBusinessRequest(req: Request, res: Response): Promis
     const action = String(req.params.action ?? '');
     const selected = workspaces.get(workspace);
     if (!selected) throw new NotFoundError('Không tìm thấy phân hệ.');
-    const scope = req.luxoraScope!;
+    const scope = req.maisonanScope!;
     if (workspace === 'channels' && !hasPermission(scope.user, 'integrations:read')) {
       throw new ForbiddenError('Vai trò hiện tại không có quyền xem tích hợp.');
     }

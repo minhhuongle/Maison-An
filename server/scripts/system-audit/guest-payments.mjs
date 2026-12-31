@@ -4,7 +4,7 @@ import {setTimeout as wait} from 'node:timers/promises';
 import {randomUUID} from 'node:crypto';
 import {join} from 'node:path';
 import assert from 'node:assert/strict';
-process.env.LUXORA_AUDIT_RUN='v6';
+process.env.MAISONAN_AUDIT_RUN='v6';
 const {demo,server,backendArgs,isolatedEnv,ensureSandbox,database}=await import('./paths.mjs');
 ensureSandbox();
 const testDb=join(demo,'payment-'+randomUUID()+'.db');
@@ -15,7 +15,7 @@ const api=spawn(process.execPath,backendArgs,{cwd:server,env:isolatedEnv(testDb,
 let cookie='';
 async function call(path,body,expected=200,session=cookie){
   const response=await fetch(host+'/api/aurelia/'+path,{
-    method:body?'POST':'GET',headers:{'Content-Type':'application/json','X-Luxora-Request':'1',Origin:origin,Cookie:session},
+    method:body?'POST':'GET',headers:{'Content-Type':'application/json','X-MaisonAn-Request':'1',Origin:origin,Cookie:session},
     body:body && JSON.stringify(body)
   });
   const data=await response.json();

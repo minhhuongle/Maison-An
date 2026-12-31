@@ -40,7 +40,7 @@ const highView = (room: Room) => /sea|ocean|bay|river|panoram|biển|sông|vịn
 function systemScope(property: Property): ResolvedScope {
   return {
     user: {
-      id: 'luxora-automation', fullName: 'Tự động hóa Maison An', email: '', title: '', department: '', roleCode: 'GROUP_OWNER',
+      id: 'maisonan-automation', fullName: 'Tự động hóa Aurelia Grand Saigon', email: '', title: '', department: '', roleCode: 'GROUP_OWNER',
       scopeLevel: 'PROPERTY', hotelGroupId: property.hotelGroupId, brandId: property.brandId, propertyId: property.id,
       permissions: ROLE_DEFINITIONS.GROUP_OWNER.permissions,
     },

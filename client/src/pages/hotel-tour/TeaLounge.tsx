@@ -86,7 +86,7 @@ function Service({ state }: { state: Snapshot }) {
   </>;
 }
 
-function ChairsAndParasol() {
+function TeaSeats() {
   return <>
     <group position={[seat[0], 0, seat[1]]}>
       <Box at={[0,.36,0]} size={[.64,.17,.57]} color={green} />
@@ -94,18 +94,11 @@ function ChairsAndParasol() {
       <Box at={[0,.65,.162]} size={[.51,.38,.09]} color={green} />
       {[-.25,.25].flatMap((x) => [-.22,.22].map((z) => <Box key={x + '/' + z} at={[x,.19,z]} size={[.054,.37,.054]} color={wood} />))}
     </group>
-    <group position={[table[0],0,-2.18]}>
+    <group position={[table[0],0,table[1]-.8]}>
       <Box at={[0,.23,0]} size={[1.8,.39,.52]} color={wood} />
       <Box at={[0,.43,0]} size={[1.74,.15,.5]} color="#b4b8a1" />
       <Box at={[0,.66,-.21]} size={[1.78,.44,.19]} color={green} />
       {[-.52,.52].map((x) => <Box key={x} at={[x,.61,-.12]} size={[.37,.31,.15]} color={linen} />)}
-    </group>
-    <group position={[1.63,0,-1.56]}>
-      <Tube at={[0,1.08,0]} size={[.06,2.16,.06]} color={wood} />
-      <mesh position={[0,2.18,0]}><coneGeometry args={[.93,.37,8]} /><meshStandardMaterial color={linen} /></mesh>
-      <Tube at={[0,.57,0]} size={[.81,.095,.72]} color={wood} />
-      <Box at={[-.58,.34,0]} size={[.36,.17,.48]} color={green} />
-      <Box at={[0,.34,-.57]} size={[.46,.17,.36]} color={green} />
     </group>
   </>;
 }
@@ -113,10 +106,15 @@ function ChairsAndParasol() {
 export default function TeaLounge({ state }: { state: Snapshot }) {
   const { t } = useLandingLanguage();
   return <>
-    <Box at={[table[0],.045,table[1]]} size={[4.69,.035,2.46]} color="#d9b98e" />
-    <Box at={[table[0],.704,table[1]]} size={[1.45,.091,.65]} color={wood} />
+    <Box at={[table[0],.045,table[1]]} size={[3.32,.035,2.46]} color="#d9b98e" />
+    <Tube at={[table[0],.704,table[1]]} size={[1.48,.091,1.12]} color={wood} />
     {[-.57,.57].map((x) => <Box key={x} at={[table[0]+x,.34,table[1]]} size={[.085,.65,.5]} color={brass} />)}
-    <ChairsAndParasol />
+    <TeaSeats />
+    {state.teaOrder?.phase!=='pouring'&&state.teaOrder?.phase!=='served'&&<group position={[table[0],.754,table[1]]}>
+      <group position-x={.11}><PastryStand/></group>
+      <group position-x={-.197}><Teapot/></group>
+      <Cup x={.48} z={.08} full/>
+    </group>}
     <group position={[table[0] - .36,.805,table[1] + .215]} rotation={[-.59,0,0]}>
       <Box at={[0,0,0]} size={[.35,.21,.032]} color="#263a37" />
       <Label text={t('Thực đơn trà')} at={[0,0,.023]} width={.29} height={.15} />
@@ -125,7 +123,7 @@ export default function TeaLounge({ state }: { state: Snapshot }) {
       <Tube at={[0,.075,0]} size={[.102,.151,.102]} color={porcelain} />
       {[-.048,0,.058].map((x,i) => <Orb key={x} at={[x,.18 + i * .019,.011]} size={[.075,.064,.07]} color={i % 2 ? '#eed6a3' : '#c48787'} />)}
     </group>
-    <Label text={t('Phòng trà Aurelia')} at={[table[0],.91,-2.445]} width={1.7} height={.23} />
+    <Label text={t('Phòng trà Aurelia')} at={[table[0],.91,table[1]-1.065]} width={1.7} height={.23} />
     <Service state={state} />
   </>;
 }

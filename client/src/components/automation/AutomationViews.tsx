@@ -1,9 +1,9 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Clock3, Workflow } from 'lucide-react';
 import { Language, translate } from '../../config/language';
-import { luxoraApi } from '../../services/api';
+import { maisonanApi } from '../../services/api';
 import { TeaCoveragePanel } from './TeaCoveragePanel';
-import { ScopeParams } from '../../types/luxora';
+import { ScopeParams } from '../../types/maisonan';
 import { AutomationData, PayrollDraft, PayrollPolicy, policyKeys, WorkforceData } from '../../types/automation';
 
 type Labels = [string, string];
@@ -30,9 +30,9 @@ const policyLabels: Record<keyof PayrollPolicy, Labels> = {
   insurance: ['Khấu trừ BHXH', 'Insurance deduction'],
   tax: ['Khấu trừ thuế', 'Tax deduction'],
 };
-const inputClass = 'min-w-0 rounded-lg border border-luxora-line bg-white px-2.5 py-2 text-sm';
-const primary = 'luxora-primary rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50';
-const card = 'luxora-surface space-y-3 p-4 sm:p-5';
+const inputClass = 'min-w-0 rounded-lg border border-maisonan-line bg-white px-2.5 py-2 text-sm';
+const primary = 'maisonan-primary rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50';
+const card = 'maisonan-surface space-y-3 p-4 sm:p-5';
 const currency = (value: number, code: string, language: Language) => code === 'VND'
   ? value.toLocaleString(language) + (language === 'vi' ? ' VNĐ' : ' VND')
   : new Intl.NumberFormat(language, { style: 'currency', currency: code }).format(value);
@@ -47,10 +47,10 @@ export function AutomationCenter({ scope, language, onRecommendations }: { scope
   const [busy, setBusy] = useState(false);
   const [decision, setDecision] = useState<{ id: string; choice: 'APPROVE' | 'REJECT' }>();
   const [credential, setCredential] = useState('');
-  const refresh = useCallback(async () => setData(await luxoraApi.getAutomation(scope)), [scope]);
+  const refresh = useCallback(async () => setData(await maisonanApi.getAutomation(scope)), [scope]);
   useEffect(() => {
     let active = true;
-    const load = () => { void luxoraApi.getAutomation(scope).then((result) => { if (active) setData(result); })
+    const load = () => { void maisonanApi.getAutomation(scope).then((result) => { if (active) setData(result); })
       .catch((error: Error) => { if (active) setError(error.message); }); };
     load();
     const interval = window.setInterval(load, 10_000);
@@ -65,21 +65,21 @@ export function AutomationCenter({ scope, language, onRecommendations }: { scope
   }
 
   return <div className="space-y-4">
-    <h1 className="flex items-center gap-2 text-2xl font-bold text-luxora-navy"><Workflow size={22} />{t('Trung tâm Tự động hóa', 'Automation Center')}</h1>
+    <h1 className="flex items-center gap-2 text-2xl font-bold text-maisonan-navy"><Workflow size={22} />{t('Trung tâm Tự động hóa', 'Automation Center')}</h1>
     {error && <p role="alert" className="rounded-lg bg-rose-50 p-2 text-sm text-rose-800">{error}</p>}
     <TeaCoveragePanel scope={scope} />
     {!data ? <p role="status">{t('Đang tải quy tắc…', 'Loading rules…')}</p> : <>
       <div className="grid gap-4 xl:grid-cols-2">
         {data.properties.map((property) => <section key={property.id} className={card}>
-          <h2 className="font-bold text-luxora-navy">{property.name}</h2>
-          <div className="divide-y divide-luxora-line">
+          <h2 className="font-bold text-maisonan-navy">{property.name}</h2>
+          <div className="divide-y divide-maisonan-line">
             {property.rules.map(({ rule, enabled }) => <label key={rule} className="flex items-center justify-between gap-3 py-2 text-sm">
               <span>{t(...ruleLabels[rule])}</span>
               <span className="flex items-center gap-2 text-xs font-semibold"><span>{enabled ? t('Bật', 'On') : t('Tắt', 'Off')}</span>
                 <input type="checkbox" role="switch" checked={enabled} disabled={!data.manage || busy}
-                  className="h-4 w-4 accent-luxora-gold" onChange={(event) => {
+                  className="h-4 w-4 accent-maisonan-gold" onChange={(event) => {
                     const enabled = event.target.checked;
-                    void act(() => luxoraApi.setAutomationRule(scope, { propertyId: property.id, rule, enabled }));
+                    void act(() => maisonanApi.setAutomationRule(scope, { propertyId: property.id, rule, enabled }));
                   }} />
               </span>
             </label>)}
@@ -87,22 +87,22 @@ export function AutomationCenter({ scope, language, onRecommendations }: { scope
         </section>)}
       </div>
       <section className={card}>
-        <h2 className="font-bold text-luxora-navy">{t('Hàng đợi phê duyệt', 'Approval queue')}</h2>
-        <button type="button" onClick={onRecommendations} className="rounded-lg border border-luxora-line px-3 py-2 text-sm font-semibold">
+        <h2 className="font-bold text-maisonan-navy">{t('Hàng đợi phê duyệt', 'Approval queue')}</h2>
+        <button type="button" onClick={onRecommendations} className="rounded-lg border border-maisonan-line px-3 py-2 text-sm font-semibold">
           {t('Xem đề xuất giá và nhập kho', 'View rate and replenishment proposals')}
         </button>
-        {data.approvals.map((row) => <article key={row.id} className="space-y-2 rounded-lg border border-luxora-line p-3 text-sm">
+        {data.approvals.map((row) => <article key={row.id} className="space-y-2 rounded-lg border border-maisonan-line p-3 text-sm">
           <h3 className="font-semibold">{t('Hoàn tiền', 'Refund')} · {row.folioNumber} · {currency(row.input.amount, row.currency, language)}</h3>
           <p>{row.requestedBy} · {row.input.reason}</p>
           {row.status === 'PENDING' && <>
             <div className="flex flex-wrap gap-2">
               <button type="button" disabled={busy} className={primary} onClick={() => setDecision({ id: row.id, choice: 'APPROVE' })}>{t('Phê duyệt', 'Approve')}</button>
-              <button type="button" disabled={busy} className="rounded-lg border border-luxora-line px-3" onClick={() => setDecision({ id: row.id, choice: 'REJECT' })}>{t('Từ chối', 'Reject')}</button>
+              <button type="button" disabled={busy} className="rounded-lg border border-maisonan-line px-3" onClick={() => setDecision({ id: row.id, choice: 'REJECT' })}>{t('Từ chối', 'Reject')}</button>
             </div>
             {decision?.id === row.id && <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
               event.preventDefault();
               void act(async () => {
-                await luxoraApi.decideRefund(scope, { id: row.id, decision: decision.choice }, credential);
+                await maisonanApi.decideRefund(scope, { id: row.id, decision: decision.choice }, credential);
                 setDecision(undefined); setCredential('');
               });
             }}>
@@ -117,15 +117,15 @@ export function AutomationCenter({ scope, language, onRecommendations }: { scope
         </article>)}
       </section>
       {data.receivables.length > 0 && <section className={card}>
-        <h2 className="font-bold text-luxora-navy">{t('Công nợ quá hạn', 'Overdue receivables')}</h2>
-        {data.receivables.map((row) => <div key={row.folioId} className="rounded-lg border border-luxora-line p-3 text-sm">
+        <h2 className="font-bold text-maisonan-navy">{t('Công nợ quá hạn', 'Overdue receivables')}</h2>
+        {data.receivables.map((row) => <div key={row.folioId} className="rounded-lg border border-maisonan-line p-3 text-sm">
           <strong>{row.folioNumber} · {row.guestName}</strong> · {currency(row.balance, row.currency, language)}
         </div>)}
       </section>}
       <section className={card}>
-        <h2 className="font-bold text-luxora-navy">{t('Nhật ký thực thi', 'Execution history')}</h2>
+        <h2 className="font-bold text-maisonan-navy">{t('Nhật ký thực thi', 'Execution history')}</h2>
         {!data.logs.length && <p className="text-sm text-slate-600">{t('Chưa có hoạt động trong phạm vi đã chọn.', 'There is no activity in this scope yet.')}</p>}
-        <ul className="divide-y divide-luxora-line">
+        <ul className="divide-y divide-maisonan-line">
           {data.logs.map((log) => <li key={log.id} className="grid gap-1 py-2 text-sm sm:grid-cols-[1fr_auto]">
             <div><p className="font-semibold">{t(...ruleLabels[log.rule])} · {data.properties.find((property) => property.id === log.propertyId)?.name}</p><p className="text-slate-700">{log.description}</p></div>
             <div className="text-xs text-slate-600">{time(log.at, language)} · {{ DONE: t('Hoàn tất', 'Completed'), WAITING: t('Đang chờ', 'Waiting'), FAILED: t('Gặp lỗi', 'Failed') }[log.status]}</div>
@@ -148,8 +148,8 @@ function DraftView({ draft, language, showTotals }: { draft: PayrollDraft; langu
   return <>
     {showTotals && <p className="text-sm">{t('Thực thu', 'Net receipts')} · {money(draft.revenue)}　{t('Quỹ phí phục vụ 5%', '5% service charge pool')} · {money(draft.pool)}</p>}
     <div className="overflow-x-auto"><table className="w-full min-w-[70rem] text-left text-xs">
-      <thead className="bg-luxora-canvas"><tr>{headers.map((head) => <th key={head} className="p-2">{head}</th>)}</tr></thead>
-      <tbody>{draft.rows.map((row) => <tr key={row.userId} className="border-b border-luxora-line">
+      <thead className="bg-maisonan-canvas"><tr>{headers.map((head) => <th key={head} className="p-2">{head}</th>)}</tr></thead>
+      <tbody>{draft.rows.map((row) => <tr key={row.userId} className="border-b border-maisonan-line">
         {[row.name, row.workDays, (row.regular / 60).toLocaleString(language, { maximumFractionDigits: 2 }),
           [row.overtime, row.night].map((minutes) => (minutes / 60).toLocaleString(language, { maximumFractionDigits: 2 })).join(' / '),
           row.rooms + ' / ' + money(row.upsell), money(row.base), money(row.overtimePay) + ' / ' + money(row.nightPay),
@@ -173,16 +173,16 @@ export function WorkforceView({ scope, language }: { scope: ScopeParams; languag
 
   useEffect(() => {
     let active = true;
-    void luxoraApi.getWorkforce(scope).then((value) => {
+    void maisonanApi.getWorkforce(scope).then((value) => {
       if (!active) return;
       setData(value); setPropertyId(value.propertyId ?? value.properties[0]?.id ?? '');
     }).catch((error: Error) => { if (active) setError(error.message); });
     return () => { active = false; };
   }, [scope]);
 
-  async function act(action: Parameters<typeof luxoraApi.workforceAction>[1], input: object) {
+  async function act(action: Parameters<typeof maisonanApi.workforceAction>[1], input: object) {
     setBusy(true); setError(''); setNotice(false);
-    try { await luxoraApi.workforceAction(scope, action, input); setData(await luxoraApi.getWorkforce(scope)); setNotice(true); }
+    try { await maisonanApi.workforceAction(scope, action, input); setData(await maisonanApi.getWorkforce(scope)); setNotice(true); }
     catch (error) { setError((error as Error).message); }
     finally { setBusy(false); }
   }
@@ -203,7 +203,7 @@ export function WorkforceView({ scope, language }: { scope: ScopeParams; languag
   const active = data?.shifts.find((shift) => !shift.end);
   const parse = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); return new FormData(event.currentTarget); };
   return <div className="space-y-4">
-    <h1 className="text-2xl font-bold text-luxora-navy">{t('Nhân sự & Tính lương', 'Workforce & Payroll')}</h1>
+    <h1 className="text-2xl font-bold text-maisonan-navy">{t('Nhân sự & Tính lương', 'Workforce & Payroll')}</h1>
     {error && <p role="alert" className="rounded-lg bg-rose-50 p-2 text-sm text-rose-800">{error}</p>}
     {notice && <p role="status" className="text-sm text-emerald-800">{t('Đã lưu thay đổi.', 'Changes saved.')}</p>}
     <TeaCoveragePanel scope={scope} showPlanning />

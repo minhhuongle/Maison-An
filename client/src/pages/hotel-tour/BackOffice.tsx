@@ -149,7 +149,7 @@ export default function BackOffice({ state, world }: { state: Snapshot; world: J
     <Label text="PHÒNG GIAO BAN" at={[7.04,2.22,-2.48]} width={1.65} height={.19}/>
     <Desk x={9.14} z={-3.77}/><Chair x={9.19} z={-4.23} yaw={0}/>
     <OfficeScreen x={stations.executive.at[0]} y={stations.executive.at[1]} z={stations.executive.at[2]} width={.68} yaw={Math.PI}
-      slide={state.management ? 'Maison An' : operations?.scenario.id === 'SC02' ? 'Phản ánh · P305' : 'Lumi · Điều hành'}
+      slide={state.management ? 'Aurelia Grand Saigon' : operations?.scenario.id === 'SC02' ? 'Phản ánh · P305' : 'Lumi · Điều hành'}
       body={state.management ? 'Revenue Growth' : operations?.outcome ? 'Đã có kết quả' : 'Đang theo dõi nhiệm vụ'} />
     <Label text="GIÁM ĐỐC" at={[9.14,.57,-3.415]} width={.84} height={.15}/>
     <Desk x={5.15} z={-3.79}/><Chair x={5.15} z={-4.18}/><Label text="NHÂN SỰ" at={[5.15,.54,-3.435]} width={.8} height={.14}/>

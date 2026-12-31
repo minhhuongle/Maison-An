@@ -34,8 +34,8 @@ interface ChannelSyncLog {
 }
 
 function environment(provider: Provider) {
-  const url = process.env[`LUXORA_${provider.code}_URL`];
-  const token = process.env[`LUXORA_${provider.code}_TOKEN`];
+  const url = process.env[`MAISONAN_${provider.code}_URL`];
+  const token = process.env[`MAISONAN_${provider.code}_TOKEN`];
   try {
     const endpoint = new URL(url ?? '');
     if (endpoint.protocol === 'https:' && !endpoint.username && !endpoint.password && token) return { endpoint, token };

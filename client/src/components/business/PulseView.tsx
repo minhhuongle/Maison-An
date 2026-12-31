@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, ExternalLink } from 'lucide-react';
 import { useLocale } from '../../config/language';
-import { luxoraApi } from '../../services/api';
+import { maisonanApi } from '../../services/api';
 import { PulseWorkspace, Review } from '../../types/experiences';
-import { ScopeParams } from '../../types/luxora';
+import { ScopeParams } from '../../types/maisonan';
 import { buttonClass, Field, Form, Input, inputClass, Panel, Select, str, Table, Tabs, useBusinessFormat } from './BusinessControls';
 import type { ViewProps } from './BusinessWorkspace';
 import { AureliaFeedbackView } from './AureliaFeedbackView';
@@ -55,7 +55,7 @@ export function FrontDeskPulse({ scope, canWrite }: { scope: ScopeParams; canWri
   const [error, setError] = useState(false);
   useEffect(() => {
     let open = true;
-    const refresh = () => void luxoraApi.getBusiness(scope, 'pulse').then((result) => {
+    const refresh = () => void maisonanApi.getBusiness(scope, 'pulse').then((result) => {
       if (open) setUrgent(result.reviews.filter((row) => row.dueAt && !row.resolvedAt));
     }).catch(() => {});
     refresh();
@@ -65,7 +65,7 @@ export function FrontDeskPulse({ scope, canWrite }: { scope: ScopeParams; canWri
   return <>
     <UrgentReviews reviews={urgent} action={canWrite ? (id, action) => {
       setError(false);
-      void luxoraApi.businessAction(scope, 'pulse', 'handle', { id, action }).then((result) => {
+      void maisonanApi.businessAction(scope, 'pulse', 'handle', { id, action }).then((result) => {
         const updated = result as Review;
         setUrgent((current) => current.flatMap((row) => row.id === id ? updated.resolvedAt ? [] : [{ ...row, ...updated }] : [row]));
       }).catch(() => setError(true));
@@ -151,7 +151,7 @@ export function PulseView({ data, canWrite, busy, act }: ViewProps<PulseWorkspac
     </>}
     {tab === 'seo' && property && <>
       <Panel title="Google Maps">
-        {property.google ? <p className="text-sm"><strong className="text-2xl text-luxora-navy">{property.google.average.toLocaleString(locale, { maximumFractionDigits: 2 })} / 5</strong>
+        {property.google ? <p className="text-sm"><strong className="text-2xl text-maisonan-navy">{property.google.average.toLocaleString(locale, { maximumFractionDigits: 2 })} / 5</strong>
           {' · '}{property.google.count.toLocaleString(locale)} {t('đánh giá đã đồng bộ hoặc nhập', 'synced or imported reviews')} · {when(property.google.at)}</p>
           : <p>{t('Chưa có điểm Google của cơ sở.', 'No Google rating data for this property yet.')}</p>}
         {property.reviewUrl && <a className="mt-2 inline-flex items-center gap-1 underline" href={property.reviewUrl} target="_blank" rel="noreferrer">{t('Mở trang đánh giá', 'Open review page')} <ExternalLink size={13} /></a>}
@@ -159,7 +159,7 @@ export function PulseView({ data, canWrite, busy, act }: ViewProps<PulseWorkspac
       <Panel title={t('Thứ hạng tìm kiếm địa phương', 'Local search rankings')}>
         <ul className="mb-3 grid gap-1 text-sm">{keywords.map((word) => {
           const latest = property.rank.find((row) => row.keyword.toLocaleLowerCase('vi-VN') === word.toLocaleLowerCase('vi-VN'));
-          return <li key={word} className="rounded-lg bg-luxora-canvas px-3 py-2">{word} · {latest ? '#' + latest.position : t('Chưa đo', 'Not measured')}</li>;
+          return <li key={word} className="rounded-lg bg-maisonan-canvas px-3 py-2">{word} · {latest ? '#' + latest.position : t('Chưa đo', 'Not measured')}</li>;
         })}</ul>
         <Table columns={[t('Từ khóa', 'Keyword'), t('Vị trí', 'Position'), t('Khu vực', 'Area'), t('Nguồn', 'Source'), t('Ngày đo', 'Observation date')]}
           rows={property.rank.map((row, index) => ({ id: row.at + index, cells: [row.keyword, row.position, row.location, row.source, when(row.at)] }))} />

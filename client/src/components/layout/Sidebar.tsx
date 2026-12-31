@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CircleHelp, ChevronDown, ChevronLeft, ChevronRight, Crown, LogOut, UserRound } from 'lucide-react';
 import { Language, translate } from '../../config/language';
 import { navigationFor } from '../../config/navigation';
-import { ContextBootstrap } from '../../types/luxora';
+import { ContextBootstrap } from '../../types/maisonan';
 
 interface SidebarProps {
   activePage: string;
@@ -48,11 +48,11 @@ export function Sidebar({ activePage, onNavigate, collapsed, onToggleCollapse, o
   }, [accountsOpen]);
 
   return (
-    <aside className={`luxora-sidebar flex h-full min-h-0 flex-col border-r border-[#25304a] bg-[#111B33] text-[#E6C27A] ${collapsed ? 'w-16' : 'luxora-sidebar-expanded w-[258px]'}`}>
+    <aside className={`maisonan-sidebar flex h-full min-h-0 flex-col border-r border-[#25304a] bg-[#111B33] text-[#E6C27A] ${collapsed ? 'w-16' : 'maisonan-sidebar-expanded w-[258px]'}`}>
       <header className={`flex shrink-0 items-center border-b border-white/10 ${collapsed ? 'flex-col gap-1.5 px-2 py-2.5' : 'h-[66px] justify-between gap-1 px-4'}`}>
-        <button type="button" onClick={() => onNavigate('dashboard')} className="flex min-w-0 items-center gap-2.5 text-left" aria-label={t('Maison An · Bảng điều hành', 'Maison An · Executive Dashboard')}>
+        <button type="button" onClick={() => onNavigate('dashboard')} className="flex min-w-0 items-center gap-2.5 text-left" aria-label={t('Aurelia Grand Saigon · Bảng điều hành', 'Aurelia Grand Saigon · Executive Dashboard')}>
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-[#E6C27A]/45 bg-[#E6C27A]/10"><Crown size={19} /></span>
-          {!collapsed && <span className="block text-base font-extrabold tracking-[0.09em] whitespace-nowrap">{identity.product}</span>}
+          {!collapsed && <span className="block text-sm font-extrabold leading-tight tracking-[0.04em]">{identity.product}</span>}
         </button>
         <button type="button" onClick={onToggleCollapse} aria-label={collapsed ? t('Mở rộng điều hướng', 'Open navigation') : t('Thu gọn điều hướng', 'Collapse navigation')}
           className="rounded-lg p-1.5 transition-colors hover:bg-white/10">
@@ -66,7 +66,7 @@ export function Sidebar({ activePage, onNavigate, collapsed, onToggleCollapse, o
             {group.items.map(({ id, icon: Icon, label }) => {
               const current = activePage === id;
               return <button key={id} type="button" onClick={() => onNavigate(id)} title={label} aria-label={label} aria-current={current ? 'page' : undefined}
-                className={`flex w-full items-center gap-2.5 rounded-lg py-2 text-left text-xs font-semibold transition-colors ${collapsed ? 'justify-center px-1.5' : 'px-2.5'} ${current ? 'luxora-nav-active' : 'hover:bg-white/10'}`}>
+                className={`flex w-full items-center gap-2.5 rounded-lg py-2 text-left text-xs font-semibold transition-colors ${collapsed ? 'justify-center px-1.5' : 'px-2.5'} ${current ? 'maisonan-nav-active' : 'hover:bg-white/10'}`}>
                 <Icon size={17} className="shrink-0" />
                 {!collapsed && <span className="min-w-0 flex-1 leading-snug">{label}</span>}
                 {!collapsed && id === 'dashboard' && openAlertsCount > 0 &&
@@ -89,12 +89,12 @@ export function Sidebar({ activePage, onNavigate, collapsed, onToggleCollapse, o
             </>}
           </button>
           {accountsOpen && <section id="sidebar-accounts" aria-label={t('Menu tài khoản', 'Account menu')}
-            className={`luxora-popover absolute bottom-full z-50 max-h-[50dvh] w-[min(16rem,calc(100vw-5rem))] overflow-y-auto p-2 text-xs text-luxora-navy ${collapsed ? 'left-2' : 'left-2 right-2 w-auto'}`}>
+            className={`maisonan-popover absolute bottom-full z-50 max-h-[50dvh] w-[min(16rem,calc(100vw-5rem))] overflow-y-auto p-2 text-xs text-maisonan-navy ${collapsed ? 'left-2' : 'left-2 right-2 w-auto'}`}>
             <h2 className="px-2 pb-1.5 font-bold">{activeUser.fullName}</h2>
             <button type="button" onClick={() => { setAccountsOpen(false); onNavigate('profile'); }}
-              className="flex w-full items-center gap-2 rounded-lg p-2 hover:bg-luxora-canvas"><UserRound size={15} /> {t('Hồ sơ cá nhân', 'My profile')}</button>
+              className="flex w-full items-center gap-2 rounded-lg p-2 hover:bg-maisonan-canvas"><UserRound size={15} /> {t('Hồ sơ cá nhân', 'My profile')}</button>
             <button type="button" onClick={() => { setAccountsOpen(false); onShowTour(); }}
-              className="flex w-full items-center gap-2 rounded-lg p-2 hover:bg-luxora-canvas"><CircleHelp size={15} /> {t('Xem lại hướng dẫn', 'Replay the tour')}</button>
+              className="flex w-full items-center gap-2 rounded-lg p-2 hover:bg-maisonan-canvas"><CircleHelp size={15} /> {t('Xem lại hướng dẫn', 'Replay the tour')}</button>
             <button type="button" disabled={signingOut} onClick={async () => {
               setSigningOut(true); setLogoutError('');
               try { await onLogout(); } catch (err) { setLogoutError((err as Error).message); }

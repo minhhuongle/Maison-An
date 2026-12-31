@@ -100,7 +100,7 @@ export function HitArea({ at, size, onClick }: { at: Vector; size: Vector; onCli
   </mesh>;
 }
 
-export type StaffLook = 'guest' | 'door' | 'desk' | 'bell' | 'house' | 'bartender' | 'lifeguard' | 'attendant' | 'security' | 'manager' | 'technician';
+export type StaffLook = 'chef' | 'guest' | 'door' | 'desk' | 'bell' | 'house' | 'bartender' | 'lifeguard' | 'attendant' | 'security' | 'manager' | 'technician';
 const look: Record<StaffLook, { coat: string; hair: string; skin: string }> = {
   guest: { coat: '#a36c91', hair: '#482c38', skin: '#e4a982' },
   door: { coat: '#284955', hair: '#352f37', skin: '#d99b71' },
@@ -110,15 +110,18 @@ const look: Record<StaffLook, { coat: string; hair: string; skin: string }> = {
   bartender: { coat: '#53413b', hair: '#26252c', skin: '#da9e79' },
   lifeguard: { coat: '#a63f34', hair: '#352221', skin: '#d39368' },
   attendant: { coat: '#65869a', hair: '#382c39', skin: '#e6ac83' },
+  chef: {coat:'#fffdf1',hair:'#342229',skin:'#f2bd93'},
   security: { coat: '#243342', hair: '#28272e', skin: '#d39b72' },
   manager: { coat: '#22324a', hair: '#322932', skin: '#dfa783' },
   technician: { coat: '#626742', hair: '#372e32', skin: '#dfab8a' },
 };
 export const PeopleLayer=createContext(true);
 export const WheelDrive=createContext<{distance:number}|undefined>(undefined);
-export function Chibi({ role, grip, motion, bow, pose, gesture, animation, outfit, shadow = true, children }: {
-  role: StaffLook; grip?: "cart" | "laptop"; motion?: () => boolean; bow?: () => boolean; pose?: () => ActorPose;
-  gesture?: () => 'mix' | 'greet' | 'speak' | 'carry' | 'card' | undefined; animation?: () => Motion;
+export const guestFabrics=['#244259','#93576f','#83bdb3','#aa7342','#5a3149','#33736c','#27314c','#c79187'];
+import {SITE_SCALE} from './building';
+export function Chibi({ role, styleId=0, ceremony, ritual, luggage, grip, motion, bow, pose, gesture, animation, playbackRate=1, idleSeed, outfit, shadow = true, children }: {
+  role: StaffLook; styleId?:number; ceremony?:'bride'|'groom'; ritual?:()=>number; luggage?:boolean; grip?: "cart" | "laptop"; motion?: () => boolean; bow?: () => boolean; pose?: () => ActorPose;
+  gesture?: () => 'mix' | 'greet' | 'speak' | 'carry' | 'card' | undefined; animation?: () => Motion; playbackRate?:number|(()=>number); idleSeed?:number;
   outfit?: Outfit; shadow?: boolean; children?: ReactNode;
 }) {
   const showPeople=useContext(PeopleLayer);
@@ -132,19 +135,27 @@ export function Chibi({ role, grip, motion, bow, pose, gesture, animation, outfi
   const frozen=useContext(FreezeContext);
   const phase = useRef({ distance: 0, clock: 0, frames: 0, dt: 0 });
   const jointPosition = useMemo(() => new Vector3(), []);
-  const { coat: uniform, hair, skin } = look[role];
+  const base=look[role],variant=styleId%guestFabrics.length;
+  const styled=role==='guest'&&(styleId>0||!!ceremony)&&outfit!=='swimwear';
+  const bride=ceremony==='bride',suit=ceremony==='groom'||styled&&!bride&&variant%3===0;
+  const dress=bride||styled&&!suit&&variant%2===1;
+  const hair=styled?['#27212b','#6a3b28','#34262b','#975637'][variant%4]:base.hair;
+  const skin=styled?['#db9971','#f4c69d','#bf835f','#f3b993','#ebba8e'][styleId%5]:base.skin;
   const clothes: Clothes | undefined = outfit ? wardrobe[outfit] : undefined;
-  const coat = clothes?.coat ?? uniform;
-  const trousers = clothes?.trousers ?? '#283745';
+  const coat = bride?'#fff9ed':ceremony?'#152238':styled?guestFabrics[variant]:clothes?.coat??base.coat;
+  const trousers = suit?coat:dress?skin:clothes?.trousers ?? '#283745';
   const bind = (joint: Joint) => (object: Group | null) => { if (object) rig.current[joint] = object; };
   useFrame(({ camera }, delta) => {
     const frame = phase.current;
-    if(frozen&&frame.frames)return;
+    const rate=typeof playbackRate==='number'?playbackRate:playbackRate();
+    if((frozen||!rate)&&frame.frames)return;
     frame.frames++;
-    frame.dt += Math.min(delta,.12);
+    frame.dt += Math.min(delta,rate===1?.12:.18)*rate;
     const pelvis = rig.current.pelvis;
-    if (pelvis && pelvis.getWorldPosition(jointPosition).distanceToSquared(camera.position) > 320 && frame.frames % 3) return;
-    const dt = frame.dt, blend = 1 - Math.exp(-dt * 14);
+    // A time-picker seek may mount a frozen worker. Solve its initial pose before LOD.
+    const firstPose=team&&idleSeed!==undefined&&frame.frames===1;
+    if (!firstPose && pelvis && pelvis.getWorldPosition(jointPosition).distanceToSquared(camera.position) > 320 && frame.frames % 3) return;
+    const dt = frame.dt, blend = firstPose?1:1 - Math.exp(-dt * 14);
     frame.dt = 0;
     const oldPose = pose?.(), hands = gesture?.();
     if(card.current)card.current.visible=hands==='card';
@@ -158,7 +169,17 @@ export function Chibi({ role, grip, motion, bow, pose, gesture, animation, outfi
     const current = animation?.() ?? fallback;
     if(!team)phase.current.distance += (current.speed ?? 0) * dt;
     phase.current.clock += dt;
-    const { rotations, eyesClosed, headLift } = animationSample(current, phase.current.clock, phase.current.distance);
+    const tick=phase.current.clock+(idleSeed??0)*1.939;
+    const { rotations, eyesClosed, headLift } = animationSample(current, tick, phase.current.distance);
+    if(idleSeed!==undefined&&!motion?.()){
+      const rest=current.state==='LYING'||current.state==='SLEEPING';
+      const glance=Math.sin(tick*.84)*Math.pow(Math.max(0,Math.cos(tick*.63)),3);
+      rotations.head=[(rotations.head?.[0]??0)+.026*Math.sin(tick*1.9),glance*(rest?.09:.41),.035*Math.sin(tick)];
+      if(current.state==='USE_COMPUTER'){
+        rotations.rightForearm=[-.72+.11*Math.sin(14*tick),0,0];
+        rotations.leftForearm=[-.72+.11*Math.cos(12*tick),0,0];
+      }
+    }
     const seated=!!current.seat || ['SITTING','STAND_UP','SIT_DOWN','USE_COMPUTER'].includes(current.state);
     const solve=team&&!seated;
     if(team&&pelvis&&root.current) {
@@ -192,6 +213,16 @@ export function Chibi({ role, grip, motion, bow, pose, gesture, animation, outfi
         }
       }
     }
+    if(ritual){
+      const t=ritual();
+      if(t>=7&&t<10){
+        rotations.leftArm=[-1.26,0,.67];rotations.rightArm=[-1.26,0,-.67];
+        rotations.leftForearm=rotations.rightForearm=[-.6,0,0];
+      }else if(t>=12&&t<17){
+        rotations[bride?'leftArm':'rightArm']=[-2.05,0,0];
+        rotations[bride?'leftForearm':'rightForearm']=[-.58,0,0];
+      }
+    }
     for (const key of joints) {
       const joint = rig.current[key];
       if (!joint) continue;
@@ -208,7 +239,7 @@ export function Chibi({ role, grip, motion, bow, pose, gesture, animation, outfi
       eyes.current.scale.y += ((closed ? .11 : 1) - eyes.current.scale.y) * blend;
     }
   });
-  return <group name="chibi-root" visible={showPeople} ref={root}>
+  return <group scale={[1/SITE_SCALE,1,1/SITE_SCALE]} name="chibi-root" visible={showPeople} ref={root}>
     {shadow && team && <mesh position={[0,.007,0]} rotation={[-Math.PI/2,0,0]} scale={[.41,.29,1]}><circleGeometry args={[1,20]}/><meshBasicMaterial transparent opacity={.13} depthWrite={false} color="#332134"/></mesh>}
     {shadow && !team && <Tube at={[0, .043, 0]} size={[.87, .017, .79]} color="#b0937c" />}
     <group name="pelvis" ref={bind('pelvis')} position={[0, team?staff.hip:pelvisHeight, 0]}>
@@ -224,9 +255,14 @@ export function Chibi({ role, grip, motion, bow, pose, gesture, animation, outfi
       </group>)}
       <group name="spine" ref={bind('spine')} position={[0, .1, 0]}>
         <Pill at={[0, .139, 0]} size={[.59, clothes?.long ? .44 : .315, .413]} color={coat} />
+        {dress&&<Orb at={[0,-.12,-.03]} size={bride?[1.09,1.19,1.16]:[.65,.59,.58]} color={coat}/>}
         <group name="chest" ref={bind('chest')} position={[0, .183, 0]}>
           <Pill at={[0, .095, 0]} size={[.62, .36, .44]} color={coat} />
-          {clothes?.long ? <SoftBox at={[0, -.085, .217]} size={[.379, .065, .033]} color={clothes.accent} /> : <>
+          {suit?<><SoftBox at={[0,.14,.216]} size={[.21,.28,.048]} color="#fffcf1"/>
+            {[-1,1].map(k=><group key={k}><SoftBox at={[k*.13,.125,.236]} size={[.078,.32,.046]} rotation={[0,0,-k*.43]} color="#30364b"/>
+              <Orb at={[k*.049,.23,.268]} size={[.13,.09,.055]} color="#19172a"/></group>)}
+            <Orb at={[.18,.171,.243]} size={[.1,.105,.08]} color="#ffb1af"/></>:dress?
+            <SoftBox at={[0,-.089,.22]} size={[.44,.041,.036]} color="#e9c171"/>:clothes?.long ? <SoftBox at={[0, -.085, .217]} size={[.379, .065, .033]} color={clothes.accent} /> : <>
             <SoftBox at={[0, .152, .214]} size={[.126, .211, .033]} color={clothes?.accent ?? '#fff0da'} />
             {outfit !== 'swimwear' && <SoftBox at={[0, .224, .237]} size={[.152, .055, .025]} color="#d5a463" />}
           </>}
@@ -252,6 +288,16 @@ export function Chibi({ role, grip, motion, bow, pose, gesture, animation, outfi
               {[-.395, .395].map((x) => <Orb key={x} at={[x, .207, .037]} size={[.17, .22, .16]} color={skin} />)}
               <Orb at={[.19, .469, .142]} size={[.47, .188, .43]} color={hair} rotation={[0, 0, -.4]} />
               <Orb at={[-.15, .507, .08]} size={[.48, .16, .44]} color={hair} rotation={[0, 0, .29]} />
+              {dress&&<Orb at={[-.13,.56,-.17]} size={[.5,.4,.5]} color={hair}/>}
+              {bride&&<><Orb at={[0,-.04,-.4]} size={[.95,1.51,.33]} opacity={.57} color="#ffffff"/>
+                <SoftBox at={[0,.57,.114]} size={[.54,.084,.16]} color="#fff6cc"/></>}
+              {styled&&variant%4===2&&!ceremony&&<>
+                <SoftBox at={[0,.23,.413]} size={[.58,.05,.042]} color="#d7a854"/>
+                {[-1,1].map(k=><Orb key={k} at={[k*.166,.201,.42]} size={[.29,.197,.069]} color="#162334"/>)}</>}
+              {role==='chef'&&<>
+                <SoftBox at={[0,.59,0]} size={[.77,.24,.67]} color="#fffdf4"/>
+                {[-.25,0,.25].map(u=><Orb key={u} at={[u,.77,.01]} size={[.48,.41,.72]} color="#ffffff"/>)}
+              </>}
               {(['door', 'bell', 'lifeguard', 'security'] as StaffLook[]).includes(role) && <>
                 <SoftBox at={[0, .629, -.04]} size={[.73, .185, .6]} color={coat} />
                 <SoftBox at={[0, .567, .232]} size={[.68, .049, .102]} color="#d8aa66" />
@@ -268,6 +314,14 @@ export function Chibi({ role, grip, motion, bow, pose, gesture, animation, outfi
         </group>
       </group>
     </group>
+    {styled&&dress&&!bride&&<><SoftBox at={[-.46,.5,.07]} size={[.16,.26,.37]} color="#6c372c"/>
+      <SoftBox at={[-.46,.664,.07]} size={[.051,.12,.17]} color="#d2a364"/></>}
+    {styled&&luggage&&<group position={[.49,.35,-.33]} rotation={[-.18,0,0]}>
+      <SoftBox at={[0,0,0]} size={[.37,.52,.26]} color={suit?'#67362b':'#bf8a49'}/>
+      {[-1,1].map(k=><group key={k}><SoftBox at={[k*.102,.19,0]} size={[.025,.71,.04]} color="#353544"/>
+      <Orb at={[k*.13,-.29,0]} size={[.095,.111,.1]} color="#191e2a"/></group>)}
+      <SoftBox at={[0,.55,0]} size={[.24,.05,.059]} color="#2a2b31"/>
+    </group>}
     <WheelDrive.Provider value={team?gait.current:phase.current}>{children}</WheelDrive.Provider>
   </group>;
 }

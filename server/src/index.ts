@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import './environment';
 import express, { ErrorRequestHandler } from 'express';
 import helmet from 'helmet';
 import { existsSync } from 'node:fs';
@@ -73,7 +73,7 @@ const reportError: ErrorRequestHandler = (error, _req, res, next) => {
     return;
   }
   console.error('Maison An request failed', error?.code ?? error?.name ?? 'unknown');
-  res.status(500).json({ error: 'Maison An chưa thể hoàn tất yêu cầu.' });
+  res.status(500).json({ error: 'Aurelia Grand Saigon chưa thể hoàn tất yêu cầu.' });
 };
 app.use(reportError);
 
@@ -87,7 +87,7 @@ async function main() {
     throw new Error('This configuration requires a seeded local audit SQLite database');
   }
   await initializeAuth();
-  if (process.env.NODE_ENV !== 'production' && process.env.AURELIA_DEMO_MODE === '1' && process.env.LUXORA_AUDIT_RUN !== 'v6') await initializeAureliaDemo();
+  if (process.env.NODE_ENV !== 'production' && process.env.AURELIA_DEMO_MODE === '1' && process.env.MAISONAN_AUDIT_RUN !== 'v6') await initializeAureliaDemo();
   const ready = () => {
     integrationService.start();
     automationService.start();
@@ -104,7 +104,7 @@ async function main() {
     }, 60_000).unref();
     console.log(`Maison An Backend listening on http://localhost:${port}`);
   };
-  const host = process.env.LUXORA_BIND_HOST;
+  const host = process.env.MAISONAN_BIND_HOST;
   const server = host ? app.listen(port, host, ready) : app.listen(port, ready);
   server.on('error', (error) => { console.error(error.name); process.exitCode = 1; void prisma.$disconnect(); });
   function stop() {

@@ -31,13 +31,13 @@ function returnUrl() {
 const momo = () => {
   const partnerCode = process.env.AURELIA_MOMO_PARTNER_CODE?.trim(), accessKey = process.env.AURELIA_MOMO_ACCESS_KEY?.trim();
   const secret = process.env.AURELIA_MOMO_SECRET_KEY?.trim();
-  if (!partnerCode || !accessKey || !secret || aureliaDemoEnabled() || process.env.LUXORA_RUNTIME_PROFILE === 'online-demo') return;
+  if (!partnerCode || !accessKey || !secret || aureliaDemoEnabled() || process.env.MAISONAN_RUNTIME_PROFILE === 'online-demo') return;
   if (process.env.NODE_ENV === 'production' && process.env.AURELIA_MOMO_LIVE !== '1') return;
   const host = process.env.NODE_ENV === 'production' ? 'payment.momo.vn' : 'test-payment.momo.vn';
   return { partnerCode, accessKey, secret, host };
 };
 export const availableGateways = () => {
-  const online = !aureliaDemoEnabled() && !!returnUrl() && process.env.LUXORA_RUNTIME_PROFILE !== 'online-demo';
+  const online = !aureliaDemoEnabled() && !!returnUrl() && process.env.MAISONAN_RUNTIME_PROFILE !== 'online-demo';
   return { card: online && !!stripe(), vietqr: online && !!payos(), bank: !!receivingBank(),
     momo: online && !!momo(), momoTest: online && momo()?.host === 'test-payment.momo.vn' };
 };

@@ -5,7 +5,7 @@ os.chdir(root)
 out=root.parent/'docs/maison-an-v7'
 url='http://127.0.0.1:15601/api/'
 def new():
- s=requests.Session();s.trust_env=False;s.headers['x-luxora-request']='1'
+ s=requests.Session();s.trust_env=False;s.headers['x-maisonan-request']='1'
  return s
 def launch():
  import socket
@@ -72,7 +72,7 @@ def run():
     assert resp.status_code==401 if realm=='auth' else resp.json().get('verified')==False
   finally:stop(p)
  with (out/'accounts.md').open('w',encoding='utf8') as f:
-  print('# Đối soát V7 trên dữ liệu demo V6\n\nK là Tai_Khoan_Khach_Hang. A là Tai_Khoan_Quan_Tri_LUXORA. R là LUXORA Accounts RBAC. Số sau chữ là dòng Excel. Mỗi lần thử dùng cookie mới, gọi me, xác minh phạm vi, đăng xuất rồi thử lại cookie cũ.\n\nDòng | Email | Cổng | Hồ sơ | Dự kiến | Thực tế | Kiểm tra | Login | Sau restart\n---|---|---|---|---|---|---|---|---',file=f)
+  print('# Đối soát V7 trên dữ liệu demo V6\n\nK là Tai_Khoan_Khach_Hang. A là Tai_Khoan_Quan_Tri_MAISONAN. R là MAISONAN Accounts RBAC. Số sau chữ là dòng Excel. Mỗi lần thử dùng cookie mới, gọi me, xác minh phạm vi, đăng xuất rồi thử lại cookie cũ.\n\nDòng | Email | Cổng | Hồ sơ | Dự kiến | Thực tế | Kiểm tra | Login | Sau restart\n---|---|---|---|---|---|---|---|---',file=f)
   for r in allrows:
    a=results.get(r['ref'],[]);mask=r['email'][0]+'***@***.'+r['email'].split('.')[-1]
    print(' | '.join([r['ref'],mask,'Aurelia' if r.get('code') else 'Maison An',r.get('code','UserAssignment'),*(a[0] if a else ['—']*3),'PASS' if len(a)==2 else 'Xem log','PASS' if len(a)==2 else 'Xem log']),file=f)

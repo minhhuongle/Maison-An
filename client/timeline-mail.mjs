@@ -1,11 +1,11 @@
-import {resolve} from 'node:path';
-import {loadEnv} from 'vite';
-import {handleReport} from '../../functions/api/send-timeline-report.js';
+import {mailEnv,settings} from './maison-mail.mjs';
+import {handleReport} from './functions/api/send-timeline-report.js';
 
 function install(server) {
   const {root,mode} = server.config;
-  const env = {...loadEnv(mode,resolve(root,'..'),'RESEND_'), ...loadEnv(mode,root,'RESEND_')};
-  server.middlewares.use('/api/send-timeline-report',async (req,res)=>{
+  const env = mailEnv(root,mode);
+  const smtp=settings(env);
+  for (const path of ['/api/send-timeline-report','/api/report/gm']) server.middlewares.use(path,async (req,res)=>{
     res.setHeader('Cache-Control','no-store');
     res.setHeader('Content-Type','application/json');
     const host = req.headers.host;
@@ -20,7 +20,7 @@ function install(server) {
         headers:req.headers, method:req.method,
         ...(req.method==='POST' ? {body:req,duplex:'half'} : {})
       });
-      const response = await handleReport(request,env,true);
+      const response = await handleReport(request,env,true,smtp);
       res.statusCode=response.status;
       res.end(await response.text());
     } catch {

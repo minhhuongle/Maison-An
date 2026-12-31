@@ -1,7 +1,7 @@
 import { Language, locales, translate } from '../../config/language';
 import { ArrowUpRight } from 'lucide-react';
 import { hospitalityMedia, propertyDisplayName } from '../../data/hospitalityMedia';
-import { PropertyRevenuePoint } from '../../types/luxora';
+import { PropertyRevenuePoint } from '../../types/maisonan';
 import { formatVndFull } from '../../utils/formatters';
 import { HospitalityPhoto } from '../media/HospitalityPhoto';
 
@@ -20,13 +20,13 @@ export function PropertyShowcase({ properties, onSelectProperty, language }: {
         const media = hospitalityMedia.properties[property.propertyCode];
         const name = propertyDisplayName(property.propertyCode, property.propertyName);
         const occupancy = Math.min(100, Math.max(0, property.occupancyRate));
-        return <article key={property.propertyId} className="luxora-surface luxora-property-card min-w-0 overflow-hidden transition-shadow">
+        return <article key={property.propertyId} className="maisonan-surface maisonan-property-card min-w-0 overflow-hidden transition-shadow">
           <div className="relative isolate">
             <HospitalityPhoto image={media?.image} className="h-40 w-full sm:h-44" eager />
             <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#111B33]/95 via-[#111B33]/25 to-transparent" />
             <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 px-4 pb-3">
               <div className="min-w-0">
-                <span className="text-xs font-semibold text-luxora-champagne">{media?.category ?? property.brandName}</span>
+                <span className="text-xs font-semibold text-maisonan-champagne">{media?.category ?? property.brandName}</span>
                 <h3 className="text-base font-extrabold leading-tight text-white">{name}</h3>
               </div>
               <button type="button" onClick={() => onSelectProperty(property.propertyId)} aria-label={`${t('Xem tổng quan', 'View dashboard')} ${name}`}
@@ -47,7 +47,7 @@ export function PropertyShowcase({ properties, onSelectProperty, language }: {
                 <div className="h-full rounded-full bg-gradient-to-r from-[#996515] via-[#C19632] to-[#D4AF37]" style={{ width: `${occupancy}%` }} />
               </div>
             </div>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-luxora-line/70 pt-2.5 text-xs">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-maisonan-line/70 pt-2.5 text-xs">
               <span className="font-medium text-slate-600">{t('Doanh thu ngày', 'Daily revenue')}</span>
               <strong className="text-sm tabular-nums text-[#111B33]">{formatVndFull(property.totalRevenue, locales[language].locale)}</strong>
             </div>

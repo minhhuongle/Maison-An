@@ -272,7 +272,7 @@ export function Settings({board,advisor,restart}:{board:Workspace;advisor:AppPro
     <ProfileForm initial={board.data.profile} save={p=>{board.setProfile(p.name,p.honorific);setUpdated(true);}}/>
     {updated&&board.saved&&<p role="status">Đã cập nhật hồ sơ điều hành.</p>}
     <button data-export onClick={()=>{
-      const url=URL.createObjectURL(new Blob([JSON.stringify({software:'Maison An',group:'Aurelia Group',property:'Aurelia Grand Saigon',...board.data},null,2)],{type:'application/json'}));
+      const url=URL.createObjectURL(new Blob([JSON.stringify({software:'Aurelia Grand Saigon',group:'Aurelia Group',property:'Aurelia Grand Saigon',...board.data},null,2)],{type:'application/json'}));
       const download=document.createElement('a');download.href=url;download.download='maison-an-'+board.data.id+'.json';download.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
     }}>Tải hồ sơ phiên</button>
     {confirm?<div className="lx-row"><button data-confirm-reset onClick={restart}>Lưu phiên này và bắt đầu lại</button><button onClick={()=>setConfirm(false)}>Giữ phiên</button></div>:

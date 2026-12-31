@@ -6,7 +6,7 @@ assert target.resolve().parent==pathlib.Path.cwd()/target.parent and not target.
 with sqlite3.connect(target) as dest:db(target.parent/'demo.db').backup(dest)
 base='http://127.0.0.1:15611/api/'
 def client():
- s=requests.Session();s.trust_env=False;s.headers.update({'x-luxora-request':'1'});return s
+ s=requests.Session();s.trust_env=False;s.headers.update({'x-maisonan-request':'1'});return s
 def start():
  with socket.socket() as s:s.bind(('127.0.0.1',15611))
  p=subprocess.Popen(['node','--import','tsx','scripts/v6/otp-backend.mjs',target.name],cwd='server',stdin=subprocess.PIPE,stdout=subprocess.DEVNULL)

@@ -15,7 +15,7 @@ const otherRoles = ['H1 · Forecast', 'H2 · Analytics', 'H3 · Recommendation',
 const titles: Record<PanelId, string> = {
   ledger:'Sổ chi tiêu',shop:'Dịch vụ',doorman: 'Nhân viên mở cửa', reception: 'Lễ tân', confirmed: 'Lễ tân', housekeeper: 'Buồng phòng', care: 'Buồng phòng',
   menu: 'Aurelia Sky Bar', attendant: 'Phục vụ hồ bơi', lifeguard: 'Nhân viên cứu hộ', refreshment: 'Đồ uống của quý khách',
-  pillow: 'Thực đơn gối', tea: 'Trà cổ thụ Hà Giang', espresso: 'Espresso tại phòng', security: 'An ninh', concierge: 'Concierge',
+  pillow: 'Thực đơn gối', tea: 'Trà cổ thụ Hà Giang', espresso: 'Espresso tại phòng', security: 'An ninh', concierge: 'Lễ tân',
   'day-services': 'Dịch vụ trong ngày', 'day-pass': 'Vé dịch vụ trong ngày', 'roof-welcome': 'Chào mừng lên sân thượng',
   'tea-host': 'Phòng trà Aurelia', 'tea-menu': 'Thực đơn Trà chiều', 'tea-service': 'Trà chiều của quý khách',
   wardrobe: 'Tủ áo', bath: 'Buồng tắm', mirror: 'Gương LED',
@@ -43,6 +43,7 @@ export default function InteractionPanel({ world, state }: { world: Journey; sta
     if(panel==='tea-host'&&/ngoi|den ban|sit|take a seat/.test(q)){world.sitForTea();return '';}
     if(panel==='tea-service'&&state.teaOrder)return t(state.teaOrder.tea)+' · '+t(state.teaOrder.pastry);
     const pool=/ho boi|be boi|pool|swim/.test(q);
+    if(pool&&state.poolClosed)return en?'The pool is closed for winter.':'Không phục vụ dịch vụ hồ bơi vào mùa đông.';
     if(panel==='roof-welcome'&&/dan|den|di toi|take me|guide|go to/.test(q)&&(pool||/tra|tea/.test(q))){
       const to=pool?'pool':'tea';
       if(mayUse(state,to)){world.guideOnRoof(to);return '';}
@@ -99,7 +100,7 @@ export default function InteractionPanel({ world, state }: { world: Journey; sta
       <div className="sim-dispatch" role="status" aria-live="polite">
         {dispatch.slice(0, state.request.phase + 1).map(([label, text]) => <p key={label}><strong>{t(label)}</strong><br />{t(text)}</p>)}
       </div>
-      <details><summary>{t('Các nhóm tác nhân trong Maison An')}</summary><p>{otherRoles.join(' · ')}</p></details>
+      <details><summary>{t('Các nhóm tác nhân trong Aurelia Grand Saigon')}</summary><p>{otherRoles.join(' · ')}</p></details>
     </>}
     {panel === 'lifeguard' && <>
       <p>{t('Hồ sâu 1,2 m, nước khoảng 28 °C. Hồ mở từ 06:00 đến 21:00.')}</p>
@@ -110,7 +111,7 @@ export default function InteractionPanel({ world, state }: { world: Journey; sta
     {panel === 'pillow' && <><p>{t('Chọn gối êm hoặc gối nâng đỡ để chuẩn bị giường.')}</p><button type="button" onClick={() => world.choosePillow()}>{t('Chọn gối nâng đỡ')}</button></>}
     {panel === 'tea' && <p>{t('Bộ ấm tách sứ và trà cổ thụ Hà Giang được chuẩn bị tại minibar.')}</p>}
     {panel === 'espresso' && <p>{t('Máy espresso đã chuẩn bị một tách cà phê tại minibar.')}</p>}
-    {panel === 'concierge' && <p>{t(state.floor === 1 ? 'Quầy Lễ tân ở cuối lối thảm đỏ. Phòng trà, hồ bơi và Sky Bar nằm tại tầng 5.' : 'Vui lòng dùng thẻ phòng đã nhận ở Lễ tân. Thang máy đưa quý khách đến đúng tầng trên thẻ.')}</p>}
+    {panel === 'concierge' && <p>{t(state.floor === 1 ? 'Lễ tân bên phải thảm đỏ ở T1. Điều hành T2, tiệc cưới T3, phòng nghỉ T4–T7, Gym & Spa T6, Sky Bar T7. Trà chiều và hồ bơi tại RF.' : 'Vui lòng dùng thẻ phòng đã nhận ở Lễ tân. Thang máy đưa quý khách đến đúng tầng trên thẻ.')}</p>}
     {panel === 'security' && <p>{t('Chào quý khách. Khu vực trả khách nằm sát thảm đỏ. Lễ tân ở phía trong đại sảnh.')}</p>}
   </div>;
 }

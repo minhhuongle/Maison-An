@@ -11,14 +11,14 @@ import {
   X,
 } from 'lucide-react';
 import { useLocale, LocaleText } from '../../config/language';
-import { luxoraApi } from '../../services/api';
+import { maisonanApi } from '../../services/api';
 import {
   ContextBootstrap,
   HousekeepingEngineeringPayload,
   HousekeepingTask,
   MaintenanceTicket,
   ScopeParams,
-} from '../../types/luxora';
+} from '../../types/maisonan';
 import { formatShortTime } from '../../utils/formatters';
 
 interface HousekeepingEngineeringViewProps {
@@ -70,7 +70,7 @@ export function HousekeepingEngineeringView({
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await luxoraApi.getHousekeepingEngineering(scope);
+      const res = await maisonanApi.getHousekeepingEngineering(scope);
       setData(res);
       if (res.rooms.length > 0 && !hkForm.roomId) {
         setHkForm((p) => ({ ...p, roomId: res.rooms[0].id }));
@@ -94,7 +94,7 @@ export function HousekeepingEngineeringView({
     setBusy(true);
     setError(null);
     try {
-      await luxoraApi.createHousekeepingTask(scope, hkForm);
+      await maisonanApi.createHousekeepingTask(scope, hkForm);
       setShowHkModal(false);
       await load();
       await onDataMutated();
@@ -112,7 +112,7 @@ export function HousekeepingEngineeringView({
     setBusy(true);
     setError(null);
     try {
-      await luxoraApi.updateHousekeepingTask(scope, taskId, { status: nextStatus, expectedRevision: data?.tasks.find((task) => task.id === taskId)?.revision ?? 0 });
+      await maisonanApi.updateHousekeepingTask(scope, taskId, { status: nextStatus, expectedRevision: data?.tasks.find((task) => task.id === taskId)?.revision ?? 0 });
       await load();
       await onDataMutated();
     } catch (err) {
@@ -127,7 +127,7 @@ export function HousekeepingEngineeringView({
     setBusy(true);
     setError(null);
     try {
-      await luxoraApi.updateHousekeepingTask(scope, taskId, { assignedTo: staffName, expectedRevision: data?.tasks.find((task) => task.id === taskId)?.revision ?? 0 });
+      await maisonanApi.updateHousekeepingTask(scope, taskId, { assignedTo: staffName, expectedRevision: data?.tasks.find((task) => task.id === taskId)?.revision ?? 0 });
       await load();
     } catch (err) {
       await load();
@@ -142,7 +142,7 @@ export function HousekeepingEngineeringView({
     setBusy(true);
     setError(null);
     try {
-      await luxoraApi.createMaintenanceTicket(scope, {
+      await maisonanApi.createMaintenanceTicket(scope, {
         ...mtForm,
         roomId: mtForm.roomId || undefined,
         assetId: mtForm.assetId || undefined,
@@ -165,7 +165,7 @@ export function HousekeepingEngineeringView({
     setBusy(true);
     setError(null);
     try {
-      await luxoraApi.updateMaintenanceTicket(scope, ticketId, { status: nextStatus });
+      await maisonanApi.updateMaintenanceTicket(scope, ticketId, { status: nextStatus });
       await load();
       await onDataMutated();
     } catch (err) {
@@ -179,7 +179,7 @@ export function HousekeepingEngineeringView({
     setBusy(true);
     setError(null);
     try {
-      await luxoraApi.releaseRoomBlock(scope, blockId);
+      await maisonanApi.releaseRoomBlock(scope, blockId);
       await load();
       await onDataMutated();
     } catch (err) {

@@ -14,7 +14,7 @@ import { bridgeConfig, notifyGuest, pulseService } from './pulseService';
 
 type Challenge = { id: string; propertyId: string; guest: GuestIdentity; code: string; expiry: number; attempts: number };
 type Session = { groupId: string; guest: GuestIdentity; expires: number };
-const access = () => workspaceAttribute('luxoraConciergeAccess', () => ({ challenges: [] as Challenge[], sessions: new Map<string, Session>() }));
+const access = () => workspaceAttribute('maisonanConciergeAccess', () => ({ challenges: [] as Challenge[], sessions: new Map<string, Session>() }));
 const digest = (value: string) => createHash('sha256').update(value).digest('hex');
 const messages = {
   public: ['Dạ em chào anh/chị! Em có thể hỗ trợ đặt trà chiều, giữ chỗ hồ bơi hoặc tra giá phòng tại Aurelia.', 'Welcome to Aurelia! I can help with afternoon tea, pool bookings and room rates.', 'Bienvenue chez Aurelia ! Je peux vous aider à réserver un thé de l’après-midi, un accès à la piscine ou à consulter les tarifs des chambres.', 'Aureliaへようこそ。アフタヌーンティーやプールのご予約、客室料金の確認をお手伝いいたします。', 'Aurelia에 오신 것을 환영합니다. 애프터눈 티, 수영장 예약 및 객실 요금을 안내해 드립니다.', '欢迎光临 Aurelia！我可以为您预订下午茶、泳池席位或查询房价。'],
@@ -32,7 +32,7 @@ const words = (locale: Language) => (key: keyof typeof messages, parts: Record<s
   messages[key][languages.indexOf(locale)].replace(/\{(\w+)\}/g, (_match, name: string) => parts[name] ?? '');
 
 function publicProperties() {
-  const code = process.env.LUXORA_CONCIERGE_GROUP;
+  const code = process.env.MAISONAN_CONCIERGE_GROUP;
   const group = repo.getHotelGroups().find((row) => !code || demoIdentity.legacyCodes.some(value => value === code) || code === demoIdentity.code
     ? isDemoIdentity(row) : row.code === code);
   return repo.getProperties().filter((row) => row.hotelGroupId === group?.id && row.status === 'OPERATIONAL' && row.currency === 'VND');
@@ -45,12 +45,12 @@ const authRequired = () => new ValidationError('Vui lòng xác minh thông tin l
 class ConciergeService {
   public catalog() {
     return { properties: publicProperties().map((property) => ({ id: property.id, name: property.name, city: property.city,
-      today: todayAt(property), ...pulseService.publicMeta(property.id) })), packages, verificationAvailable: Boolean(bridgeConfig('LUXORA_GUEST_BRIDGE')) };
+      today: todayAt(property), ...pulseService.publicMeta(property.id) })), packages, verificationAvailable: Boolean(bridgeConfig('MAISONAN_GUEST_BRIDGE')) };
   }
 
   public async begin(input: BusinessInput, language: Language) {
     const property = permittedProperty(field(input, 'propertyId', 100));
-    if (!bridgeConfig('LUXORA_GUEST_BRIDGE')) throw new ValidationError('Xác minh liên hệ chưa khả dụng tại thời điểm này.');
+    if (!bridgeConfig('MAISONAN_GUEST_BRIDGE')) throw new ValidationError('Xác minh liên hệ chưa khả dụng tại thời điểm này.');
     const lookup = field(input, 'lookup', 150);
     const fallbackName = optionalField(input, 'name', 120);
     const contact = contactValue(lookup);

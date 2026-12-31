@@ -1,6 +1,7 @@
 import {employee,plans} from '../management/simulation/officeWork';
 import {apply,createBook,day,hh,requireThat,stamp,type Actor,type Book,type Command} from './ledger';
 import {cutId,freeze,totals,type Cut,type Handover} from './settlement';
+import {arrivalHistory,captureFrame} from './arrivalHistory';
 import {advanceVisits,type Conditions} from './arrivals';
 import {captureShift,timelineSender} from './timelineReport';
 import {crossedReport} from './reportClock';
@@ -71,19 +72,20 @@ function conditions(board:Workspace):Conditions{
  if(s.shift.absent)busy.add(s.shift.absent);
  if(board.live&&!board.scheduled)for(const id of board.live.seats)busy.add(id);
  for(const trip of w?.trips??[])if(!trip.finished)busy.add(trip.actor);
- return {stock:s.pa01,busy:[...busy],blocked:!!w?.blockedRoute,lift:!!board.liftInUse?.(),
+ return {transit:true,stock:s.pa01,busy:[...busy],blocked:!!w?.blockedRoute,lift:!!board.liftInUse?.(),
   linen:w?.materials!==false,tea:s.business.service.staff>0&&s.business.service.tea>s.business.service.external};
 }
 async function advance(scope:string,at:number,work:Handover,legacy:boolean,context?:Conditions){
 
- return tx(['books','mail','snapshots'],async s=>{
+ const frames=new Map<number,ReturnType<typeof captureFrame>>();
+ const committed=await tx(['books','mail','snapshots'],async s=>{
   const old=await get<Book|undefined>(s('books').get(scope));
   if(old&&(old.now>at||old.now===at&&(!context||old.arrivals)))return old;
   const b=old??createBook(scope,at,legacy);
   requireThat(b.schema===1,'Phiên bản dữ liệu chưa tương thích.');
   if(!old&&[1020,1439].includes(at%1440))b.now--;
   const cuts:Cut[]=[];
-  advanceVisits(b,at,()=>cuts.push(freeze(b,work)),context);
+  advanceVisits(b,at,()=>cuts.push(freeze(b,work)),context,(minute,d)=>frames.set(minute,captureFrame(d)));
   for(const cut of cuts){
    if(cut.at%1440===1439){
     const earlier=await get<Cut|undefined>(s('snapshots').get(cutId(b,cut.at-419)));
@@ -94,7 +96,8 @@ async function advance(scope:string,at:number,work:Handover,legacy:boolean,conte
   b.revision++;s('books').put(b,scope);
   return b;
  });
-
+ arrivalHistory.record(committed,frames);
+ return committed;
 }
 const change=(id:string,edit:(a:Attachment)=>boolean)=>tx(['mail'],async s=>{
  const a=await get<Attachment>(s('mail').get(id));
@@ -128,6 +131,7 @@ class Counter {
  fail=(e:unknown)=>this.show({error:message(e)});
  clear=()=>this.show({error:undefined});
  get gm(){return this.actor?.role==='gm';}
+ nightAt(minute:number){return this.board?.data.pa01.nights[Math.floor(minute/1440)];}
  own=()=>this.view.book?.folios.filter(f=>f.owner===this.actor?.id)??[];
  private async refresh(notify=false){
   const scope=this.scope;
@@ -186,12 +190,13 @@ class Counter {
    if(this.gm&&s.profile)this.actor!.id=s.profile.name;
    if(!s.profile&&!s.visitor||minute===at)return;
    const work=handover(board),legacy=s.revision>1&&!s.visitor;
-   const context=this.gm&&s.profile?conditions(board):undefined;
-   const type=context&&crossedReport(minute,at);
+   const context=(this.gm&&s.profile||role==='guest')?conditions(board):undefined;
+   const type=this.gm&&context&&crossedReport(minute,at);
    const report=type?captureShift(board,type):undefined;
    minute=at;
    this.queue=this.queue.then(async()=>{
     const book=await advance(scope,at,work,legacy,context);
+    if(board===this.board&&book.now===at)board.operations?.settle?.(book);
     if(report&&book.now===at)void sender.send(book,report);
     await this.refresh(true);
    }).catch(e=>{minute=-1;this.fail(e);});
@@ -236,11 +241,33 @@ class Counter {
   try{
    await this.queue;
    requireThat(this.scope===book.id&&this.actor===actor,'Phiên đã đổi.');
-   const result=await submit(book.id,book.revision,actor,op,c);
+   // A guest click can race the 2-second clock flush. Only rebase a pure
+   // same-day tick. Any change to a folio, hold, tariff or room still
+   // requires review, and submit checks the revision again inside IndexedDB.
+   const current=this.view.book;
+   const clockOnly=actor.role==='guest'&&current&&current.revision>book.revision&&
+     current.now>book.now&&day(current.now)===day(book.now)&&
+     JSON.stringify({...book,now:current.now,revision:current.revision})===JSON.stringify(current);
+   const result=await submit(book.id,clockOnly?current.revision:book.revision,actor,op,c);
    await this.refresh(true);return result??true;
   }catch(e){this.fail(e);await this.refresh().catch(this.fail);}
   finally{this.show({busy:false});}
  };
+ get visitor(){return this.actor?.role==='guest'?this.actor.id:undefined;}
+ async creditTour(run:import('./stayTour').StayTour){
+  const scope=this.scope,owner=this.visitor;
+  if(!scope||!owner||run.owner!==owner||!run.done||run.percent!==100||run.error)return;
+  const {runId,points}=run;
+  try{
+   await tx(['books'],async stores=>{
+    const books=stores('books'),book=await get<Book>(books.get(scope));
+    if(!book||scope!==this.scope||owner!==this.visitor||book.tourCredits?.[runId])return;
+    (book.tourCredits??={})[runId]={owner,points,at:book.now};
+    book.revision++;books.put(book,scope);
+   });
+   if(scope===this.scope&&this.visitor===owner)await this.refresh(true);
+  }catch(e){if(scope===this.scope&&this.visitor===owner)this.fail(e);}
+ }
  private authorize(a:Attachment){requireThat(this.gm&&this.scope===a.scope,'Chỉ dành cho Giám đốc.');}
  async load(a:Attachment){
   try{this.authorize(a);const blob=await file(a.id);this.authorize(a);download(blob,a.name);

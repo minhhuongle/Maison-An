@@ -407,7 +407,7 @@ export default function SimulationPanel({state,world,focusCanvas,setPreset,hidde
     </div></div>}
     {!hidden&&surface&&<section className={'mg-panel mg-'+surface} role="dialog" aria-labelledby="mg72-title" data-mg-surface={surface}
       data-sim-phase={s.phase} data-sim-day={s.day} data-sim-scenario={s.scenarioId}>
-      <header><h3 ref={modalHeading} tabIndex={-1} id="mg72-title">{surface==='phone'?'Maison An Phone':surface==='meeting'?'Executive Boardroom':
+      <header><h3 ref={modalHeading} tabIndex={-1} id="mg72-title">{surface==='phone'?'Aurelia Grand Saigon Phone':surface==='meeting'?'Executive Boardroom':
         surface==='map'?t('Sơ đồ tầng điều hành','Executive floor map'):surface==='laptop'?t('Laptop điều hành','Executive laptop'):
         surface==='pantry'?'Executive Pantry':surface==='document'?t('Hồ sơ điều hành','Executive documents'):t('Điều hành','Session controls')}</h3>
         <button aria-label={t('Đóng','Close')} onClick={close}><X size={16}/></button></header>

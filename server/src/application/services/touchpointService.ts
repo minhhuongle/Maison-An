@@ -47,7 +47,7 @@ function resolve(raw: unknown) {
 
 function configuredOrigin() {
   try {
-    const url = new URL(process.env.LUXORA_GUEST_ORIGIN || '');
+    const url = new URL(process.env.MAISONAN_GUEST_ORIGIN || '');
     if (!url.username && !url.password && (url.protocol === 'https:' || (url.protocol === 'http:' && process.env.NODE_ENV !== 'production'))) return url.origin;
   } catch { /* use the application origin */ }
 }

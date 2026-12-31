@@ -30,8 +30,8 @@ class BrowserSession {
     const { body, method = body === undefined ? 'GET' : 'POST', status = 200 } = options;
     const response = await fetch(host + path, {
       method, signal: AbortSignal.timeout(30_000),
-      headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), 'X-Luxora-Request': '1',
-        Origin: origin, ...(this.cookie ? { Cookie: this.cookie } : {}), ...(options.review ? { 'X-Luxora-Review-Key': options.review } : {}) },
+      headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), 'X-MaisonAn-Request': '1',
+        Origin: origin, ...(this.cookie ? { Cookie: this.cookie } : {}), ...(options.review ? { 'X-MaisonAn-Review-Key': options.review } : {}) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     const cookie = response.headers.get('set-cookie');
@@ -66,8 +66,8 @@ async function main() {
   const financeReviewer = randomBytes(24).toString('base64url');
   const reviewHash = (key: string) => createHash('sha256').update(key).digest('hex');
   const child = spawn(process.execPath, backendArgs,
-    { cwd: server, env: { ...isolatedEnv(dbFile, port, origin), LUXORA_SIGNUP_CODE: enroll,
-      LUXORA_APPROVAL_KEYS: JSON.stringify({ 'demo-staff-001': reviewHash(reviewer), 'demo-staff-008': reviewHash(financeReviewer) }),
+    { cwd: server, env: { ...isolatedEnv(dbFile, port, origin), MAISONAN_SIGNUP_CODE: enroll,
+      MAISONAN_APPROVAL_KEYS: JSON.stringify({ 'demo-staff-001': reviewHash(reviewer), 'demo-staff-008': reviewHash(financeReviewer) }),
     }, stdio: 'ignore', windowsHide: true });
   const outcomes: { scenario: string; status: string; milliseconds: number; evidence: string }[] = [];
   async function scenario(name: string, run: () => Promise<string>) {
@@ -320,8 +320,8 @@ async function main() {
       check(demoGuests.every((item: { email: string; stays: number; password?: string }) => expected.delete(item.email) && Number.isInteger(item.stays) && !item.password),
         'Danh sách khách chứa tài khoản ngoài bộ mẫu hoặc thiếu số lượt lưu trú.');
       const access = await db.workspaceState.findUniqueOrThrow({ where: { namespace: 'aurelia/access' } });
-      const payload = access.payload as { accounts: { $luxoraMap: [string, { id: string; email: string; status: string; demoVerifiedAt?: string; passwordHash: string }][] } };
-      const accounts = new Map(payload.accounts.$luxoraMap.map(([, account]) => [account.id, account]));
+      const payload = access.payload as { accounts: { $maisonanMap: [string, { id: string; email: string; status: string; demoVerifiedAt?: string; passwordHash: string }][] } };
+      const accounts = new Map((payload.accounts.$maisonanMap ?? (payload.accounts as unknown as {$luxoraMap:typeof payload.accounts.$maisonanMap}).$luxoraMap).map(([, account]) => [account.id, account]));
       const profiles = await db.customerProfile.findMany({ where: { guestId: { in: aureliaDemoCustomers.map(({ id }) => id) } } });
       await Promise.all(aureliaDemoCustomers.map(async ({ id, email }) => {
         const account = accounts.get(id);

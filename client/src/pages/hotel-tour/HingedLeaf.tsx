@@ -7,8 +7,8 @@ import type { DoorMotor, Leaf } from './doors';
 import type { Journey, Target } from './journey';
 
 /** The collider belongs to the moving leaf, never to the fixed jamb. */
-export function HingedLeaf({world,door,leaf,id,height,children}:{
-  world:Journey;door:DoorMotor;leaf:Leaf;id:Target;height:number;children:ReactNode;
+export function HingedLeaf({world,door,leaf,id,height,children,heldOpen=false}:{
+  world:Journey;door:DoorMotor;heldOpen?:boolean;leaf:Leaf;id:Target;height:number;children:ReactNode;
 }){
   const pivot=useRef<Group>(null), canvas=useThree(s=>s.gl.domElement);
   const [hover,setHover]=useState(false);
@@ -27,7 +27,7 @@ export function HingedLeaf({world,door,leaf,id,height,children}:{
   useEffect(()=>()=>{if(primary){delete canvas.dataset.doorLeaf;delete canvas.dataset.doorPhase;}},[canvas,primary]);
   useFrame(({camera,size})=>{
     if(!pivot.current)return;
-    pivot.current.rotation.y=door.angle(leaf);
+    pivot.current.rotation.y=heldOpen?leaf.yaw+leaf.rotation:door.angle(leaf);
     if(primary){
       const point=pivot.current.localToWorld(anchor.current.set(leaf.width*.58,height*.64,0)).project(camera);
       const visible=Math.max(Math.abs(point.x),Math.abs(point.y),Math.abs(point.z))<=1;
@@ -38,11 +38,11 @@ export function HingedLeaf({world,door,leaf,id,height,children}:{
   });
   return <group position={[leaf.pivot[0],0,leaf.pivot[1]]} ref={pivot} rotation={[0,leaf.yaw,0]}>
     {children}
-    {enabled&&<mesh position={[leaf.width/2,height/2,0]}
+    {enabled&&<mesh position={[leaf.width/2,height/2,0]} scale-z={id==='mg-entry'&&door.open?.25:1}
       onPointerOver={event=>{event.stopPropagation();setHover(true);}}
       onPointerOut={()=>setHover(false)}
       onClick={event=>{
-        event.stopPropagation();
+        event.stopPropagation();event.nativeEvent.preventDefault();
         if(event.delta>6||canvas.dataset.cameraDrag==='true')return;
         canvas.focus({preventScroll:true});
         world.interact(id);

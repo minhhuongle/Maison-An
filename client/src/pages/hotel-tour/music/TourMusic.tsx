@@ -2,8 +2,11 @@ import {
   createContext, useContext, useLayoutEffect, useRef, useState,
   type ReactNode,
 } from 'react'
-import track from './Chieu_Dong_Khoi.mp3?url'
 import './TourMusic.css'
+
+// Optional local asset. A checkout without the recording still builds.
+const tracks = import.meta.glob<string>('./*.mp3', {eager:true, query:'?url', import:'default'})
+const track = tracks['./Chieu_Dong_Khoi.mp3']
 
 type Focus = 'speech' | 'silence' | null
 type Status = 'off' | 'pending' | 'playing' | 'paused' | 'ducked' | 'error'
@@ -202,7 +205,7 @@ const messages = {
 
 export function TourMusicButton() {
   const control = useContext(Controls)
-  if (!control) return null
+  if (!control || !track) return null
   const {status, language, toggle} = control
   const t = messages[language]
   const on = status !== 'off' && status !== 'error'
@@ -221,7 +224,7 @@ export function TourMusicButton() {
 
 export function TourMusicVolume() {
   const control = useContext(Controls)
-  if (!control) return null
+  if (!control || !track) return null
   const {volume, change, language} = control
   return <label className="ma-tour-volume">
     <span>{messages[language].volume} · {volume}%</span>

@@ -15,6 +15,7 @@ function fitout(floor:Floor){
     batches.get(key)!.push({id,x,y,z,w,h,d,color,yaw,roll});
   };
   for(const o of offices.filter(r=>r.floor===floor)){
+    if(o.index===0)continue; // The linen room is fitted out by Interiors.
     const {x,z,w,d,side}=o, id='office/'+o.index+'/';
     const far=z-side*d/2, reach=(u:number)=>far+u*side;
     const back=(key:string,u:number,y:number,dist:number,a:number,b:number,c:number,color:string,angle=0)=>
@@ -85,7 +86,7 @@ function fitout(floor:Floor){
       put(id+'cornice/strip/'+k,x,ceiling-.066,z+k*(d/2-.32),w-.42,.06,.07,'#fff5be');
       put(id+'carpet/'+k,x+.604*k,.053,z,.022,.009,d-.2,'#e9c580');
     }
-    for(const st of o.stations){
+    if(o.index!==0)for(const st of o.stations){
       const {slot,yaw,desk:[u,v,width],seat:[a,b]}=st;
       const name=id+'desk/'+slot+'/';
       const sn=Math.sin(yaw),cs=Math.cos(yaw);

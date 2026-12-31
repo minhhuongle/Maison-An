@@ -9,7 +9,7 @@ export const lighting = {
   day: { hour:12, time:'12:00', label:'Buổi trưa', background: '#78a6c4', horizon: '#c9dce2', sky: '#fff4df', bounce: '#8194a2', sun: '#fff1d5', ambient: 1.9, key: 3.25, fill: 1.07, amber: .07 },
   afternoon: { hour:15.5, time:'15:30', label:'Buổi chiều', background:'#889fbd', horizon:'#decdbe', sky:'#f7e4d2', bounce:'#848086', sun:'#ffe2be', ambient:1.6, key:3.15, fill:.91, amber:.27 },
   sunset: { hour:17.5, time:'17:30', label:'Giờ vàng', background: '#766b89', horizon: '#d3a99f', sky: '#ffdbbd', bounce: '#6d8092', sun: '#ffc786', ambient: 1.55, key: 3.1, fill: .91, amber: .59 },
-  evening: { hour:20, time:'20:00', label:'Buổi tối', background:'#324263', horizon:'#766779', sky:'#c3cff1', bounce:'#574c59', sun:'#dce6f5', ambient:1.22, key:1.49, fill:.79, amber:1.09 },
+  evening: { hour:18, time:'18:00', label:'Buổi tối', background:'#324263', horizon:'#766779', sky:'#c3cff1', bounce:'#574c59', sun:'#dce6f5', ambient:1.22, key:1.49, fill:.79, amber:1.09 },
   night: { hour:23, time:'23:00', label:'Đêm', background: '#0f172a', horizon: '#414d69', sky: '#bdd7ef', bounce: '#514448', sun: '#d4e2fb', ambient: 1.11, key: 1.43, fill: .73, amber: 1.42 },
 } as const;
 

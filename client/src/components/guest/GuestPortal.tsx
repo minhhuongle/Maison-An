@@ -9,8 +9,8 @@ import { GuestTouchpoint } from './GuestTouchpoint';
 import { LanguageSwitcher } from '../layout/LanguageSwitcher';
 
 const params = () => new URLSearchParams(window.location.search);
-const callout = 'rounded-xl border border-luxora-line bg-white p-4 text-sm text-luxora-navy';
-const replyStyle = 'max-w-[95%] whitespace-pre-wrap rounded-2xl bg-luxora-canvas px-3 py-2 text-sm';
+const callout = 'rounded-xl border border-maisonan-line bg-white p-4 text-sm text-maisonan-navy';
+const replyStyle = 'max-w-[95%] whitespace-pre-wrap rounded-2xl bg-maisonan-canvas px-3 py-2 text-sm';
 
 function GuestSurvey() {
   const { t, locale } = useLocale();
@@ -24,7 +24,7 @@ function GuestSurvey() {
     return () => { active = false; };
   }, [ticket]);
   return <div className="space-y-3">
-    <h1 className="text-2xl font-bold text-luxora-navy">{data?.property || 'Aurelia'}</h1>
+    <h1 className="text-2xl font-bold text-maisonan-navy">{data?.property || 'Aurelia'}</h1>
     {error && <p role="alert" className="text-sm text-rose-800">{t('Chưa thể mở hoặc lưu khảo sát. Vui lòng thử lại.', 'The survey could not be opened or saved. Please try again.')}</p>}
     {data && <Panel title={t('Trải nghiệm của bạn', 'Your experience')}>
       {data.submitted ? <p>{t('Cảm ơn bạn đã chia sẻ trải nghiệm với Aurelia.', 'Thank you for sharing your experience with Aurelia.')}</p> :
@@ -128,14 +128,14 @@ function Concierge({ preview }: { preview: boolean }) {
   const choices = catalog?.properties.map(({ id, name }) => ({ id, name })) ?? [];
   const currentAvailability = availability?.day === day && availability.propertyId === id ? availability : undefined;
   const answer = (row: GuestChat) => <div className={replyStyle}><p>{row.answer}</p>
-    {row.rates && <ul className="mt-2 space-y-1 border-t border-luxora-line pt-2">{row.rates.map((rate) => <li key={rate.name} className="flex justify-between gap-2">
+    {row.rates && <ul className="mt-2 space-y-1 border-t border-maisonan-line pt-2">{row.rates.map((rate) => <li key={rate.name} className="flex justify-between gap-2">
       <span>{rate.name}</span><strong>{money(rate.amount, rate.currency)}</strong></li>)}</ul>}
   </div>;
   return <>
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><h1 className="flex items-center gap-2 text-2xl font-bold text-luxora-navy"><MessageCircle className="text-luxora-gold" />Aurelia Concierge</h1>
+      <div><h1 className="flex items-center gap-2 text-2xl font-bold text-maisonan-navy"><MessageCircle className="text-maisonan-gold" />Aurelia Concierge</h1>
         {preview && <p className="mt-1 text-sm text-slate-600">{t('Chế độ xem thử của đội ngũ', 'Staff preview mode')}</p>}</div>
-      {guest.name && <button type="button" className="rounded-lg border border-luxora-line px-3 py-2 text-sm" onClick={() => void run(async () => {
+      {guest.name && <button type="button" className="rounded-lg border border-maisonan-line px-3 py-2 text-sm" onClick={() => void run(async () => {
         await guestApi.signout(); setGuest({}); setMessages([]); setChallenge('');
       })}>{t('Đăng xuất', 'Sign out')}</button>}
     </div>
@@ -150,9 +150,9 @@ function Concierge({ preview }: { preview: boolean }) {
     </div>}
     {preview && <p className={callout}>{t('Bạn có thể thử trò chuyện và luồng đặt chỗ trên màn hình này.', 'Try the conversation and booking flow on this screen.')}</p>}
     {error && error !== 'CODE' && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-900">{error === 'GENERAL' ? t('Chưa thể hoàn tất yêu cầu. Vui lòng thử lại.', 'Could not complete your request. Please try again.') : error}</p>}
-    {reply && <div role="log" aria-label={t('Cuộc trò chuyện', 'Conversation')} className="space-y-2 rounded-xl border border-luxora-line bg-white p-3">
+    {reply && <div role="log" aria-label={t('Cuộc trò chuyện', 'Conversation')} className="space-y-2 rounded-xl border border-maisonan-line bg-white p-3">
       {answer(reply)}
-      {reply.suggestions?.map((item) => <article key={item.kind} className="rounded-xl border border-luxora-line bg-amber-50/40 p-3 text-sm text-luxora-navy">
+      {reply.suggestions?.map((item) => <article key={item.kind} className="rounded-xl border border-maisonan-line bg-amber-50/40 p-3 text-sm text-maisonan-navy">
         <p>{item.message}</p>
         <button type="button" className={buttonClass + ' mt-2'} onClick={() => {
           setSupportDraft(item.kind === 'ANNIVERSARY' ? t('Vui lòng tư vấn Combo Kỷ niệm Riêng tư.', 'Please tell me about the Private Celebration Package.')
@@ -164,7 +164,7 @@ function Concierge({ preview }: { preview: boolean }) {
         </button>
       </article>)}
       {messages.map((message, index) => <div key={index} className="space-y-2">
-        <p className="ml-auto max-w-[88%] break-words rounded-xl bg-luxora-navy px-3 py-2 text-sm text-white">{message.question}</p>{answer(message.response)}
+        <p className="ml-auto max-w-[88%] break-words rounded-xl bg-maisonan-navy px-3 py-2 text-sm text-white">{message.question}</p>{answer(message.response)}
       </div>)}
     </div>}
     {id && <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void ask(formText); }}>
@@ -173,7 +173,7 @@ function Concierge({ preview }: { preview: boolean }) {
       <button type="submit" disabled={busy || !formText.trim()} className={buttonClass} aria-label={t('Gửi câu hỏi', 'Send question')}><Send size={16} /></button>
     </form>}
     {id && <section className="flex flex-wrap items-end gap-2">
-      {buttons.map((button) => <button type="button" key={button.id} disabled={busy} className="rounded-full border border-luxora-line bg-white px-3 py-2 text-xs font-semibold"
+      {buttons.map((button) => <button type="button" key={button.id} disabled={busy} className="rounded-full border border-maisonan-line bg-white px-3 py-2 text-xs font-semibold"
         onClick={() => {
           if (button.id === 'RATES') void ask(button.label);
           else { setAction(button.id); setNotice(undefined); }
@@ -228,10 +228,10 @@ function Concierge({ preview }: { preview: boolean }) {
 export function GuestPortal() {
   const { language, setLanguage } = useLanguage();
   const preview = params().get('preview') === '1';
-  return <main className="min-h-dvh bg-luxora-canvas px-4 py-5 sm:px-8">
+  return <main className="min-h-dvh bg-maisonan-canvas px-4 py-5 sm:px-8">
     <div className="mx-auto max-w-2xl space-y-4">
-      <header className="flex items-center justify-between border-b border-luxora-line pb-3">
-        <span className="flex items-center gap-2 text-sm font-bold tracking-[0.16em] text-luxora-navy"><Crown className="text-luxora-gold" size={17} /> AURELIA</span>
+      <header className="flex items-center justify-between border-b border-maisonan-line pb-3">
+        <span className="flex items-center gap-2 text-sm font-bold tracking-[0.16em] text-maisonan-navy"><Crown className="text-maisonan-gold" size={17} /> AURELIA</span>
         <LanguageSwitcher language={language} onChange={setLanguage} />
       </header>
       {window.location.pathname === '/guest/feedback' ? <GuestSurvey /> : window.location.pathname === '/guest/service'

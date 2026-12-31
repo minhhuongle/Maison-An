@@ -4,7 +4,7 @@ import {paRooms} from './pa01';
 import { Suspense, useMemo, useRef, type ReactNode } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { MathUtils, Shape, type Group } from 'three';
-import { facingRoom, executiveFloor, guestLevels, level, physicalFloor, roomLevel, storyBuilding as building, type Floor, type XYZ } from './building';
+import { facingRoom, executiveFloor, FLOOR_CONFIG, level, physicalFloor, roomLevel, storyBuilding as building, type Floor, type XYZ } from './building';
 import type { Journey, Snapshot } from './journey';
 import { HingedLeaf } from './HingedLeaf';
 import { suiteLeaf, facingLeaf } from './doors';
@@ -87,32 +87,24 @@ function ReceptionJoinery(){
     return s;
   },[]);
   return <>
-    <Box at={[-4.84,1.38,-4.895]} size={[5.74,2.76,.13]} color={walnut}/>
-    {[-1.8,0,1.8].map(x=><group key={x} position={[-4.84+x,0,-4.814]}>
+    <Box at={[2.54,1.38,-4.895]} size={[5.74,2.76,.13]} color={walnut}/>
+    {[-1.8,0,1.8].map(x=><group key={x} position={[2.54+x,0,-4.814]}>
       <mesh><shapeGeometry args={[arch,16]}/><meshStandardMaterial color={bronze}/></mesh>
       <mesh position={[0,.035,.01]} scale={[.926,.966,1]}>
         <shapeGeometry args={[arch,16]}/><meshStandardMaterial color="#214348" roughness={.58}/>
       </mesh>
       {[-.58,.58].map(dx=><Box key={dx} at={[dx,1,.02]} size={[.016,1.97,.025]} color={bronze}/>)}
     </group>)}
-    {[-7.58,-2.1,3.54].map(x=><group key={x} position={[x,0,-4.55]}>
+    {[-6.43,-.39,5.32].map(x=><group key={x} position={[x,0,-4.55]}>
       <Tube at={[0,1.409,0]} size={[.32,2.818,.32]} color={alabaster}/>
       <Tube at={[0,2.57,0]} size={[.48,.13,.48]} color={bronze}/>
       <Tube at={[0,.18,0]} size={[.46,.36,.46]} color={walnut}/>
       <Orb at={[0,1.71,.21]} size={[.175,.46,.18]} color="#ffdfa2" glow={.85}/>
     </group>)}
-    <Box at={[-1.97,2.72,-4.65]} size={[11.45,.14,.44]} color={walnut}/>
-    <Box at={[-1.97,2.623,-4.56]} size={[11.45,.047,.41]} color={bronze}/>
-    <Box at={[-4.84,.1,-4.657]} size={[5.62,.2,.26]} color={walnut}/>
+    <Box at={[-.55,2.72,-4.65]} size={[11.45,.14,.44]} color={walnut}/>
+    <Box at={[-.55,2.623,-4.56]} size={[11.45,.047,.41]} color={bronze}/>
+    <Box at={[2.54,.1,-4.657]} size={[5.62,.2,.26]} color={walnut}/>
   </>;
-}
-export function Stairs() {
-  return <group position={[stairs.x, 0, stairs.z]}>
-    {Array.from({ length: 10 }, (_, i) => <Box key={i} at={[0, (i + 1) * .103, 1.24 - i * .26]}
-      size={[1.98, .2 + i * .205, .276]} color={i % 3 ? stone : alabaster} />)}
-    <Box at={[1.06, 1.31, .14]} size={[.08, .09, 2.65]} color={bronze} rotation={[.69, 0, 0]} />
-    <Label text="CẦU THANG" at={[0, 2.28, 1.57]} width={1.58} height={.28} />
-  </group>;
 }
 function Deck({ floor }: { floor: Floor;management?:boolean }) {
   const entry = level(floor);
@@ -120,14 +112,15 @@ function Deck({ floor }: { floor: Floor;management?:boolean }) {
   const holes:[number,number,number,number][]=[
     [lift.x,lift.z,lift.w+.46,lift.d+.16],
   ];
-  if(roomLevel(floor))holes.push([stairs.x,stairs.z,stairs.w,stairs.d]);
+  holes.push(building.staffLift.restricted as [number,number,number,number]);
+  if(floor!==1)holes.push([stairs.x,stairs.z,stairs.w,stairs.d]);
   if(floor===5)holes.push(building.rooftop.pool);
   return <FinishPlane area={[0,z,w,d]} cuts={holes} kind={floor===5?'teak':floor===6?'walnut':'stone'} y={0}/>;
 }
 export function Landing({ floor,management }: { floor: Floor;management?:boolean }) {
   return <group position={[0, level(floor).elevation, 0]}>
     <Deck floor={floor} management={management} />
-    {floor!==executiveFloor&&<group position={[lift.x, 0, lift.doorZ + .135]}>
+    {<group position={[lift.x, 0, lift.doorZ + .135]} rotation={[0,lift.facingAngle,0]}>
       {[-1.05, 1.05].map((x) => <Box key={x} at={[x, 1.12, 0]} size={[.14, 2.24, .24]} color={bronze} />)}
       <Box at={[0, 2.18, 0]} size={[2.23, .15, .24]} color={bronze} />
       <Label text={physicalFloor[floor]} at={[0, 2.04, .14]} width={.69} height={.24} />
@@ -143,7 +136,7 @@ export function Lobby({ office = false }: { office?: boolean }) {
       <Box at={[side*5.86,.003,5.39]} size={[9,.004,.032]} color={bronze}/>
     </group>)}
     {[-8.43,8.43].map(x=><group key={x}>{column([x,0,4.97],2.68)}</group>)}
-    <group position={[1.38,1.48,-4.8]}>
+    <group position={[-4.34,1.48,-4.8]}>
       <Box at={[0,0,0]} size={[3.74,1.65,.13]} color={bronze}/>
       <Box at={[0,0,.08]} size={[3.56,1.49,.09]} color="#183b45"/>
       <mesh position={[.55,.29,.15]}><circleGeometry args={[.33,24]}/><meshBasicMaterial color="#f5d392"/></mesh>
@@ -151,12 +144,17 @@ export function Lobby({ office = false }: { office?: boolean }) {
         <circleGeometry args={[1,14,0,Math.PI]}/><meshBasicMaterial color={['#477a71','#90a888','#4c7770','#b38f53'][i]}/>
       </mesh>)}
     </group>
-    {[-6.88,-3.04].map(x=><group key={x} position={[x,1.12,-2.55]}>
+    {[.71,4.55].map(x=><group key={x} position={[x,1.12,-2.55]}>
       <Box at={[0,.12,0]} size={[.27,.25,.26]} color="#ecce9d"/>
       {[-1,0,1].map(n=><mesh key={n} position={[n*.12,.34,0]} rotation={[0,0,-n*.65]} scale={[.09,.28,.075]}>
         <octahedronGeometry/><meshStandardMaterial color={n?'#416a49':'#7d925c'}/>
       </mesh>)}
     </group>)}
+    <group position={[-9.7,0,.62]} rotation={[0,1.1,0]}>
+      <Box at={[0,.32,0]} size={[.83,.4,.78]} color="#295654"/>
+      <Box at={[0,.69,-.35]} size={[.87,.83,.15]} color="#295654"/>
+      {[-1,1].map(k=><Box key={k} at={[.38*k,.52,0]} size={[.13,.39,.81]} color="#c49353"/>)}
+    </group>
     <ReceptionJoinery/>
     <group scale={[1,.81,1]} position={[reception.counter[0], 0, reception.counter[1]]}>
       <Box at={[0, .46, 0]} size={[4.2, .92, 1.18]} color={walnut} />
@@ -170,12 +168,7 @@ export function Lobby({ office = false }: { office?: boolean }) {
       </group>)}
       <Label text="LỄ TÂN" at={[0, .65, .65]} width={1.96} height={.27} />
     </group>
-    <Label text="AURELIA GRAND SAIGON" at={[-4.84, 2.12, -4.74]} width={4.79} height={.4} />
-    <group scale={[1,.81,1]} position={[1.48, 0, -3.35]}>
-      <Box at={[0, .49, 0]} size={[3.3, .98, 1.35]} color={walnut} />
-      <Box at={[0, 1, 0]} size={[3.39, .1, 1.38]} color={alabaster} />
-      <Label text="CONCIERGE" at={[0, .7, .69]} width={1.64} height={.25} />
-    </group>
+    <Label text="AURELIA GRAND SAIGON" at={[2.54, 2.12, -4.74]} width={4.79} height={.4} />
     {(office ? [-1] : [-1, 1]).map((side) => <group key={side}>
       <Box at={[side * 7.82, .025, 2.63]} size={[3.15, .037, 2.55]} color="#b1877a" />
       <Seating x={side * 7.82} z={side > 0 ? 2.43 : 2.57} flip={side < 0} />
@@ -197,19 +190,26 @@ export function Corridor({ floor, unlocked, world }: { floor: Floor; unlocked: b
   // The close-up keeps its working keycard and opposite door. Show the adjoining
   // pair as closed rooms, never mounting another guest's private interior.
   const active=world.get().suiteId??info.room;
-  const pairs=paRooms.filter(r=>r.floor===floor&&r.side===1);
-  const index=pairs.findIndex(r=>r.roomId===active||Number(r.roomId)+1===Number(active));
-  const neighbor=pairs[index>0?index-1:1];
+  // The Sky Bar wing has no opposite guest rooms. Use physical neighbours
+  // rather than synthesising sequential numbers (e.g. 706).
+  const rooms=paRooms.filter(r=>r.floor===floor);
+  const here=rooms.find(r=>r.roomId===active);
+  const adjacent=rooms.filter(r=>r!==here)
+    .sort((a,b)=>Math.abs(a.x-(here?.x??0))-Math.abs(b.x-(here?.x??0)));
+  const same=adjacent.find(r=>r.side===here?.side);
+  const opposite=adjacent.filter(r=>r.side!==here?.side);
+  const neighbours=[same,opposite[1]].filter(r=>!!r);
   return <>
     <Christmas area="hall"/>
-    {[0,1].map(side=><group key={side} position={[-4.52,0,side?3.24:1.34]} rotation={[0,side?Math.PI:0,0]}>
+    {neighbours.map((neighbor,side)=><group key={side} position={[-4.52,0,side?3.24:1.34]} rotation={[0,side?Math.PI:0,0]}>
       <Box at={[0,1.06,0]} size={[1.24,2.12,.075]} color={walnut}/>
       <Box at={[0,1.05,.048]} size={[1.08,1.97,.04]} color="#795236"/>
       <Box at={[.43,1,.093]} size={[.13,.32,.054]} color={dark}/>
       <Box at={[.36,.97,.135]} size={[.24,.045,.043]} color={bronze}/>
-      <Label text={String(Number(neighbor.roomId)+side)} at={[0,1.69,.076]} width={.49} height={.24}/>
+      <Label text={neighbor.roomId} at={[0,1.69,.076]} width={.49} height={.24}/>
       <DoorWreath/>
     </group>)}
+    {!opposite[1]&&<Box at={[-4.52,1.11,3.39]} size={[1.24,2.22,.14]} color={alabaster}/>}
     <FinishPlane kind="runner" area={[0,3.02,18.64,2.2]} across y={.006}/>
     <Box at={[-4.43, 1.11, 1.19]} size={[3.55, 2.21, .23]} color={alabaster} />
     <Box at={[2.3, 1.11, 1.19]} size={[7.26, 2.21, .23]} color={alabaster} />
@@ -232,7 +232,7 @@ export function Corridor({ floor, unlocked, world }: { floor: Floor; unlocked: b
     <Box at={[-5.42,.72,4.22]} size={[.45,.16,.86]} color={cream}/>
     <Box at={[1.6,.83,4.15]} size={[.63,1.66,1.04]} color={walnut}/>
     <Box at={[.13,1.55,4.89]} size={[1.89,.98,.06]} color="#284456"/>
-    <Label text={world.get().suiteId?String(Number(world.get().suiteId)+(Number(world.get().suiteId)%2?1:-1)):facingRoom(floor)} at={[-1.12,1.73,3.29]} width={.46} height={.24} rotation={[0,Math.PI,0]}/>
+    <Label text={opposite[0]?.roomId??(floor===4?'Sky Bar':facingRoom(floor))} at={[-1.12,1.73,3.29]} width={.46} height={.24} rotation={[0,Math.PI,0]}/>
     <HingedLeaf world={world} door={world.facingDoor} leaf={facingLeaf} id="facing-lock" height={2.1}>
       <Box at={[.58,1.06,0]} size={[1.16,2.1,.108]} color={walnut}/>
       <Box at={[.58,1.13,-.065]} size={[.93,1.74,.03]} color="#72462e"/>
@@ -246,13 +246,13 @@ export function Corridor({ floor, unlocked, world }: { floor: Floor; unlocked: b
     </group>)}
     <Box at={[-8.94, 1, .29]} size={[2.22, 1.98, .76]} color={walnut} />
     <Label text="ĐỒ VẢI" at={[-8.94, 1.55, .687]} width={.91} height={.25} />
-    <Stairs />
+
   </>;
 }
 export function ElevatorCabin({ world, state }: { world: Journey; state: Snapshot }) {
   const cabin = useRef<Group>(null), doors = useRef<Group>(null);
   useFrame(() => {
-    const pose=state.management&&state.lift.phase==='idle'&&world.visitCabin||world.cabin;
+    const pose=state.lift.phase==='idle'&&world.visitCabin||world.cabin;
     if (cabin.current) cabin.current.position.y = pose.y;
     if (doors.current) for (const [i, door] of doors.current.children.entries()) door.position.x = (i ? 1 : -1) * (.475 + pose.open * .86);
   });
@@ -266,7 +266,7 @@ export function ElevatorCabin({ world, state }: { world: Journey; state: Snapsho
       <Label text={state.floor === 5 ? '↓' : '↑'} at={[0, 1.462, .099]} width={.102} height={.112} />
       {state.floor < 5 && state.floor > 1 && <Label text="↓" at={[0, 1.298, .087]} width={.11} height={.104} />}
     </group>
-    <group ref={cabin} position={[lift.x, world.cabin.y, lift.z]}>
+    <group ref={cabin} position={[lift.x, world.cabin.y, lift.z]} rotation={[0,lift.facingAngle,0]}>
       <Box at={[0, -.051, 0]} size={[lift.w, .113, 1.8]} color={alabaster} />
       <Box at={[0, .02, .03]} size={[1.78, .041, 1.55]} color="#876052" />
       <Box at={[0, 2.22, -.07]} size={[2.02, .09, 1.73]} color={bronze} />
@@ -285,8 +285,8 @@ export function ElevatorCabin({ world, state }: { world: Journey; state: Snapsho
       <Label text={display} at={[0, 1.97, -.811]} width={.47} height={.265} />
       <Label text={display} at={[0, 2.17, .905]} width={.52} height={.215} />
       <Box at={[.944, 1.41, -.105]} size={[.1, .93, .55]} color={walnut} />
-      {guestLevels.map(({ id }, i) => {
-        const locked = state.dayPass && id !== 1 && id !== 5;
+      {FLOOR_CONFIG.map(({ id }, i) => {
+        const locked = id===executiveFloor&&!state.management||state.dayPass && id !== 1 && id !== 5;
         return <group key={id}>
           <Box at={[.877, 1.3 + Math.floor(i / 2) * .19, .05 - (i % 2) * .245]} size={[.037, .161, .162]}
             color={locked ? '#302b2b' : id === state.lift.to ? '#f3bd70' : bronze} glow={id === state.lift.to ? .55 : 0} />

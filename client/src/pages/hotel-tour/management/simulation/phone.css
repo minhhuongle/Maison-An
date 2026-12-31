@@ -54,6 +54,10 @@
 .ma-hud .ma-past button{position:sticky;top:0;background:#faf6f0;color:#0f172a}
 
 .ma-hud{top:auto;bottom:14px;right:12px}
-.ma-invite{position:absolute;z-index:14;top:14%;left:14px;display:grid;gap:8px;max-width:min(240px,80vw);padding:14px;border-radius:16px;background:#faf6f0;color:#0f172a}
-.ma-invite button{border:1px solid #b8860b;border-radius:9px;background:white;padding:8px;cursor:pointer}
+.sim-stage:has(>.ma-invite){--invite-width:min(248px,40%); }
+.sim-stage:has(>.ma-invite) .sim-viewport{margin-right:var(--invite-width)}
+.sim-stage>.ma-invite{grid-area:scene;justify-self:end;align-self:center;width:var(--invite-width);min-height:0;max-height:100%;overflow:auto;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:12px;background:rgba(15,23,42,.96);border:1px solid #475569;border-radius:14px;color:#faf6f0;font-size:13px}
+.ma-invite button{grid-column:1/-1;color:inherit;background:#1e293b;border:1px solid #64748b;border-radius:9px;padding:8px;cursor:pointer}
+.ma-invite button:first-of-type{grid-column:2;padding:4px 9px;font-size:18px}
+.ma-invite button:focus-visible,.ma-invite button:hover{outline:2px solid #e6c27a}
 .ma-screen .ma-apps{flex-wrap:wrap}
