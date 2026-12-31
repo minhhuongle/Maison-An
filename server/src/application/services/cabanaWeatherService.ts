@@ -14,14 +14,14 @@ import { ForbiddenError } from './dashboardService';
 import { assertPropertyInScope, NotFoundError, ValidationError } from './operationsService';
 
 const coordinates: Record<string, [number, number]> = { LGS: [10.7769, 106.7009], LGH: [21.0285, 105.8542], LPQ: [10.225, 103.957] };
-const key = () => process.env.LUXORA_OPEN_METEO_API_KEY?.trim();
-const enabled = () => Boolean(key() || (process.env.NODE_ENV !== 'production' && process.env.LUXORA_WEATHER_DEMO === '1'));
+const key = () => process.env.MAISONAN_OPEN_METEO_API_KEY?.trim();
+const enabled = () => Boolean(key() || (process.env.NODE_ENV !== 'production' && process.env.MAISONAN_WEATHER_DEMO === '1'));
 const minute = 60_000;
 const isAdverse = (hour: WeatherHour) => hour.code >= 51 || [45, 48].includes(hour.code) || hour.rain >= 60;
 
 function location(property: Property): [number, number] | undefined {
   let value: unknown;
-  try { value = JSON.parse(process.env.LUXORA_WEATHER_COORDINATES || '{}')[property.code]; }
+  try { value = JSON.parse(process.env.MAISONAN_WEATHER_COORDINATES || '{}')[property.code]; }
   catch { return coordinates[property.code]; }
   return Array.isArray(value) && value.length === 2 && value.every(Number.isFinite) && Math.abs(value[0]) <= 90 && Math.abs(value[1]) <= 180
     ? [value[0], value[1]] : coordinates[property.code];

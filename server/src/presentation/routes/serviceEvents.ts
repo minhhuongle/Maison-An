@@ -9,7 +9,7 @@ export const publishServiceEvent = (propertyId: string) => { events.emit('reques
 
 export const serviceEvents: RequestHandler = async (req, res, next) => {
   try {
-    const actor = req.luxoraActor;
+    const actor = req.maisonanActor;
     if (!actor || !hasPermission(actor, 'operations:read')) { res.status(403).end(); return; }
     const properties = await prisma.property.findMany({ where: { hotelGroupId: actor.hotelGroupId } });
     const query = (key: string) => typeof req.query[key] === 'string' ? req.query[key] : undefined;

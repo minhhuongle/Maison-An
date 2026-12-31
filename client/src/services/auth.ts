@@ -1,5 +1,5 @@
 import { apiUrl } from './apiOrigin';
-import { RoleDefinition, UserPersona } from '../types/luxora';
+import { RoleDefinition, UserPersona } from '../types/maisonan';
 
 export type AuthenticatedUser = UserPersona & {
   permissions: string[];
@@ -14,7 +14,7 @@ export type AuthenticatedUser = UserPersona & {
 export class AuthError extends Error {
   constructor(public status: number, message: string, public code?: string) { super(message); }
 }
-export const sessionExpired = 'luxora-session-expired';
+export const sessionExpired = 'maisonan-session-expired';
 export interface SetupDetails {
   groupName: string; brandName: string; propertyName: string; city: string;
   propertyType: 'CITY_HOTEL' | 'RESORT' | 'BOUTIQUE'; roomCount: number;
@@ -24,13 +24,17 @@ async function request<T>(path: string, input?: object): Promise<T> {
   let response: Response;
   try {
     response = await fetch(apiUrl('/api/auth' + path), {
-      credentials: 'include', cache: 'no-store',
-      ...(input ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-luxora-request': '1' }, body: JSON.stringify(input) } : {}),
+      credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(9000),
+      ...(input ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-maisonan-request': '1' }, body: JSON.stringify(input) } : {}),
     });
   } catch {
     throw new AuthError(0, 'Không thể kết nối dịch vụ xác thực.', 'API_CONNECTION_ERROR');
   }
-  const body = await response.json().catch(() => ({}));
+  const body = await response.json().catch(() => null);
+  if (!body || typeof body !== 'object' ||
+      (response.ok && ['/me','/login'].includes(path) && !body.user?.id)) {
+    throw new AuthError(503, 'Dịch vụ xác thực chưa sẵn sàng.', 'API_CONNECTION_ERROR');
+  }
   if (!response.ok) throw new AuthError(response.status, body.error ?? 'Không thể kết nối dịch vụ xác thực.', body.code);
   return body as T;
 }

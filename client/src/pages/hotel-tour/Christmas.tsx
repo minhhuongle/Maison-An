@@ -63,11 +63,11 @@ const decorations={
     // Dress the actual balcony rails from PA01, including the recessed fifth floor.
     for(const floor of levels){
       if(floor.kind!=='room'&&floor.kind!=='executive')continue;
-      const z=floor.depth/2+.08,y=floor.elevation+.83;
+      const z=6+1.05,y=floor.elevation+.83;
       const w=floor.width-4.2,bays=floor.kind==='executive'?9:w<16?8:10;
       swag(p,0,y,z,w,bays,1,.28);
       // The hotel core is centred at z = -.95. Match the opposite balcony rail.
-      swag(p,0,y,-1.9-z,w,bays,-1,.28);
+      swag(p,0,y,-14.4-z,w,bays,-1,.28);
       for(let i=0;i<bays;i++){
         const mid=w*((i+.5)/bays-.5);
         p.ball(mid,y-.34,z+.11,.19,'#ffe19a',true);
@@ -76,7 +76,7 @@ const decorations={
       for(const side of [-1,1]){
         const x=side*(floor.width/2+1.05),d=floor.depth-4.2;
         for(let i=0;i<=70;i++){
-          const t=i/70,v=-.95+d*(t-.5),h=y-.29*Math.sin(5*Math.PI*t)**2;
+          const t=i/70,v=-7.2+d*(t-.5),h=y-.29*Math.sin(5*Math.PI*t)**2;
           p.ball(x,h,v,.205,i%2?spruce:pine);
           if(i%2===0)p.ball(x+side*.085,h-.067,v,i%14?.093:.19,i%14?light:red,!!(i%14));
         }
@@ -106,7 +106,7 @@ const decorations={
     for(const [x,z,w] of firBases.lobby)fir(p,x,0,z,2.62,w);
     for(const side of [-1,1])wreath(p,-4.84+side*1.8,1.41,-4.68,.36);
     swag(p,-4.84,2.68,-4.68,5.17,3);
-    swag(p,-5.05,.86,-1.91,3.94,2,1,.09);
+    swag(p,2.54,.86,-1.91,3.94,2,1,.09);
     swag(p,1.48,.89,-2.6,3.14,2,1,.08);
     for(const side of [-1,1])for(let i=0;i<3;i++){
       const x=side*(2.5+i*.52),drop=i===1?.78:.5;
@@ -130,11 +130,15 @@ const decorations={
   }
 };
 
+import {createContext,useContext} from 'react';
+export const Festive=createContext(true);
 export const Christmas=memo(function Christmas({area}:{area:keyof typeof decorations}){
+  if(!useContext(Festive))return null;
   return <SetPieces name={'Christmas/'+area} build={decorations[area]}/>;
 });
 
 export const DoorWreath=memo(function DoorWreath(){
+  if(!useContext(Festive))return null;
   return <SetPieces name="Christmas/wreath" build={doorWreath}/>;
 });
 function doorWreath(p:Pieces){wreath(p,0,1.1,.13,.21);}

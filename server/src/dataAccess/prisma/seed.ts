@@ -8,9 +8,9 @@ export async function seedDatabase() {
   const initial = createInitialSeedDataset();
   await prisma.$transaction(async (tx) => {
     if (await tx.workspaceState.findUnique({ where: { namespace: 'seed' } }) || await tx.user.count()) return;
-    const password = process.env.LUXORA_DEV_SEED_PASSWORD;
+    const password = process.env.MAISONAN_DEV_SEED_PASSWORD;
     if (!password || password.length < 12 || Buffer.byteLength(password) > 72) {
-      throw new Error('Set LUXORA_DEV_SEED_PASSWORD for the local sample accounts (12–72 password bytes)');
+      throw new Error('Set MAISONAN_DEV_SEED_PASSWORD for the local sample accounts (12–72 password bytes)');
     }
     const passwordHash = await bcrypt.hash(password, 12);
     for (const group of initial.hotelGroups) await tx.hotelGroup.create({ data: group });
@@ -27,7 +27,7 @@ export async function seedDatabase() {
       await tx.userAssignment.create({ data: { userId: user.id, roleCode, scopeLevel, hotelGroupId, brandId, propertyId } });
     }
     await tx.auditLog.createMany({ data: initial.auditLogs.map((log) => ({
-      ...log, hotelGroupId: IDS.GROUP_LUXORA, createdAt: new Date(log.createdAt),
+      ...log, hotelGroupId: IDS.GROUP_MAISONAN, createdAt: new Date(log.createdAt),
     })) });
     await tx.businessRecord.createMany({ data: businessRows(initial) });
     await tx.workspaceState.create({ data: { namespace: 'seed', payload: true } });

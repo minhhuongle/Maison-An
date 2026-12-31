@@ -1,8 +1,8 @@
 const { resolve } = require('node:path');
 const { PrismaClient } = require('@prisma/client');
 
-const moduleFile = resolve(process.env.LUXORA_BENCH_ENTRY, '..', 'dataAccess/prisma/client.js');
-const prisma = new PrismaClient({ datasourceUrl: process.env.LUXORA_SQLITE_URL, log: [{ emit: 'event', level: 'query' }] });
+const moduleFile = resolve(process.env.MAISONAN_BENCH_ENTRY, '..', 'dataAccess/prisma/client.js');
+const prisma = new PrismaClient({ datasourceUrl: process.env.MAISONAN_SQLITE_URL, log: [{ emit: 'event', level: 'query' }] });
 const metrics = { queries: 0, queryMilliseconds: 0, parameterBytes: 0, writeQueries: 0, writeBytes: 0, lockQueries: 0, lockMilliseconds: 0 };
 prisma.$on('query', ({ query, params, duration }) => {
   metrics.queries++;

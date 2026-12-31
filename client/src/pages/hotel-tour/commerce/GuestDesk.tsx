@@ -1,3 +1,6 @@
+import {useOperations} from '../management/simulation/useOperations';
+import {SpeedDrop} from '../SpeedDrop';
+import {estateAt,parkingFee} from '../estate';
 import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {ChevronLeft,Clock3,KeyRound,ReceiptText,X} from 'lucide-react';
 import {passTimes,pastryChoices,teaChoices,type Journey,type Snapshot} from '../journey';
@@ -8,6 +11,9 @@ import {counter,download} from './store';
 import {GuestVoice} from '../GuestVoice';
 import {advanceDue,allocate,balance,canBook,day,fmt,hh,iso,lines,methods,money,net,products,quote,remaining,revenue,
  rooms,slotMinute,stamp,sum,tickets,validPass,type Book,type Method,type Pass,type Stay} from './ledger';
+import {StayTour,itineraries,type Trip} from './stayTour';
+import {Perks} from './Perks';
+import {wallet,freeService,deliveryAt} from './loyalty';
 import './commerce.css';
 
 const passNames={tea:'Trà chiều',pool:'Hồ bơi',both:'Trà và hồ bơi'};
@@ -16,25 +22,153 @@ const warning='Chứng từ trải nghiệm · Không có giá trị thanh toán
 const act=counter.act;
 const dateValue=(s:string)=>Date.parse(s)/86400000;
 const partySizes:Record<string,number>={mot:1,hai:2,ba:3,bon:4,nam:5,sau:6,one:1,two:2,three:3,four:4,five:5,six:6};
-export default function GuestDesk({world,state,focus,setPreset}:{world:Journey;state:Snapshot;focus:()=>void;setPreset:(preset:Lighting)=>void}){
+import {createPortal} from 'react-dom';
+export default function GuestDesk({world,state,focus,setPreset,clockHost,privateCar,returned,choose,closePicker}:{choose:boolean;closePicker:()=>void;privateCar:boolean;returned:()=>void;clockHost:React.RefObject<HTMLDivElement|null>;world:Journey;state:Snapshot;focus:()=>void;setPreset:(preset:Lighting)=>void}){
+ const run=world.tour;
+
+ const [open,toggle]=useState(false),[preview,seek]=useState<number>();
  const [board]=useState(()=>new Workspace(localStorage));
- const {book,error}=useSyncExternalStore(counter.subscribe,counter.read);
+ const {book,error,busy}=useSyncExternalStore(counter.subscribe,counter.read);
+ const displayedTime=run?.book.now??preview??book?.now;
  useEffect(()=>{board.openVisitor();return counter.bind(board,'guest');},[board]);
- const period=book&&lightingAtMinute(book.now);
+ useEffect(()=>{
+  if(displayedTime===undefined)return;
+  world.cityCalendar={session:board.data.id,day:Math.floor(displayedTime/1440)};
+  world.estate=estateAt(board.data.id,displayedTime);
+  return ()=>{world.estate=undefined;world.cityCalendar=undefined;};
+ },[board,world,displayedTime]);
+ const period=displayedTime===undefined?undefined:lightingAtMinute(displayedTime);
  useEffect(()=>{if(period)setPreset(period);},[period,setPreset]);
  const mine=counter.own();
+ const visitor=counter.visitor;
+ const points=book&&visitor?wallet(book,visitor).points:0;
+ useEffect(()=>{
+  if(run?.done&&run.percent===100)void counter.creditTour(run);
+ },[run,run?.done]);
+ useEffect(()=>{
+  if(!choose)return;
+  if(state.panel||state.phone){closePicker();return;}
+  toggle(false);setParking(false);
+  const outside=(e:Event)=>{if(!(e.target as Element)?.closest('.stay-picker,.stay-trigger'))closePicker()};
+  document.addEventListener('pointerdown',outside,true);
+  return ()=>document.removeEventListener('pointerdown',outside,true);
+ },[choose,state.panel,state.phone,closePicker]);
+ function start(trip:Trip){
+  if(!book||!visitor||busy)return;
+  counter.clear();closePicker();toggle(false);setParking(false);
+  world.startTour(new StayTour(world,trip,day(book.now),visitor));focus();
+ }
  const active=mine.find(f=>f.state==='in')??mine.find(f=>book&&validPass(book,f));
  useEffect(()=>{
+  if(run)return;
   if(active)world.reconcileGuest(active.id);
   else if(state.dayPass){
    const old=mine.slice().reverse().find(f=>f.state==='used');
    if(old)world.reconcileGuest(old.id);
   }
- },[book,active,state.dayPass,world]);
+ },[book,active,state.dayPass,world,run]);
+ const stay=active?.state==='in'?active:undefined;
+ const visible=open&&!state.panel&&!state.phone&&!!stay;
+ const at=visible?preview:undefined;
+ const w=book&&mine.length?wallet(book,mine[0].owner,stay,at):undefined;
+ useEffect(()=>{
+  if(!visible){seek(undefined);toggle(false);}
+ },[visible]);
+ useEffect(()=>{
+  world.timelineMinute=at===undefined?undefined:at%1440;
+  return ()=>{world.timelineMinute=undefined;};
+ },[world,at]);
+ useEffect(()=>{
+  if(!book||run)return;
+  const time=at??book.now;
+  world.syncSuiteCalls(stay&&deliveryAt(stay,time),time);
+ },[book,world,stay,at,run]);
+ const [parking,setParking]=useState(false);
+ const [ticket,issue]=useState<{model:string;paint:string;at:number}|undefined>(()=>{
+  try{return JSON.parse(sessionStorage.getItem('an-guest-car')||'null')??undefined;}catch{return undefined;}
+ });
+ useEffect(()=>{
+  world.valet=ticket;
+  return ()=>{world.valet=undefined;};
+ },[world,ticket]);
+ function record(car?:typeof ticket){
+  issue(car);if(!car)returned();
+  try{if(car)sessionStorage.setItem('an-guest-car',JSON.stringify(car));else sessionStorage.removeItem('an-guest-car');}catch{/* Private browsing */}
+  setParking(false);
+ }
+ const hasActiveVehicle=privateCar||!!ticket;
+ const [nearBooth,setNearBooth]=useState(false);
+ useEffect(()=>{
+  if(run||!hasActiveVehicle||state.stage!=='arrival')return;
+  const scan=()=>{
+   const [x,z]=world.actor.at;
+   const nearby=Math.hypot(x+13.73,z-24.47)<2.1;
+   setNearBooth(nearby);
+   if(!nearby)setParking(false);
+  };
+  scan();
+  const id=setInterval(scan,180);
+  return ()=>{clearInterval(id);setNearBooth(false);};
+ },[hasActiveVehicle,state.stage,world,run]);
+ const [rate,speed]=useState(1);
+ const [,redrawClock]=useState(0);
+ const paused=run?run.paused:board.data.business.paused;
+ useEffect(()=>{
+  if(run){world.visitRate=rate;return;}
+  world.visitRate=paused||at!==undefined?0:rate;
+  return ()=>{world.visitRate=1;};
+ },[rate,paused,world,at,run]);
+ useOperations(world,board,paused||at!==undefined||!book||!!run);
+ const minute=world.readPreview()??(displayedTime??board.data.minute)%1440;
+ const controls=clockHost.current&&book&&createPortal(<>
+  {!run&&<button aria-label={paused?'Tiếp tục':'Tạm dừng'} onClick={()=>{board.data.business.paused=!paused;board.saveBusiness();redrawClock(n=>n+1)}}>{paused?'▶':'Ⅱ'}</button>}
+  <time>{String(Math.floor(minute/60)).padStart(2,'0')}:{String(minute%60).padStart(2,'0')}</time>
+  <SpeedDrop rate={rate} select={speed}/>
+  {!run&&stay&&w&&!state.panel&&!state.phone&&<button data-wallet aria-label="Điểm và đặc quyền" aria-expanded={visible} onClick={()=>toggle(!open)}>{w.points} điểm</button>}
+ </>,clockHost.current);
+ const clock=<>{controls}
+  {choose&&!state.panel&&!visible&&!parking&&!state.phone&&!run&&<div className="stay-launch"
+   onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();closePicker();}}}>
+   {choose&&<section aria-label="Kịch bản Auto Play" className="stay-picker">
+    <header>Trải nghiệm lưu trú <span>{points} điểm</span></header>
+    {(Object.keys(itineraries) as Trip[]).map((id,i)=>{
+     const [label,details]=itineraries[id];
+     return <button type="button" data-trip={id} key={id} disabled={!book||!visitor||busy} onClick={()=>start(id)}>
+      <b>0{i+1}</b><span>{label}<small>{details}</small></span></button>;
+    })}
+    {state.poolClosed&&<small>Mùa đông · Hồ tạm đóng, ghé khu sưởi và nhà kính.</small>}
+    {error&&<small role="alert">{error}</small>}
+   </section>}
+
+  </div>}
+  {visible&&book&&stay&&<aside className="ma-sale ma-wallet" onKeyDown={e=>{e.stopPropagation();if(e.key==='Escape')toggle(false)}}>
+   <header>Điểm & đặc quyền<button aria-label="Đóng ví" onClick={()=>toggle(false)}><X size={16}/></button></header>
+   {error&&<small role="alert">{error}</small>}
+   <Perks b={book} f={stay} preview={at} seek={seek}/>
+  </aside>}
+  {!visible&&!state.panel&&(state.floor===5||state.camera==='rooftop')&&w?.pool&&<span className="ma-free-pool">Free Pool · {state.poolClosed?'Tạm đóng cửa':'0 đ'}</span>}
+ </>;
+ if(run)return <>{controls}
+  <section aria-label="Tiến trình Auto Play" className="stay-progress" data-trip-running={run.trip}>
+   <header>Bước {run.step}/{run.total} · {itineraries[run.trip][0]} <span>{run.percent}%</span></header>
+   <progress max={100} value={run.percent} aria-label="Tiến trình lưu trú"/>
+   <div className="stay-line"><strong aria-live="polite">{run.title}</strong>
+    {!run.done&&<button type="button" onClick={()=>world.pauseTour()}>{run.paused?'Tiếp tục':'Tạm dừng'}</button>}
+    <button type="button" onClick={()=>{world.stopTour();focus()}}>{run.done?'Đóng':'Dừng'}</button>
+   </div>
+   {run.done&&<small>{error||('Ví Loyalty · '+points+' điểm')}</small>}
+  </section></>;
  const panel=state.panel;
- if(!panel||!['reception','confirmed','day-pass','ledger','shop','menu','tea-menu'].includes(panel))return null;
+ if(hasActiveVehicle&&nearBooth&&state.stage==='arrival'&&state.camera==='follow'&&!panel&&book)return <div className="an-park">{clock}
+  <button onClick={()=>setParking(!parking)}>{ticket?'Vé gửi xe':'Gửi xe'}</button>
+  {parking&&(ticket?<><span>{ticket.model} · {ticket.paint} · {parkingFee(ticket.model,ticket.paint,Math.max(0,book.now-ticket.at)).toLocaleString('vi')} ₫</span>
+    <button onClick={()=>record()}>Lấy xe</button></>:<>
+    <button onClick={()=>record({model:'VF 3',paint:'Trắng',at:book.now})}>VF 3 trắng · Miễn phí</button>
+    <button onClick={()=>record({model:'Sedan',paint:'Đen',at:book.now})}>Sedan · 100.000 ₫/giờ</button></>)}
+ </div>;
+ if(!panel||!['reception','confirmed','day-pass','ledger','shop','menu','tea-menu'].includes(panel))return clock;
  if(!book||counter.gm)return <div className="ma-sale">{error||'Đang mở sổ…'}<button onClick={()=>world.dismissPanel()}>Đóng</button></div>;
- return <Desk key={panel} {...{book,world,state,focus,active}}/>;
+ return <>{clock}<Desk key={panel} {...{book,world,state,focus,active}}/></>;
 }
 type Screen='home'|'walk'|'code'|'ticket'|'bill'|'services'|'checkout';
 function Desk({world,book:b,state,focus,active}:{world:Journey;state:Snapshot;book:Book;focus:()=>void;active?:Stay}){
@@ -90,6 +224,7 @@ function Desk({world,book:b,state,focus,active}:{world:Journey;state:Snapshot;bo
   const people=count?(partySizes[count]??Number(count)):request.people;
   if(people>6||people<1)return en?'Please choose 1 to 6 guests.':'Mỗi lượt đặt dành cho 1 đến 6 khách.';
   const pool=/ho boi|be boi|di boi|pool|swim/.test(q), tea=/tra chieu|phong tra|\btea\b/.test(q);
+  if(pool&&state.poolClosed)return 'Không phục vụ dịch vụ hồ bơi vào mùa đông.';
   if(pool||tea||/dich vu|trong ngay|day pass|day experience|combo/.test(q)||(view==='ticket'&&!!count&&!/dat phong|room/.test(q))){
    const ticket=pool&&tea||/combo/.test(q)?'both':pool?'pool':tea?'tea':request.ticket;
    prepare({ticket,people});go('ticket');
@@ -106,6 +241,7 @@ function Desk({world,book:b,state,focus,active}:{world:Journey;state:Snapshot;bo
    const price=fmt(Math.min(...available.map(r=>r.price)));
    return en?`Tonight we have ${available.length} rooms from VND ${price}.`:`Tối nay còn ${available.length} phòng phù hợp, giá từ ${price} đồng một đêm.`;
   }
+  if(state.poolClosed)return en?'Would you like a room or afternoon tea?':'Quý khách muốn đặt phòng hay dùng trà chiều ạ?';
   return en?'Welcome! Would you like a room, afternoon tea or a pool pass?':'Xin chào quý khách! Em có thể giúp đặt phòng, tra cứu đặt chỗ, đặt trà chiều hoặc vé hồ bơi.';
  }
  return <div className="ma-sale-back" onPointerDown={e=>e.stopPropagation()} onKeyDown={e=>{e.stopPropagation();if(e.key==='Escape')close();}}>
@@ -129,14 +265,15 @@ function Desk({world,book:b,state,focus,active}:{world:Journey;state:Snapshot;bo
    {own.slice().reverse().map(x=><button key={x.id} data-history={x.id} onClick={()=>show(x.id)}><ReceiptText size={15}/>{x.code} · {x.room||passNames[x.ticket!]} · {labels[x.state]}</button>)}
   </>}
   {view==='code'&&<form onSubmit={e=>{e.preventDefault();lookup();}}><label>Mã đặt phòng<input required value={code} placeholder="AN-…" onChange={e=>enter(e.target.value)}/></label><button className="primary">Tra cứu</button></form>}
-  {(view==='walk'||view==='ticket')&&<Reserve key={view+request.ticket+request.people} {...{b,show,request}} pass={view==='ticket'}/>}
+  {(view==='walk'||view==='ticket')&&<Reserve closed={!!state.poolClosed} key={String(state.poolClosed)+view+request.ticket+request.people} {...{b,show,request}} pass={view==='ticket'}/>}
   {f&&view!=='home'&&view!=='code'&&view!=='walk'&&view!=='ticket'&&<>
    <div className="ma-ticket"><strong>{f.code}　{f.ticket?passNames[f.ticket]+' · '+f.slot:rooms.find(r=>r.roomId===f.room)?.grade+' '+f.room}</strong>
     <span>{labels[f.state]} · {f.people} khách · {f.stay} / {f.id}</span>
     <span>{iso(f.in)}{!f.ticket&&' → '+iso(f.out)}</span>
    </div>
-   {f.payment?<Pay {...{b,f}} purpose={f.payment.purpose}/>:f.order?<Service {...{b,f,world,state}}/>:<>
-    {view==='services'&&service?<Service {...{b,f,world,state}}/>:<>
+   {!f.ticket&&!f.payment&&!f.order&&['hold','reserved','in'].includes(f.state)&&<details><summary>Điểm & đặc quyền · {wallet(b,f.owner,f).points} điểm</summary><Perks b={b} f={f}/></details>}
+   {f.payment?<Pay {...{b,f}} purpose={f.payment.purpose}/>:f.order?<Service key={String(state.poolClosed)} {...{b,f,world,state}}/>:<>
+    {view==='services'&&service?<Service key={String(state.poolClosed)} {...{b,f,world,state}}/>:<>
      {['hold','reserved','ticket'].includes(f.state)&&<>
       <div>{f.out-f.in} × {fmt(f.rate)} đ · Ưu đãi {fmt(f.off)} đ · Phụ thu 0 đ</div>
       <b>Trọn gói đã gồm thuế phí · {fmt(quote(f))} đ</b>
@@ -176,10 +313,10 @@ function Desk({world,book:b,state,focus,active}:{world:Journey;state:Snapshot;bo
   </fieldset>
  </div></div>;
 }
-function Reserve({b,pass,show,request}:{b:Book;pass:boolean;show:(id:string)=>void;request:{ticket:Pass;people:number}}){
+function Reserve({b,pass,show,request,closed}:{closed:boolean;b:Book;pass:boolean;show:(id:string)=>void;request:{ticket:Pass;people:number}}){
  const d=day(b.now);
  const [start,setStart]=useState(d),[end,setEnd]=useState(d+1),[people,count]=useState(request.people);
- const [ticket,select]=useState<Pass>(request.ticket),[grade,setGrade]=useState(''),[view,setView]=useState(''),[amenity,setAmenity]=useState('');
+ const [ticket,select]=useState<Pass>(closed?'tea':request.ticket),[grade,setGrade]=useState(''),[view,setView]=useState(''),[amenity,setAmenity]=useState('');
  const options=rooms.filter(r=>canBook(b,r.roomId,start,end,people)&&(!grade||r.grade===grade)&&(!view||view===r.view)&&
   (!amenity||amenity===r.bed||amenity==='Bồn tắm'&&r.bath||amenity==='Bàn ăn'&&r.dining));
  async function book(room:string,slot?:string){
@@ -193,7 +330,7 @@ function Reserve({b,pass,show,request}:{b:Book;pass:boolean;show:(id:string)=>vo
  </div>}
  <label>Số khách<input type="number" min={1} max={6} value={people} onChange={e=>count(+e.target.value)}/></label>
  {pass?<>
-  <div className="sale-row">{(Object.keys(tickets) as Pass[]).map(k=><button key={k} data-service-choice={k} aria-pressed={ticket===k} onClick={()=>select(k)}>{passNames[k]}</button>)}</div>
+  <div className="sale-row">{(Object.keys(tickets) as Pass[]).filter(k=>!closed||k==='tea').map(k=><button key={k} data-service-choice={k} aria-pressed={ticket===k} onClick={()=>select(k)}>{passNames[k]}</button>)}</div>
   <b>{fmt(tickets[ticket])} đ / khách · hiệu lực 2 giờ</b>
   {passTimes[ticket].map(t=>{const n=remaining(b,ticket,t);return <button key={t} data-slot={t} disabled={n<people||slotMinute(t)<b.now%1440} onClick={()=>book('',t)}>{t} · Còn {n} chỗ</button>;})}
  </>:<>
@@ -225,7 +362,7 @@ function Pay({b,f,purpose}:{b:Book;f:Stay;purpose:'order'|'advance'|'balance'}){
   {p.unknown?<button onClick={()=>result('verify')}>Kiểm tra kết quả giao dịch cũ</button>:<>
    {p.method==='cash'?<><label>Tiền khách đưa<input inputMode="numeric" type="number" aria-label="Tiền khách đưa" value={cash} onChange={e=>give(e.target.value)}/></label>
     <span>{+cash>=amount?'Trả lại '+fmt(+cash-amount):'Còn thiếu '+fmt(amount- +cash)} đ</span></>:p.method==='qr'?
-     qr&&<img alt="QR nội bộ" width="148" height="148" src={qr}/>:<div className="ma-card">MAISON AN　/　POS • DEMO 01</div>}
+     qr&&<img alt="QR nội bộ" width="148" height="148" src={qr}/>:<div className="ma-card">AURELIA GRAND SAIGON　/　POS • DEMO 01</div>}
    <button className="primary" data-confirm disabled={p.method==='cash'&&+cash<amount||p.method==='qr'&&!qr} onClick={()=>result('success')}>{p.method==='cash'?'Trả tiền thừa và xác nhận':p.method==='card'?'Chạm thẻ mẫu vào POS':'Xác nhận quét mã'}</button>
    <div className="sale-row"><button onClick={()=>result('cancel')}>Hủy</button>
    {p.method!=='cash'&&<><button onClick={()=>result('unknown')}>Mất xác nhận</button><button onClick={()=>result('failed')}>Thử lỗi</button></>}</div>
@@ -269,24 +406,26 @@ function Checkout({b,f,world}:{b:Book;f:Stay;world:Journey}){
 }
 function Service({b,f,world,state}:{b:Book;f:Stay;world:Journey;state:Snapshot}){
  const [qty,count]=useState(1),[tea,brew]=useState<string>(teaChoices[0]),[cake,bake]=useState<string>(pastryChoices[0]);
- const keys=state.panel==='tea-menu'?['tea','cake']:state.panel==='menu'?['cocktail','juice','mock','coffee']:state.panel==='shop'?
-  state.floor===5?['cabana','pool']:['minibar','water','meal','laundry','spa']:Object.keys(products);
+ const keys=(state.panel==='tea-menu'?['tea','cake']:state.panel==='menu'?['cocktail','juice','mock','coffee']:state.panel==='shop'?
+  state.floor===5?(state.poolClosed?['coffee','juice']:['cabana','pool']):['minibar','water','meal','laundry','gym','spa']:Object.keys(products)).filter(k=>!state.poolClosed||!['cabana','pool'].includes(k));
  const [item,select]=useState(keys[0]);
  const product=products[item],id=f.id,o=f.order;
- const included=item==='pool'||item==='tea'&&!!f.ticket&&!lines(b,f).some(r=>r.item==='tea'&&r.kind==='sale');
+ const free=freeService(b,f,item);
+ const included=free||item==='pool'&&!!f.ticket||item==='tea'&&!!f.ticket&&!lines(b,f).some(r=>r.item==='tea'&&r.kind==='sale');
  const add=(post:boolean)=>act({type:'order',id,item,qty,post,detail:item==='tea'?tea+' · '+cake:undefined});
  async function serve(){
   if(!o||!await act({type:'serve',id}))return;
+  if(state.stage==='suite'&&state.fixtures.minibar&&['water','minibar'].includes(o.item))world.tasteMinibar(o.label);
   if(state.panel==='tea-menu')world.orderTea(tea,cake);
   if(state.panel==='menu')world.order(products[o.item].name);
  }
  return o?<><b>{o.label} × {o.qty} · {fmt(o.total)} đ</b>
  {o.post||o.paid||!o.total?<button className="primary" data-serve onClick={serve}>Xác nhận nhận món / sử dụng</button>:<Pay {...{b,f}} purpose="order"/>}
  <button onClick={()=>act({type:'void',id})}>Hủy món</button></>:<>
- <label>Thực đơn<select data-product value={item} onChange={e=>select(e.target.value)}>{keys.map(k=><option value={k} key={k}>{products[k].name}</option>)}</select></label>
+ <label>Thực đơn<select data-product value={item} onChange={e=>{select(e.target.value);count(1)}}>{keys.map(k=><option value={k} key={k}>{products[k].name}</option>)}</select></label>
  {item==='tea'&&<div className="sale-row"><select value={tea} onChange={e=>brew(e.target.value)}>{teaChoices.map(k=><option key={k}>{k}</option>)}</select>
  <select value={cake} onChange={e=>bake(e.target.value)}>{pastryChoices.map(k=><option key={k}>{k}</option>)}</select></div>}
- <label>Số lượng<input type="number" min={1} max={10} value={qty} onChange={e=>count(+e.target.value)}/></label>
+ <label>Số lượng<input type="number" min={1} max={10} disabled={free} value={qty} onChange={e=>count(+e.target.value)}/></label>
  <b>{included?'Đã gồm trong quyền lợi':fmt(product.rate)+' đ'} × {qty} · {fmt(included?0:product.rate*qty)} đ</b>
  <div className="sale-row"><button className="primary" data-now onClick={()=>add(false)}>{included||!product.rate?'Dùng quyền lợi':'Thanh toán ngay'}</button>
  {!f.ticket&&!!product.rate&&!included&&<button data-post onClick={()=>add(true)}>Ghi vào phòng</button>}</div>

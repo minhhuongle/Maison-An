@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Language, translate } from '../../config/language';
-import { UserPersona } from '../../types/luxora';
+import { UserPersona } from '../../types/maisonan';
 
 interface Placement {
   highlight?: { top: number; left: number; width: number; height: number };
@@ -25,8 +25,8 @@ export function ProductTour({ onFinish, language, identity, canUseOperations }: 
       { title: t('Chỉ số điều hành', 'Operating metrics'), description: t('Theo dõi tỷ lệ lấp đầy, doanh thu, ADR và RevPAR của phạm vi đang chọn.', 'Track occupancy, revenue, ADR and RevPAR for the selected scope.'), selector: '[data-tour="kpi"]' },
       { title: t('Thanh nghiệp vụ', 'Operations sidebar'), description: canUseOperations
           ? t('Mở Đặt phòng, Lễ tân, Buồng phòng và Khách hàng theo quyền được cấp.', 'Open Reservations, Front Desk, Housekeeping and Guests based on your role.')
-          : t('Mở các trang Tài chính, Báo cáo và Kiểm toán theo quyền được cấp.', 'Open Finance, Reports and Audit based on your role.'), selector: '.luxora-sidebar' },
-      { title: t('Trợ lý Lumi', 'Lumi Assistant'), description: t('Bấm Hỏi Lumi để tra cứu số liệu hoặc nhận hỗ trợ theo trang đang xem.', 'Choose Ask Lumi for metrics or assistance with the current page.'), selector: '.luxora-lumi-button' },
+          : t('Mở các trang Tài chính, Báo cáo và Kiểm toán theo quyền được cấp.', 'Open Finance, Reports and Audit based on your role.'), selector: '.maisonan-sidebar' },
+      { title: t('Trợ lý Lumi', 'Lumi Assistant'), description: t('Bấm Hỏi Lumi để tra cứu số liệu hoặc nhận hỗ trợ theo trang đang xem.', 'Choose Ask Lumi for metrics or assistance with the current page.'), selector: '.maisonan-lumi-button' },
     ];
   }, [language, identity, canUseOperations]);
   const [index, setIndex] = useState(0);
@@ -96,7 +96,7 @@ export function ProductTour({ onFinish, language, identity, canUseOperations }: 
     {placement?.highlight ? <div aria-hidden="true" className="pointer-events-none absolute rounded-xl border-2 border-[#E6C27A]"
       style={{ ...placement.highlight, boxShadow: '0 0 0 150vmax rgb(17 27 51 / 0.57), 0 0 24px rgb(230 194 122 / 0.65)' }} />
       : <div aria-hidden="true" className="absolute inset-0 bg-[#111B33]/55" />}
-    <div ref={panel} role="dialog" aria-modal="true" aria-labelledby="tour-title" className="luxora-surface absolute max-h-[calc(100dvh-1.5rem)] overflow-y-auto p-4 text-[#111B33]"
+    <div ref={panel} role="dialog" aria-modal="true" aria-labelledby="tour-title" className="maisonan-surface absolute max-h-[calc(100dvh-1.5rem)] overflow-y-auto p-4 text-[#111B33]"
       style={{ ...(placement?.card ?? { top: inset, left: inset, width: 'min(350px, calc(100vw - 24px))' }), backgroundColor: '#FFFFFF' }}
       onKeyDown={(event) => {
         if (event.key === 'Escape') { event.preventDefault(); void finish(); }
@@ -114,7 +114,7 @@ export function ProductTour({ onFinish, language, identity, canUseOperations }: 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <button type="button" disabled={busy} className="px-2 py-1.5 text-xs font-semibold text-slate-600 underline" onClick={() => void finish()}>{t('Bỏ qua', 'Skip')}</button>
         <div className="flex gap-2">
-          {index > 0 && <button type="button" disabled={busy} className="rounded-lg border border-luxora-line px-2 py-1.5 text-xs" onClick={() => setIndex(index - 1)}>{t('Quay lại', 'Back')}</button>}
+          {index > 0 && <button type="button" disabled={busy} className="rounded-lg border border-maisonan-line px-2 py-1.5 text-xs" onClick={() => setIndex(index - 1)}>{t('Quay lại', 'Back')}</button>}
           <button type="button" ref={nextButton} disabled={busy} className="rounded-lg bg-[#111B33] px-3 py-1.5 text-xs font-bold text-white"
             onClick={() => index === steps.length - 1 ? void finish() : setIndex(index + 1)}>{index === steps.length - 1 ? t('Hoàn tất', 'Finish') : t('Tiếp theo', 'Next')}</button>
         </div>

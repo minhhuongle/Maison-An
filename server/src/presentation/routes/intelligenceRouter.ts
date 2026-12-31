@@ -11,7 +11,7 @@ export const intelligenceRouter = Router();
 function handle(work: (scope: ResolvedScope, request: Request) => unknown) {
   return (request: Request, response: Response) => {
     try {
-      const scope = request.luxoraScope!;
+      const scope = request.maisonanScope!;
       requireIntelligence(scope);
       response.json(work(scope, request));
     } catch (err) {
@@ -31,15 +31,15 @@ intelligenceRouter.get('/tools/risks', handle((scope) => service.risks(scope)));
 intelligenceRouter.post('/drafts/purchase-request', handle((scope) => service.draftPurchases(scope)));
 intelligenceRouter.post('/drafts/vip-tasks', handle((scope) => service.draftVipTasks(scope)));
 intelligenceRouter.post('/proposals/:id/decision', handle((scope, request) =>
-  service.decide(scope, String(request.params.id), request.body?.decision, request.body?.reason, request.header('x-luxora-review-key'))));
+  service.decide(scope, String(request.params.id), request.body?.decision, request.body?.reason, request.header('x-maisonan-review-key'))));
 intelligenceRouter.post('/risks/:id/review', handle((scope, request) =>
-  service.reviewRisk(scope, String(request.params.id), request.body?.reason, request.header('x-luxora-review-key'))));
+  service.reviewRisk(scope, String(request.params.id), request.body?.reason, request.header('x-maisonan-review-key'))));
 function responseLanguage(scope: ResolvedScope, value: unknown) {
   return isLanguage(value) ? value : scope.user.preferredLanguage ?? 'vi';
 }
 
 intelligenceRouter.post('/copilot/proposals/:id/decision', handle((scope, request) =>
-  lumiAction(scope, service.decide(scope, String(request.params.id), request.body?.decision, request.body?.reason, request.header('x-luxora-review-key')),
+  lumiAction(scope, service.decide(scope, String(request.params.id), request.body?.decision, request.body?.reason, request.header('x-maisonan-review-key')),
     responseLanguage(scope, request.body?.language))));
 intelligenceRouter.post('/copilot', handle((scope, request) => {
   const { currentPage = 'dashboard', question } = request.body ?? {};

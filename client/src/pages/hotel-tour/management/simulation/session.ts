@@ -414,7 +414,7 @@ export class Simulation {
   }
 }
 
-const key='luxora.simulation.72.active.v1';
+const key='maisonan.simulation.72.active.v1';
 export function saveSimulation(simulation:Simulation,storage:Storage=localStorage) {
   try { storage.setItem(key,JSON.stringify(simulation.state)); return true; } catch { return false; }
 }

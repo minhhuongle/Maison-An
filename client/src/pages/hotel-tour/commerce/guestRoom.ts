@@ -12,7 +12,7 @@ export function restPoint(v:Visit){
   at:[x-width/2+.93,door[1]+side*.8] as XY,y:.23+.44/2-(pelvisHeight-.075)*guestScale,
   yaw:-Math.PI/2,bed:false,support:0
  };
- const offset=room.bed==='Twin'?(v.rest.bed===0?-.614:.614):lounge?-.48:0;
+ const offset=room.bed==='Twin'?(v.rest.bed===0?-.614:.614):lounge?-.35:0;
  const center=door[1]+side*(rect[3]-1.53);
  const surface=.45+.26/2;
  const pillow=.65+.15/2;

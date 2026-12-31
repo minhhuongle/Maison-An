@@ -19,6 +19,7 @@ interface Workspace {
   dataset: WorkspaceDataset;
   roles: Awaited<ReturnType<Prisma.TransactionClient['role']['findMany']>>;
   attributes: Map<string, unknown>;
+  storedNames: Map<string,string>;
 }
 const local = new AsyncLocalStorage<Workspace>();
 class WorkspaceRollback<T> {
@@ -47,9 +48,9 @@ export function workspaceAttribute<T>(key: string, initialize: () => T): T {
 }
 
 const encode = (value: unknown): string => JSON.stringify(value, (_key, item) =>
-  item instanceof Map ? { $luxoraMap: Array.from(item.entries()) } : item);
+  item instanceof Map ? { $maisonanMap: Array.from(item.entries()) } : item);
 const decode = (value: Prisma.JsonValue) => JSON.parse(JSON.stringify(value), (_key, item) =>
-  item && typeof item === 'object' && Array.isArray(item.$luxoraMap) ? new Map(item.$luxoraMap) : item) as unknown;
+  item && typeof item === 'object' && Array.isArray(item.$maisonanMap ?? item.$luxoraMap) ? new Map(item.$maisonanMap ?? item.$luxoraMap) : item) as unknown;
 const json = (value: unknown) => JSON.parse(encode(value)) as Prisma.InputJsonValue;
 const present = <T extends object>(row: T) => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, value ?? undefined]));
 
@@ -84,7 +85,7 @@ async function load(tx: Prisma.TransactionClient, actor?: UserPersona, dashboard
     tx.floor.findMany({ where: property, orderBy: { floorNumber: 'asc' } }), tx.roomType.findMany({ where: scope, orderBy: { code: 'asc' } }),
     tx.room.findMany({ where: scope, orderBy: { roomNumber: 'asc' } }),
     tx.businessRecord.findMany({ where: dashboard ? { ...scope, collection: { in: dashboardCollections } } : undefined, orderBy: { position: 'asc' } }),
-    tx.workspaceState.findMany({ where: { namespace: dashboard ? { in: [experienceNamespace, 'qrTouchpoints'] } : { notIn: ['seed', writeLock] } } }),
+    tx.workspaceState.findMany({ where: { namespace: dashboard ? { in: [experienceNamespace, 'luxoraExperience', 'qrTouchpoints'] } : { notIn: ['seed', writeLock] } } }),
     !dashboard && actor?.scopeLevel === 'GROUP' ? tx.auditLog.findMany({ where: { hotelGroupId: actor.hotelGroupId }, orderBy: { createdAt: 'desc' }, take: 300 }) : [],
     dashboard ? [] : tx.role.findMany({ orderBy: { code: 'asc' } }),
   ]);
@@ -96,7 +97,16 @@ async function load(tx: Prisma.TransactionClient, actor?: UserPersona, dashboard
   const auditLogs = logs.map(({ userId: _userId, hotelGroupId: _group, createdAt, ...entry }) =>
     ({ ...entry, details: entry.details ?? undefined, createdAt: createdAt.toISOString() }) as AuditLogEntry);
   const dataset = { ...business, hotelGroups, brands, properties, buildings, floors: floors.map(present), roomTypes, rooms: rooms.map(present), auditLogs } as WorkspaceDataset;
-  return { state: { tx, dataset, roles, attributes: new Map(attributes.map((row) => [row.namespace, decode(row.payload)])) }, records };
+  // Read pre-rename snapshots in place. A normal write must not fork a second set of guest records.
+  const storedNames=new Map<string,string>();
+  const values=new Map<string,unknown>();
+  for(const row of attributes){
+    const name=row.namespace.replace(/^luxora(Experience|ConciergeAccess)$/, 'maisonan$1');
+    if(name!==row.namespace&&values.has(name))continue;
+    storedNames.set(name,row.namespace);
+    values.set(name,decode(row.payload));
+  }
+  return { state: { tx,dataset,roles,storedNames,attributes:values },records };
 }
 
 function retainPositions(rows: ReturnType<typeof businessEntries>, previous: Map<string, { position: number }>) {
@@ -185,8 +195,9 @@ async function save(tx: Prisma.TransactionClient, state: Workspace, before: {
       await tx.customerProfile.delete({ where: { hotelGroupId_guestId: { hotelGroupId, guestId } } });
     }
   }
-  for (const [namespace, data] of state.attributes) {
-    if (before.attributes.get(namespace) === encode(data)) continue;
+  for (const [name, data] of state.attributes) {
+    if (before.attributes.get(name) === encode(data)) continue;
+    const namespace=state.storedNames.get(name)??name;
     const payload = json(data);
     await tx.workspaceState.upsert({ where: { namespace }, create: { namespace, payload }, update: { payload } });
   }

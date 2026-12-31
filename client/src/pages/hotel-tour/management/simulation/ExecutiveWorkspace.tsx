@@ -1,12 +1,17 @@
+import {useOperations} from './useOperations';
+import {ExpansionDesk} from './ExpansionDesk';
+import {SpeedDrop} from '../../SpeedDrop';
 import {useLandingLanguage} from '../../../../i18n/LandingLanguageContext';
 import {useTourMusicFocus} from '../../music/TourMusic';
+
 import {lightingAtMinute,type Lighting} from '../../showcaseState';
+import {responseDelay} from '../boardroomWalk';
 import {Observation} from './Observation';
 import {resolveView} from '../../OperationsScene';
 import {employee} from './officeWork';
 import {person} from './staffDirectory';
 import {normalize} from './knowledge';
-import {useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore,type KeyboardEvent,type PointerEvent} from 'react';
+import {useMemo,useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore,type KeyboardEvent,type PointerEvent} from 'react';
 import {BookOpen,ChartNoAxesCombined,ChevronLeft,ChevronRight,ContactRound,Expand,Inbox,MessagesSquare,Minus,BriefcaseBusiness,Mic,MicOff,Phone,Settings2,Smartphone,Wallet, X} from 'lucide-react';
 import {executiveFloor} from '../../building';
 import {identity} from '../../../../config/identity';
@@ -100,7 +105,7 @@ function Device({phone,initial,close,restart,...props}:Omit<AppProps,'go'>&{phon
     </div>
   </div>;
 }
-interface Props {world:Journey;state:Snapshot;entryFloor?:import('../../building').Floor|0;hidden:boolean;reset:()=>void;focusCanvas:()=>void;setPreset:(preset:Lighting)=>void}
+interface Props {setSeason:(s:Journey['season'])=>void;world:Journey;state:Snapshot;hidden:boolean;reset:()=>void;focusCanvas:()=>void;setPreset:(preset:Lighting)=>void}
 export default function ExecutiveWorkspace(props:Props){
   const [draft,compose]=useState('');
   const [lease,setLease]=useState<'open'|'busy'|'wait'>('wait');
@@ -125,16 +130,15 @@ export default function ExecutiveWorkspace(props:Props){
     {draft&&<EmailDialog text={draft} close={()=>compose('')}/>}
   </>;
 }
-function SessionWorkspace({state,world,hidden,reset,focusCanvas,setPreset,entryFloor,compose}:Props&{compose:(text:string)=>void}){
-  const {t:tr}=useLandingLanguage();
+import {estateAt} from '../../estate';
+import {ExecutiveEvents} from '../../ExecutiveEvents';
+function SessionWorkspace({state,world,hidden,reset,focusCanvas,setPreset,setSeason,compose}:Props&{compose:(text:string)=>void}){
+  const {t:tr,language}=useLandingLanguage();
+  const en=language==='en';
   const [board]=useState(openStore);
-  const entry=useRef(entryFloor);
-  useEffect(()=>{
-    if(entry.current!==undefined&&board.data.profile&&!board.blocked&&!state.surface&&world.observe({floor:entry.current,labels:true})){
-      entry.current=undefined;
-      focusCanvas();
-    }
-  },[board,board.data.profile,state.surface,world,focusCanvas]);
+  useLayoutEffect(()=>{
+    if(world.autoDirector&&!board.data.profile&&!board.blocked)board.setProfile('Giám đốc','Giám đốc',480);
+  },[world,board]);
   useEffect(()=>counter.bind(board,'gm'),[board]);
   useLayoutEffect(()=>{
     board.liftInUse=()=>world.liftInUse()||world.get().lift.phase!=='idle';
@@ -150,8 +154,26 @@ function SessionWorkspace({state,world,hidden,reset,focusCanvas,setPreset,entryF
   board.ready=world.executiveReady;
   const revision=useSyncExternalStore(board.subscribe,board.snapshot);
   const s=board.data,advisor=useAdvisor(board,compose),m=board.meeting;
-  const [people,select]=useState<AgentId[]>([]),[speaker,setSpeaker]=useState<AgentId>(),[tour,play]=useState(false);
   const [bag,pack]=useState(false),[rate,speed]=useState(1),[preview,review]=useState<number>();
+  const [target,setTarget]=useState<number>();
+  const [drag,seek]=useState<number>();
+  const clock=s.minute%1440;
+  const shown=drag??((preview??target??s.minute)%1440);
+  const visualMinute=s.minute-clock+shown;
+  const estate=useMemo(()=>estateAt(s.id,visualMinute),[s.id,visualMinute]);
+  useLayoutEffect(()=>{
+    world.cityCalendar={session:s.id,day:Math.floor(visualMinute/1440)};
+    world.estate=estate;
+    return()=>{world.estate=undefined;world.cityCalendar=undefined;};
+  },[world,estate,s.id,visualMinute]);
+  useLayoutEffect(()=>{
+    if(world.readPreview()!==undefined)return;
+    if(drag===undefined)world.festival.sync(s.id,visualMinute,estate,performance.now()/1000);
+    else world.festival.stop();
+  },[world,estate,s.id,visualMinute,drag]);
+  useLayoutEffect(()=>()=>world.festival.reset(),[world]);
+  const [people,select]=useState<AgentId[]>([]),[speaker,setSpeaker]=useState<AgentId>(),[tour,play]=useState(false);
+
   useLayoutEffect(()=>{
     board.officeInput=()=>({
       gm:{at:world.actor.at,floor:world.get().floor},rate,
@@ -163,27 +185,23 @@ function SessionWorkspace({state,world,hidden,reset,focusCanvas,setPreset,entryF
     };
     return ()=>{board.officeInput=undefined;board.followOfficeJob=undefined;};
   },[board,world,rate,focusCanvas]);
-  const [drag,seek]=useState<number>();
-  const clock=s.minute%1440;
-  const period=s.profile?lightingAtMinute(clock):undefined;
+  const period=s.profile?lightingAtMinute(shown):undefined;
   useLayoutEffect(()=>{if(period)setPreset(period);},[period,setPreset]);
   const history=preview===undefined?undefined:snapshotAt(s.business,preview);
-  useLayoutEffect(()=>{world.simulationMinute=clock;world.work=s.shift.work;world.serviceTime=s.minute;world.refreshView();world.serviceJournal=s.shift.journal;},[clock,world,s.minute,s.shift]);
-  const [target,setTarget]=useState<number>();
+  useLayoutEffect(()=>{world.timelineMinute=drag!==undefined||preview!==undefined||target!==undefined?shown:undefined;world.simulationMinute=shown;world.work=s.shift.work;world.serviceTime=s.minute;world.refreshView();world.serviceJournal=s.shift.journal;return ()=>{world.timelineMinute=undefined;};},[drag,preview,target,shown,world,s.minute,s.shift]);
+
   useLayoutEffect(()=>{world.paused=s.business.paused;world.refreshView();return ()=>{world.paused=false;};},[world,s.business.paused]);
   const paused=target!==undefined||s.business.paused||preview!==undefined||drag!==undefined||!s.profile||hidden||board.blocked;
-  useEffect(()=>{
-    if(paused)return;
-    const timer=setInterval(()=>{if(!document.hidden)board.tick(rate);},2000);
-    return()=>clearInterval(timer);
-  },[board,paused,rate]);
+  useOperations(world,board,paused);
   useEffect(()=>{
     if(!bag)return;
     const timer=setTimeout(()=>pack(false),5000);return()=>clearTimeout(timer);
   },[bag]);
   function commit(value:number){
+    world.seekScene();
     seek(undefined);
-    if(value<clock)review(s.minute-clock+value);
+    setTarget(undefined);review(undefined);
+    if(value<clock||s.business.paused&&value!==clock)review(s.minute-clock+value);
     else if(value-clock<=30)board.tick(value-clock);
     else setTarget(s.minute-clock+value);
   }
@@ -191,8 +209,9 @@ function SessionWorkspace({state,world,hidden,reset,focusCanvas,setPreset,entryF
     if(target===undefined)return;
     if(board.blocked||!s.profile||target<=s.minute||s.business.paused){setTarget(undefined);return;}
     if(hidden)return;
-    const id=requestAnimationFrame(()=>board.tick(Math.min(30,target-board.data.minute)));
-    return ()=>cancelAnimationFrame(id);
+    // Batch seeks independently of display refresh. board.tick preserves report crossings.
+    const id=window.setTimeout(()=>board.tick(Math.min(30,target-board.data.minute)),50);
+    return ()=>window.clearTimeout(id);
   },[target,board,hidden,s.minute,s.profile,s.business.paused,board.blocked]);
   const {surface}=state;
   const phone=surface==='phone',shot=state.cinematicShot;
@@ -201,6 +220,19 @@ function SessionWorkspace({state,world,hidden,reset,focusCanvas,setPreset,entryF
   const roster=board.scheduled?'':m?.seats.join(',')??'';
   const ready=world.executiveReady;
   const active=!!board.live&&!board.scheduled;
+  function quickCallMeeting(){
+    if(board.live&&!board.scheduled)return;
+    if(board.call)board.hangup('declined');
+    if(s.business.paused){s.business.paused=false;board.saveBusiness()}
+    world.dismissMeetingInvite();
+    board.quickMeeting();
+    if(board.live){world.guideMeeting();focusCanvas()}
+  }
+  useEffect(()=>{
+    if(!active||m?.agenda!=='Giao ban ngay')return;
+    const timers=m.seats.map((id,i)=>window.setTimeout(()=>board.acknowledgeCall(m.id,id),responseDelay(i)*1000));
+    return ()=>timers.forEach(t=>clearTimeout(t));
+  },[active,m?.id,board]);
   const last=s.messages.at(-1);
   const call=board.call;
   const lastSignal=useRef(s.shift.journal.at(-1)?.id);
@@ -218,11 +250,19 @@ function SessionWorkspace({state,world,hidden,reset,focusCanvas,setPreset,entryF
   const recipient=selected&&!secretary?selected:undefined;
   const recipientName=recipient&&(state.observation?.station?.label??employee(recipient)?.name??person(recipient as AgentId)?.name);
   const voice=useBoardroomSpeech(board,world,!!s.profile&&!hidden&&!state.panel&&(!surface||phone),setSpeaker);
+  useLayoutEffect(()=>{
+    world.boardVoiceMuted=voice.mute;
+    return ()=>{world.boardVoiceMuted=false};
+  },[voice.mute,world]);
+  useLayoutEffect(()=>{
+    if(hidden||active)world.dismissMeetingInvite();
+  },[world,hidden,active]);
+  useLayoutEffect(()=>()=>world.dismissMeetingInvite(),[world]);
   useTourMusicFocus({mic:voice.listening,call:!!call,tts:voice.audible});
   useLayoutEffect(()=>{
     world.visitRate=paused?0:rate;
     world.visitMuted=paused||voice.listening||voice.audible||!!call||!!m;
-    return ()=>{world.visitMuted=true;world.visitRate=0;};
+    return ()=>{world.visitMuted=true;world.visitRate=1;};
   },[paused,rate,world,voice.listening,voice.audible,call,m]);
   function resetCommand(){
     voice.cancelMic();voice.edit('');voice.stop();voice.track('');
@@ -315,6 +355,7 @@ function SessionWorkspace({state,world,hidden,reset,focusCanvas,setPreset,entryF
   const [startAt,setStart]=useState('08:55');
   const first=!s.profile;
   if(board.blocked)return <div className="lx lx-shade"><div className="lx-sheet">Phiên đã thay đổi hoặc không thể đọc. Bản đã lưu được giữ nguyên. <button onClick={reset}>Quay lại</button></div></div>;
+  if(first&&world.autoDirector)return null;
   if(first)return <div className="lx lx-shade lx-welcome" role="dialog" aria-modal="true" aria-label="Hồ sơ Giám đốc" onKeyDown={e=>{
     trap(e);if(e.key==='Escape'){e.preventDefault();e.stopPropagation();reset();}
   }}>
@@ -343,35 +384,63 @@ function SessionWorkspace({state,world,hidden,reset,focusCanvas,setPreset,entryF
     return <Device key={surface} {...{phone,initial,board,advisor,people,select,ready,close,restart}} speak={id=>{setSpeaker(id);}}/>;
   }
   return <>
-    {!state.observation&&board.inside&&!board.live&&!surface&&<div className="ma-invite">
-      <b>Phòng họp tầng 2</b><button onClick={()=>world.setManagementSurface('phone')}>Mời qua điện thoại</button>
-      <button onClick={()=>board.send('Mời họp tất cả bộ phận'+(clock<540?' lúc 09:00':''),[],true)}>Mời đại diện các bộ phận{clock<540?' lúc 09:00':''}</button>
-    </div>}
-    <aside className="ma-hud"  aria-label="Điều hành">
+    {state.meetingInvite&&state.floor===executiveFloor&&!state.observation&&!active&&!surface&&
+      <section className="ma-invite" aria-labelledby="t2-invite-title">
+        <b id="t2-invite-title">{en?'Meeting room · Floor 2':'Phòng họp tầng 2'}</b>
+        <button aria-label={en?'Close':'Đóng'} onClick={()=>{world.dismissMeetingInvite();focusCanvas()}}>×</button>
+        <button onClick={()=>world.setManagementSurface('phone')}>{en?'Invite by phone':'Mời qua điện thoại'}</button>
+        <button onClick={quickCallMeeting}>{en?'Invite department leads':'Mời đại diện các bộ phận'}</button>
+        <button onClick={()=>{world.dismissMeetingInvite();world.interact('mg-room')}}>{en?'Take the chair':'Ngồi ghế chủ trì'}</button>
+      </section>}
+    <aside className="ma-hud gm-dock" data-meeting={m?.state} data-seats={m?.seats.length} aria-label={en?'Director':'Điều hành'}>
       <WordNotice/>
-      {!surface&&call?.state==='ringing'&&<div role="status">
-        <button onClick={()=>world.setManagementSurface('phone')}>Cuộc gọi đến · {nameOf(call.caller)}</button>
-        <button onClick={()=>board.hangup('declined')}>Từ chối</button>
+      {preview===undefined&&<details className="gm-more" onKeyDown={e=>{
+        if(e.key==='Escape'){e.currentTarget.open=false;e.stopPropagation();focusCanvas()}
+      }}>
+        <summary>{en?'Reports':'Báo cáo'}</summary>
+        <section>
+          <ExpansionDesk world={world} minute={s.minute}/>
+          {!hidden&&!surface&&<ExecutiveEvents data={estate} world={world}/>}
+          <button onClick={()=>world.setManagementSurface('inspection')}>{en?'Operations':'Điều phối'}</button>
+          <button onClick={()=>world.setManagementSurface('laptop')}>{en?'Reports & filters':'Báo cáo & bộ lọc'}</button>
+        </section>
+      </details>}
+      {!surface&&!command&&preview===undefined&&<div className="an-call-team">
+        {!active?<button data-quick-meeting onClick={quickCallMeeting}>{en?'Call meeting':'Gọi họp nhanh'}</button>:<>
+          {!state.executiveSeated?<button onClick={()=>world.guideMeeting()}>{en?'Chair':'Chủ tọa'} · {ready.size}/{m?.seats.length}</button>:
+            <details><summary>{en?'Briefing':'Giao ban'} · {ready.size}/{m?.seats.length}</summary>
+              {m?.seats.map(id=><button key={id} disabled={!ready.has(id)} onClick={()=>{
+                board.start();setSpeaker(id);advisor.submit('Báo cáo tiến độ và đề xuất công việc hôm nay',[id],false);
+                commandOpen(true);
+              }}>{nameOf(id)} · {ready.has(id)?(en?'Report':'Báo cáo'):(en?'On the way':'Đang tới')}</button>)}
+              <button onClick={()=>commandOpen(true)}>{tr('Ra lệnh')}</button>
+            </details>}
+          <button onClick={()=>board.end()}>{en?'End':'Kết thúc'}<span className="gm-call-long">{en?' meeting':' họp'}</span></button>
+        </>}
       </div>}
-      <div><button aria-label={tr(s.business.paused?'Tiếp tục':'Tạm dừng')} onClick={()=>{s.business.paused=!s.business.paused;board.saveBusiness();}}>{s.business.paused?'▶':'Ⅱ'}</button><time>{drag===1440?'24:00':time(drag??preview??s.minute)}</time>
-        <input aria-label="Giờ khách sạn" type="range" style={{width:105}} min={0} max={1440} value={drag??preview??clock} disabled={s.business.paused||preview!==undefined}
-          onChange={e=>seek(e.currentTarget.valueAsNumber)} onPointerDown={e=>e.currentTarget.setPointerCapture(e.pointerId)}
+      {!surface&&call?.state==='ringing'&&<div role="status">
+        <button onClick={()=>world.setManagementSurface('phone')}>{en?'Incoming call':'Cuộc gọi đến'} · {nameOf(call.caller)}</button>
+        <button onClick={()=>board.hangup('declined')}>{en?'Decline':'Từ chối'}</button>
+      </div>}
+      <div className="site-time"><button aria-label={tr(s.business.paused?'Tiếp tục':'Tạm dừng')} onClick={()=>{s.business.paused=!s.business.paused;board.saveBusiness();}}>{s.business.paused?'▶':'Ⅱ'}</button><time>{time(world.readPreview()??shown)}</time>
+        <input aria-label={en?'Hotel time':'Giờ khách sạn'} type="range" min={0} max={1439} value={world.readPreview()??shown}
+          onChange={e=>{world.seekScene();setTarget(undefined);seek(e.currentTarget.valueAsNumber)}} onPointerDown={e=>e.currentTarget.setPointerCapture(e.pointerId)}
           onPointerUp={e=>commit(e.currentTarget.valueAsNumber)} onPointerCancel={()=>seek(undefined)}
-          onKeyUp={e=>{if(drag!==undefined)commit(e.currentTarget.valueAsNumber);}} onBlur={()=>seek(undefined)}/>
-        {([1,2,3] as const).map(n=><button aria-pressed={rate===n} key={n} onClick={()=>speed(n)}>{n}×</button>)}</div>
+          onKeyUp={e=>commit(e.currentTarget.valueAsNumber)} onBlur={e=>{if(drag!==undefined)commit(e.currentTarget.valueAsNumber)}}/>
+        <SpeedDrop rate={rate} select={speed}/></div>
       {preview!==undefined?<div className="ma-past"><button onClick={()=>review(undefined)}>Trở lại {time(s.minute)}</button>
-        <p>Lịch sử đến {time(preview)} · Chỉ đọc</p>
+        <details><summary>Lịch sử đến {time(preview)} · Chỉ đọc</summary>
         {history?<><p>Đã giữ {history.balance.held.toLocaleString('vi-VN')} ₫ · Đã chi {history.balance.spent.toLocaleString('vi-VN')} ₫</p>
           <p>Nhiệm vụ đang xử lý {history.active} · Hoàn tất {history.finished} · Sự cố mở {history.open}</p></>:<p>Chưa có dữ liệu ở mốc này.</p>}
-        {s.business.events.filter(e=>e.at<=preview&&e.action!=='OPS').slice(-12).map(e=><p key={e.id}>{time(e.at)} · {e.detail}</p>)}{s.messages.filter(e=>e.minute<=preview).slice(-25).map(e=><p key={e.id}>{time(e.minute)} · {nameOf(e.from)} · {e.body}</p>)}</div>:
+        {s.business.events.filter(e=>e.at<=preview&&e.action!=='OPS').slice(-12).map(e=><p key={e.id}>{time(e.at)} · {e.detail}</p>)}{s.messages.filter(e=>e.minute<=preview).slice(-25).map(e=><p key={e.id}>{time(e.minute)} · {nameOf(e.from)} · {e.body}</p>)}</details></div>:
       <div>
         {!command&&<ArrivalActivity world={world} view={state.observation}/>}
         <button aria-label={tr("Ra lệnh")} aria-expanded={command} onClick={()=>command?dismiss():commandOpen(true)}><Mic size={17}/> {selected?'Nói chuyện · ':''}{tr("Ra lệnh")}</button>
         {!state.observation&&<>
         <button aria-label={tr("Điện thoại")} onClick={()=>world.setManagementSurface('phone')}><Smartphone size={17}/> P</button>
-        <button aria-label="Túi đồ" aria-expanded={bag} onClick={()=>pack(!bag)}><BriefcaseBusiness size={18}/></button>
-        {bag&&<button onClick={()=>world.setManagementSurface('phone')}>Điện thoại</button>}
-        {state.executiveSeatId==='GM'&&<button data-mg-cinematic onClick={()=>world.present(0)}>Trình diễn</button>}
+        <button aria-label={en?'Bag':'Túi đồ'} aria-expanded={bag} onClick={()=>pack(!bag)}><BriefcaseBusiness size={18}/></button>
+        {bag&&<button onClick={()=>world.setManagementSurface('phone')}>{tr('Điện thoại')}</button>}
+        {state.executiveSeatId==='GM'&&<button data-mg-cinematic onClick={()=>world.present(0)}>{en?'Present':'Trình diễn'}</button>}
         </>}
         {command&&<form className="ma-commands" aria-label="Liên lạc nội bộ" onKeyDown={e=>{
           if(e.key==='Escape'){e.preventDefault();e.stopPropagation();dismiss();}
@@ -396,7 +465,7 @@ function SessionWorkspace({state,world,hidden,reset,focusCanvas,setPreset,entryF
         </form>}
         {!board.saved&&<small role="alert">Chưa lưu được thay đổi.</small>}
       </div>}
-    <Observation {...{world,state,board,focusCanvas}} disabled={command||preview!==undefined}/>
+    <Observation {...{world,state,board,focusCanvas,setSeason}} disabled={command||preview!==undefined}/>
     </aside>
     <div className="mg-mobile">{(['w','a','s','d'] as const).map((key,i)=><button key={key}
       onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);world.keys.add(key);}}

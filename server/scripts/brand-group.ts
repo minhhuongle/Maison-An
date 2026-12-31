@@ -7,7 +7,7 @@ import { upgradeAureliaSample } from '../src/dataAccess/prisma/aurelia';
 async function main(){
   const [target,mode='--dry-run']=process.argv.slice(2);
   if(!target || !isAbsolute(target) || !existsSync(target) || !/\.db$/i.test(target) ||
-    !['--dry-run','--apply'].includes(mode) || process.env.NODE_ENV==='production' || process.env.LUXORA_RUNTIME_PROFILE==='online-demo'){
+    !['--dry-run','--apply'].includes(mode) || process.env.NODE_ENV==='production' || process.env.MAISONAN_RUNTIME_PROFILE==='online-demo'){
     throw Error('Give an absolute path to an isolated demo .db and --dry-run or --apply.');
   }
   const db=new PrismaClient({datasourceUrl:'file:'+resolve(target).replaceAll('\\','/')});

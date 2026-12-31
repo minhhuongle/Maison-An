@@ -3,10 +3,12 @@ import { Suspense, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { MathUtils, type Group } from 'three';
 import {roomById} from './pa01';
-import { bedPlacement, roomLevel, storyBuilding as building, type Floor } from './building';
+import { bedPlacement, level, storyBuilding as building, type Floor } from './building';
 import { finishes, Label, Swing } from './BuildingInterior';
 import { Model, Orb, SoftBox as Box, Tube } from './Shapes';
-import type { Snapshot } from './journey';
+import {Handset,SuiteService} from './SuiteService';
+import {bedding} from './roomCalls';
+import type { Snapshot,Journey } from './journey';
 
 const { walnut, alabaster, cream, bronze, dark, glass } = finishes;
 const linen = '#f2e9d9', moss = '#697d6a', slate = '#4b6377', marble = '#ded8cd';
@@ -23,9 +25,12 @@ function Cloth({ x, z, width, open, right }: { x: number; z: number; width: numb
   </group>;
 }
 function PanoramicWindow({ open, floor }: { open: boolean; floor: Floor }) {
-  const room = roomLevel(floor)!;
-  const z = building.centerZ - room.depth / 2 + .27;
+  const [,center,,depth]=building.room.bounds;
+  const z=center-depth/2+.05,h=level(floor).height;
   return <>
+    <Box at={[-.22,(h+2.49)/2,z]} size={[11.98,h-2.49,.15]} color={alabaster}/>
+    <Box at={[2.08,1.25,z]} size={[1.26,2.5,.15]} color={alabaster}/>
+    <Box at={[-2.37,2.57,z+.13]} size={[7.74,.058,.21]} color={bronze}/>
     <Box at={[-2.37, .15, z]} size={[7.64, .32, .22]} color={walnut} />
     <Box at={[-2.37, 2.42, z]} size={[7.64, .17, .27]} color={walnut} />
     <Box at={[-2.37, 1.42, z + .05]} size={[7.64, 2.08, .032]} color="#98bdc9" opacity={.19} />
@@ -34,8 +39,9 @@ function PanoramicWindow({ open, floor }: { open: boolean; floor: Floor }) {
     <Cloth x={-4.19} z={z + .27} width={3.65} open={open} /><Cloth x={-.52} z={z + .27} width={3.65} open={open} right />
   </>;
 }
-function Bed({ pillow, floor,twin }: { pillow: boolean; floor: Floor;twin:boolean }) {
+function Bed({ state,pillow, floor,twin }: { state:Snapshot;pillow: boolean; floor: Floor;twin:boolean }) {
   const place = bedPlacement(floor);
+  const colors=state.linen&&bedding[state.linen],king=state.cushion==='King Plush';
   return <group position={place.at} rotation={[0,place.yaw ?? 0,0]} scale={place.scale}>
     <Box at={[0, .026, .08]} size={[4.21, .038, 3.79]} color="#a58975" />
     <Box at={[0, .05, .11]} size={[3.89, .024, 3.43]} color="#bcaa91" />
@@ -44,30 +50,35 @@ function Bed({ pillow, floor,twin }: { pillow: boolean; floor: Floor;twin:boolea
     {[-1.2, -.8, -.4, 0, .4, .8, 1.2].map((p) => <Box key={p} at={[p, .93, -1.34]} size={[.043, 1.17, .04]} color={bronze} />)}
     {(twin?[-.83,.83]:[0]).map(x=><group key={x} position={[x,0,0]} scale={[twin?.44:1,1,1]}>
     <Box at={[0, .642, 0]} size={[3.02, .23, 2.98]} color={linen} />
-    <Box at={[0, .795, .43]} size={[3.02, .132, 2.02]} color="#e5d8bf" />
-    <Box at={[0, .88, .98]} size={[3.04, .052, .59]} color={floor === 2 ? '#678273' : '#567183'} />
+    <Box at={[0, .795, .43]} size={[3.02, .132, 2.02]} color={colors?.[0]??'#e5d8bf'} />
+    <Box at={[0, .88, .98]} size={[3.04, .052, .59]} color={colors?.[1]??(floor === 2 ? '#678273' : '#567183')} />
     </group>)}
-    {[-.75,.75].map((p) => <group key={p}>
-      <Box at={[p, .87, -.998]} size={[1.17, .192, .58]} color={cream} />
-      <Box at={[p, .934, -.79]} size={[.76, .172 + (pillow && p > 0 ? .16 : 0), .43]} color={pillow && p > 0 ? '#e6bc85' : linen} />
+    {state.cushion==='Ergonomic Bolster'?(twin?[-.83,.83]:[0]).map(x=>
+     <mesh key={x} position={[x,.955,-.94]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[.19,.19,twin?1.17:2.55,24]}/><meshStandardMaterial color={cream}/></mesh>):
+     (twin?[-.83,.83]:[-.75,.75]).map((p) => <group key={p}>
+      <Box at={[p, .87, -.998]} size={[king?1.29:1.17, king?.29:.192, king?.62:.58]} color={cream} />
+      <Box at={[p, king?1.035:.934, -.79]} size={[.76, .172 + (pillow && p > 0 ? .16 : 0), .43]} color={pillow && p > 0 ? '#e6bc85' : linen} />
     </group>)}
   </group>;
 }
-function Sconce({ x, z, on }: { x: number; z: number; on: boolean }) {
+function Sconce({ x, z, on,phone }: { phone?:React.ReactNode; x: number; z: number; on: boolean }) {
   return <group position={[x, 0, z]}>
     <Box at={[0, .36, 0]} size={[.7, .69, .64]} color={walnut} />
     <Box at={[0, .52, .32]} size={[.18, .04, .066]} color={bronze} />
-    <Tube at={[0, .824, 0]} size={[.06, .295, .061]} color={bronze} />
-    <Tube at={[0, 1.05, 0]} size={[.423, .31, .38]} color={on ? '#ffdba2' : '#bba889'} glow={on ? .67 : 0} />
+    {phone??<><Tube at={[0, .824, 0]} size={[.06, .295, .061]} color={bronze} />
+    <Tube at={[0, 1.05, 0]} size={[.423, .31, .38]} color={on ? '#ffdba2' : '#bba889'} glow={on ? .67 : 0} /></>}
   </group>;
 }
 function Screen({ on }: { on: boolean }) {
+  const cursor=useRef<Group>(null);
+  useFrame(({clock})=>{if(on&&cursor.current)cursor.current.position.z=.61*Math.sin(clock.elapsedTime*1.24);});
   return <group position={[-4.95, 0, -.14]}>
     <Box at={[-.17, .3, 0]} size={[.65, .55, 1.71]} color={walnut} />
     <Box at={[.05, 1.11, 0]} size={[.119, 1.04, 1.81]} color={dark} />
     <Box at={[.121, 1.11, 0]} size={[.017, .93, 1.69]} color={on ? '#335471' : '#181f25'} glow={on ? .66 : 0} />
     {on && <>
-      <Label text="AURELIA · TV TẠI PHÒNG" at={[.143, 1.24, 0]} width={1.48} height={.34} rotation={[0, Math.PI / 2, 0]} />
+      <group ref={cursor}><Box at={[.146,.74,0]} size={[.028,.03,.31]} color="#ffe9b0" glow={.96}/></group>
+      <Label text="AURELIA GRAND SAIGON · TV TẠI PHÒNG"  at={[.143, 1.24, 0]} width={1.48} height={.34} rotation={[0, Math.PI / 2, 0]} />
       {[-.54, 0, .54].map((z, i) => <Box key={z} at={[.143, .91, z]} size={[.024, .151, .39]} color={['#d1a972', '#72989d', '#95829e'][i]} glow={.33} />)}
     </>}
     <Box at={[.16, .595, -.32]} size={[.09, .036, .29]} color="#1c242a" />
@@ -155,7 +166,7 @@ function Bathroom({ state }: { state: Snapshot }) {
     <Box at={[4.14, 1.08, -6.58]} size={[3.2, 2.17, .17]} color={marble} />
     <Box at={[4.86, 1.08, -2.51]} size={[1.68, 2.18, .17]} color={marble} />
     <Swing at={[3.0, 0, -2.5]} target={bathdoor ? 1.47 : 0}>
-      <Box at={[.64, 1.045, 0]} size={[1.25, 2.08, .085]} color={walnut} />
+      <Box at={[.64, 1.045, 0]} size={[1.25, 2.08, .085]} color="#96b4b8" opacity={.74} />
       <Box at={[1.08, 1.04, .072]} size={[.154, .066, .079]} color={bronze} />
     </Swing>
     <Box at={[4.99, .345, -5.54]} size={[1.25, .57, 1.83]} color={cream} />
@@ -165,11 +176,12 @@ function Bathroom({ state }: { state: Snapshot }) {
     <Box at={[5.02, 1.051, -6.19]} size={[.073, .057, .314]} color={bronze} />
     {tap && <Tube at={[5.02, .88, -6.043]} size={[.05, .313, .045]} color="#8dc9d0" opacity={.69} />}
     <Box at={[4.89, .053, -3.52]} size={[1.37, .1, 1.28]} color="#b3b8ae" />
+    <Box at={[4.22,1.02,-3.54]} size={[.045,1.94,1.24]} color={glass} opacity={shower?.35:.19}/>
     <Box at={[5.375, 1.02, -3.48]} size={[.05, 1.94, 1.17]} color={glass} opacity={.3} />
     <Tube at={[5.08, 1.68, -3.92]} size={[.047, .77, .055]} color={bronze} />
     <Tube at={[5.064, 2, -3.72]} size={[.36, .05, .36]} color={bronze} />
     <Swing at={[4.23,.07,-2.91]} target={shower ? 0 : -1.29}>
-      <Box at={[.56,1,0]} size={[1.13,1.89,.043]} color={shower ? '#b6d0cc' : glass} opacity={shower ? .87 : .32}/>
+      <Box at={[.56,1,0]} size={[1.13,1.89,.043]} color={shower ? '#b6d0cc' : glass} opacity={shower ? .62 : .32}/>
       <Box at={[.56,.09,0]} size={[1.13,.043,.064]} color={bronze}/>
       <Box at={[1,.97,.06]} size={[.056,.29,.048]} color={bronze}/>
     </Swing>
@@ -178,6 +190,14 @@ function Bathroom({ state }: { state: Snapshot }) {
       {[0,1,2,3].map((i) => <Orb key={i} at={[4.8+(i%2)*.22,.27+i*.16,-3.68+i*.07]} size={[.72,.56,.62]} color="#dbe9de" opacity={.14}/>) }
     </>}
     <Box at={[2.96, .454, -4.65]} size={[.66, .83, 1.65]} color={walnut} />
+    <group position={[3.81,0,-5.91]} rotation={[0,Math.PI/2,0]}>
+      <Box at={[.35,.56,0]} size={[.21,.97,.55]} color="#fffdf8"/>
+      <Tube at={[0,.245,0]} size={[.58,.45,.56]} color="#ffffff"/>
+      <Tube at={[0,.49,0]} size={[.63,.045,.57]} color="#ffffff"/>
+      <Tube at={[0,.52,0]} size={[.42,.025,.34]} color="#c2dce0"/>
+      <Box at={[.35,1.058,0]} size={[.12,.035,.14]} color={bronze}/>
+    </group>
+    {[-5.4,-3.95].map(z=><Box key={z} at={[2.76,1.52,z]} size={[.04,1.04,.044]} color="#ffedbe" glow={.82}/>)}
     <Box at={[2.94, .88, -4.67]} size={[.72, .094, 1.71]} color={marble} />
     <Box at={[2.681, 1.52, -4.68]} size={[.065, 1.08, 1.63]} color={mirror ? '#ffe3a4' : '#8b8069'} glow={mirror ? .81 : 0} />
     <Box at={[2.724, 1.51, -4.68]} size={[.045, .95, 1.5]} color="#abc4c6" />
@@ -193,7 +213,7 @@ function Bathroom({ state }: { state: Snapshot }) {
   </group>;
 }
 
-export default function Suite({ floor, state }: { floor: Floor; state: Snapshot }) {
+export default function Suite({ floor, state,world }: {world:Journey; floor: Floor; state: Snapshot }) {
   const lit = state.fixtures.lamp !== false;
   return <>
     <FinishPlane kind="timber" area={[-1.93,-2.76,8.35,7.45]} y={.004}/>
@@ -205,12 +225,23 @@ export default function Suite({ floor, state }: { floor: Floor; state: Snapshot 
         {[-1,0,1].map(k=><Box key={k} at={[0,1.147,k*(i?1.46:2.36)]} size={[.064,1.72,.048]} color={bronze}/>)}
       </group>)}
     </group>
+    <Box at={[-6.13,(level(floor).height+2.1)/2,-2.66]} size={[.168,level(floor).height-2.1,7.62]} color={alabaster}/>
+    <Box at={[5.75,(level(floor).height+2.05)/2,-2.66]} size={[.17,level(floor).height-2.05,7.62]} color={alabaster}/>
+    {[-5.94,5.55].map(x=><Box key={x} at={[x,level(floor).height-.45,-2.66]} size={[.17,.064,7.56]} color={bronze}/>)}
+    {[-4.7,-1.6,1.7,4.6].map(x=><group key={x}>
+      {[-5.4,-.8].map(z=><Tube key={z} at={[x,level(floor).height-.26,z]} size={[.27,.064,.27]} color="#ffeaba" glow={.8}/>)}
+    </group>)}
     <Box at={[-6.13, 1.05, -2.66]} size={[.168, 2.11, 7.62]} color={alabaster} />
     <Box at={[5.75, 1.02, -.63]} size={[.17, 2.05, 3.4]} color={alabaster} />
     <PanoramicWindow open={Boolean(state.fixtures.curtain)} floor={floor} />
-    <Bed twin={roomById(state.suiteId??'')?.bed==='Twin'} floor={floor} pillow={Boolean(state.fixtures.pillow)} />
-    <Sconce x={-4.76} z={-4.9} on={lit} /><Sconce x={-.61} z={-4.9} on={lit} />
-    {lit && <pointLight position={[-1.2, 1.72, -4.26]} color="#ffc987" intensity={13} distance={8.5} />}
+    {state.pose==='rest'&&<group position={bedPlacement(floor).at} rotation={[0,bedPlacement(floor).yaw??0,0]} scale={bedPlacement(floor).scale}>
+      <Box at={[0,.98,.55]} size={[1.92,.48,1.83]} color={linen}/>
+      <Box at={[0,1.23,.87]} size={[1.94,.034,.37]} color={moss}/>
+    </group>}
+    <Bed state={state} twin={roomById(state.suiteId??'')?.bed==='Twin'} floor={floor} pillow={Boolean(state.fixtures.pillow)} />
+    <Sconce x={-4.76} z={-4.9} on={lit} /><Sconce x={-.61} z={-4.9} on={lit} phone={<Handset state={state} world={world}/>}/>
+    <SuiteService world={world} state={state}/>
+    {lit && <pointLight position={[-4.76, 1.72, -4.26]} color="#ffc987" intensity={13} distance={8.5} />}
     <Box at={[-6.027, 1.72, -4.06]} size={[.094, 1.12, 1.51]} color={bronze} />
     <Box at={[-5.959, 1.72, -4.06]} size={[.047, .98, 1.37]} color="#536875" />
     <Orb at={[-5.928, 1.83, -4.28]} size={[.014, .37, .37]} color="#d6bd8a" />

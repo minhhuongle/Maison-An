@@ -1,3 +1,6 @@
+import {DutyRoster} from './HotelRoster';
+import {useHotelShift} from './HotelSchedule';
+import {SITE_SCALE,terraceFront,PLAN_BOUNDS} from './building';
 import { useContext, lazy, Suspense, useMemo, useRef } from 'react';
 import { useEffect, useState } from 'react';
 import { Html, Line } from '@react-three/drei';
@@ -10,6 +13,7 @@ import { ServiceOffice } from './ServiceOffice';
 import {paRooms} from './pa01';
 import {RoomGallery} from './RoomGallery';
 import {GuestFloor} from './GuestFloor';
+import {BanquetService} from './BanquetService';
 import {VisitActors} from './commerce/ArrivalActivity';
 import {guests} from './commerce/arrivals';
 import {counter} from './commerce/store';
@@ -26,7 +30,13 @@ const Suite = lazy(() => import('./Suite'));
 const Rooftop = lazy(() => import('./Rooftop'));
 const BackOffice = lazy(() => import('./BackOffice'));
 const ManagerBody = lazy(() => import('./management/ManagerBody'));
-const roomZone = (state: Snapshot) => state.floor > 1 && state.floor < 5;
+import {stairAt} from './coreLayout';
+import {Amenities} from './Amenities';
+import {CoreShell} from './CoreShell';
+import {MascotDieu} from './MascotDieu';
+import {WeddingCenter} from './WeddingCenter';
+import {Interiors} from './Interiors';
+const roomZone = (state: Snapshot) => level(state.floor).kind==='room';
 const StaffElevator = lazy(() => import('./StaffElevator'));
 const ExecutiveFloor = lazy(() => import('./management/ExecutiveFloor'));
 const roof = building.rooftop;
@@ -81,7 +91,7 @@ function Avatar({ world, state }: { world: Journey; state: Snapshot }) {
   return <group ref={guest} name="tour-visitor" visible={!(state.camera === 'pov' || state.camera === 'closeup')}
     position={[world.actor.at[0], world.actor.y, world.actor.at[1]]}>
     <group scale={guestScale}>
-      <Chibi role={state.operations ? roles[state.operations.role] ?? 'guest' : 'guest'} animation={world.motion} outfit={state.previewOutfit ?? state.outfit} shadow={!state.water && !state.interaction}>
+      <Chibi styleId={state.management?0:({casual:5,formal:6,resort:2,afternoon:7,bathrobe:0,sleepwear:0,swimwear:0} as Record<string,number>)[state.previewOutfit??state.outfit]??0} luggage={state.stage==="arrival"} role={state.operations ? roles[state.operations.role] ?? 'guest' : 'guest'} animation={world.motion} playbackRate={world.tour?(world.tour.paused||world.tour.done?0:world.visitRate):1} outfit={state.previewOutfit ?? state.outfit} shadow={!state.water && !state.interaction}>
         {state.operations?.role === 'housekeeper' && world.motion().state === 'PUSH_CART' && <Cart house />}
         {state.drink?.phase === 'held' && <group position={[.39, state.pose === 'sip' ? 1.13 : .81, .43]}>
           <Tube at={[0, .07, 0]} size={[.142,.21,.139]} color="#bd8157" />
@@ -130,7 +140,7 @@ function Staff({ role, at, facing = 0, world, panel, floor=1 }: { role: StaffLoo
       mobile.current.rotation.y = MathUtils.damp(mobile.current.rotation.y,progress > .03 ? Math.PI / 2 : facing,10,dt);
     }
     if (role === 'attendant' && world.get().floor === 5 && world.get().poolItem) {
-      const target = world.get().poolItem?.served ? [-5.83, 2.0] : [-4.62, 2.89];
+      const target = world.get().poolItem?.served ? [-10.7,-.97] : [-10.35,-.58];
       mobile.current.position.x = MathUtils.lerp(mobile.current.position.x, target[0], 1-Math.exp(-3.1*dt));
       mobile.current.position.z = MathUtils.lerp(mobile.current.position.z, target[1], 1-Math.exp(-3.1*dt));
       mobile.current.rotation.y = MathUtils.damp(mobile.current.rotation.y,-1.9,10,dt);
@@ -139,7 +149,8 @@ function Staff({ role, at, facing = 0, world, panel, floor=1 }: { role: StaffLoo
   const channel=serviceLines.find(point=>point.role===role&&point.floor===floor);
   const speaks = () => world.get().panel === panel && panel !== undefined||role==='desk'&&world.get().greeting==='reception'||
     !!channel&&world.speechBubble?.id===channel.id;
-  return <group name={role==='lifeguard'?'agent/A65':'post/'+role} position={at} rotation={[0, facing, 0]} scale={.84} ref={mobile}
+  return <group name={role==='lifeguard'?'agent/A65':'post/'+role} position={at} rotation={[0, facing, 0]} scale={.84} ref={mobile} userData={{aureliaStaff:floor!==5,role,shiftId:'service',staffId:channel?.id??role+'/'+floor,
+      anchorId:'service/'+floor+'/'+role,agent:channel?.agent}}
     onClick={channel&&world.get().observation?event=>{
       if(event.delta>5||!mobile.current)return;
       event.stopPropagation();
@@ -148,7 +159,7 @@ function Staff({ role, at, facing = 0, world, panel, floor=1 }: { role: StaffLoo
     }:undefined}>
     {world.get().management&&((role==='bell'||role==='door')&&world.get().greeting==='bow'||role==='desk'&&world.get().greeting==='reception')&&
       <Html center occlude position={[0,2.18,0]} pointerEvents="none" zIndexRange={[14,10]}>
-        <span style={{display:'-webkit-box',WebkitBoxOrient:'vertical',WebkitLineClamp:3,overflow:'hidden',width:208,borderRadius:16,padding:'8px 12px',background:'#FAF6F0',color:'#0F172A',font:'600 14px/1.35 system-ui'}}>
+        <span className="staff-greeting" style={{display:'-webkit-box',WebkitBoxOrient:'vertical',WebkitLineClamp:3,overflow:'hidden',width:208,borderRadius:16,padding:'8px 12px',background:'#FAF6F0',color:'#0F172A',font:'600 14px/1.35 system-ui'}}>
           {role!=='desk'?'Em chào '+world.managementGreeting+' ạ!':'Lễ tân chào '+world.managementGreeting+'. Chúc một ngày tốt lành!'}</span>
       </Html>}
     <Chibi role={role} grip={role==='house'?'cart':undefined}
@@ -218,7 +229,7 @@ function InteractionTargets({ world, state }: { world: Journey; state: Snapshot 
     housekeeper: [-7.25, 1.65, 1.79], care: [-6.8, 1.48, 2.47], lifeguard: [8.43, 1.53, .06],
     attendant: [-3.7, 1.53, 3.54], menu: [-3.09, 1.42, -2.81], refreshment: [-4.58, 1.42, -2.63],
     pillow: [-1.82, 1.27, -5.43], tea: [-.34, 1.28, -.08], espresso: [.46, 1.29, -.13],
-    concierge: state.floor === 1 ? [1.64, 1.42, -4.14] : [-1.59, 1.56, 1.36],
+    concierge: state.floor === 1 ? [-4.08, 1.42, -4.14] : [-1.59, 1.56, 1.36],
     security: [8.06, 1.55, 3.63],
     'day-services': [reception.counter[0], 1.59, reception.counter[1]], 'day-pass': [reception.counter[0], 1.59, reception.counter[1]],
     'roof-welcome': [lift.hall[0], 1.54, lift.hall[1]], 'tea-host': [roof.tea.host[0], 1.63, roof.tea.host[1]],
@@ -232,7 +243,7 @@ function InteractionTargets({ world, state }: { world: Journey; state: Snapshot 
     event.stopPropagation();
     const player = event.nativeEvent.target;
     if (player instanceof HTMLCanvasElement) player.focus({ preventScroll: true });
-    world.interact(item.id);
+    world.selectHotspot(item.id);
   }
   return <>
     {!state.panel&&!state.surface&&available.filter(item=>item.id==='staff-reader'||item.id==='lift-call').map(item=>{
@@ -260,7 +271,7 @@ function InteractionTargets({ world, state }: { world: Journey; state: Snapshot 
     {selected && !state.panel && !(state.management&&['doors','staff-reader','staff-board','staff-exit'].includes(selected.id)) && (state.stage !== 'cabin' || internal) && !['floor', 'rooftop','cutaway','exterior','overview'].includes(state.camera) &&
       <Html position={[selected.at[0], selected.at[1] + floorY + Math.min(.67, selected.size[1] / 2 + .23), selected.at[2]]}
         pointerEvents="auto" center zIndexRange={[30, 18]} className="sim-float">
-        <button type="button" className="sim-world-prompt" data-object={selected.id} onClick={() => world.interact(selected.id)}>
+        <button type="button" className="sim-world-prompt" data-object={selected.id} onClick={() => world.selectHotspot(selected.id)}>
           <kbd>E</kbd>{spotLabel(selected, t)}
         </button>
       </Html>}
@@ -294,28 +305,44 @@ function spotLabel(item: Spot, t: (text: string) => string) {
 export default function HotelScene({ world, state, low, roofPreview,remote,frontage,visibleFloor }: { visibleFloor:boolean; remote:boolean; frontage:boolean; world: Journey; state: Snapshot; low: boolean; roofPreview: boolean }) {
   const {language}=useLandingLanguage();
   const floor = roofPreview ? 5 : state.floor;
+  const {rfOpen}=useHotelShift();
   const watch=state.observation, cut=!!watch&&!(state.stage==='arrival'&&watch.local);
   const outside = state.stage === 'arrival' && !roofPreview&&!cut;
   const streetWalk = outside && state.camera==='exterior';
   const inRoom = roomZone(state) && !roofPreview;
   const suite=roomLevel(floor)?.room;
   const floorPlan=inRoom&&cut&&!watch.local;
+  // The detailed suite uses its own room coordinates. Do not draw
+  // the floor's gym, staff station or bar in the same local space.
+  const detailedSuite=inRoom&&!floorPlan&&(!!state.suiteId||!(state.roomId||state.management));
   const visits=useSyncExternalStore(counter.subscribe,counter.read).book?.arrivals;
-  const incoming=!!state.management&&guests(visits).some(v=>v.phase==='enter'||v.phase==='exit');
-  const inspect=cut&&!floorPlan&&inRoom&&!state.privacy&&!state.roomId&&!state.suiteId&&!!suite&&world.canInspectEmptyRoom?.(suite);
+  const incoming=!world.tour&&guests(visits).some(v=>v.phase==='enter'||v.phase==='exit');
+  const inspect=cut&&!floorPlan&&inRoom&&!state.privacy&&!(state.roomId||state.management)&&!state.suiteId&&!!suite&&world.canInspectEmptyRoom?.(suite);
   const y = level(floor).elevation;
   const surface = useThree((s) => s.gl.domElement);
-  const surfaceSize = useMemo<XYZ>(() => floor === 1 ? [25,.01,27] : [21.4,.01,21], [floor]);
+  const extension=floor===5?terraceFront-PLAN_BOUNDS.front:0;
+  const surfaceSize:XYZ=[level(floor).width,.01,level(floor).depth+extension];
   function walk(event: ThreeEvent<MouseEvent>) {
-    if (event.delta > 6 || roofPreview || surface.dataset.cameraDrag === 'true') return;
+    if (stairAt((event.point.x/SITE_SCALE),(event.point.z/SITE_SCALE)))return;
+    if (event.nativeEvent.defaultPrevented || event.delta > 6 || roofPreview || surface.dataset.cameraDrag === 'true') return;
     event.stopPropagation(); surface.focus({ preventScroll: true });
-    if((state.management||frontage&&event.point.z>=apronEdge)&&!world.canWalk(event.point.x,event.point.z))return;
-    world.walk([event.point.x, event.point.z]);
+    if((state.management||frontage&&(event.point.z/SITE_SCALE)>=apronEdge)&&!world.canWalk((event.point.x/SITE_SCALE),(event.point.z/SITE_SCALE)))return;
+    world.walk([(event.point.x/SITE_SCALE), (event.point.z/SITE_SCALE)]);
   }
   return <>
+    {!streetWalk&&<group position={[0,y,0]}>
+      {cut&&visibleFloor&&<DutyRoster floor={floor} world={world}/>}
+      {(floor===6||floor===7)&&<BanquetService world={world} floor={floor}/>}
+      {floor===7&&<WeddingCenter world={world}/>}
+      {!detailedSuite&&<>
+        <Interiors floor={floor}/>
+        <Amenities floor={floor} spaCut={roofPreview&&state.section==='cut'} winter={world.season==='Đông'} cut={cut}/>
+      </>}
+      {visibleFloor&&<MascotDieu world={world} floor={floor}/>}
+    </group>}
     {!streetWalk&&<Landing floor={floor} management={state.management} />}
-    {visibleFloor&&state.management&&(floor===1||floor===5||floorPlan||state.roomId&&!state.suiteId)&&
-      <group position={[0,y,0]}><VisitActors floor={floor} Cart={Cart} world={world}/></group>}
+    {visibleFloor&&(floor!==5||rfOpen)&&(floorPlan||!world.tour&&(state.management||!state.operations&&floor===1))&&(!inRoom||floorPlan||(state.roomId||state.management)&&!state.suiteId)&&
+      <group position={[0,y,0]}><VisitActors roster={floorPlan} floor={floor} Cart={Cart} world={world}/></group>}
     {floor === 1 && <>{!streetWalk&&<group position={[0, y, 0]}>
       <group position={[0,2.58,-.08]}>
         <Tube at={[0,.166,0]} size={[.072,.332,.072]} color="#b98e3b"/>
@@ -334,19 +361,19 @@ export default function HotelScene({ world, state, low, roofPreview,remote,front
     {frontage&&<><Staff role={state.management&&!visits?'bell':'door'} at={[1.6,.35,6.46]} facing={-.92} world={world} panel="doorman" />{!low && <Pedestrians world={world} />}</>}
     {floor === 1 && !streetWalk && <>
         <Staff role="desk" at={[reception.staff[0],y,reception.staff[1]]} world={world} panel="reception" />
-        <Staff role="attendant" at={[1.43,y,-4.25]} world={world} panel="concierge" />
+
         <Staff role="security" at={state.management?[3.44,y,3.63]:[8.06,y,3.63]} facing={-.8} world={world} panel="security" />
       </>}
     {inRoom && <group position={[0,y,0]}>
-      {floorPlan?<GuestFloor floor={floor}/>:state.roomId&&!state.suiteId?<RoomGallery floor={floor}/>:<>
+      {floorPlan?<GuestFloor floor={floor}/>:(state.roomId||state.management)&&!state.suiteId?<RoomGallery floor={floor}/>:<>
       <Corridor floor={floor} unlocked={state.door} world={world} />
-        <group visible={!cut||!!inspect}><Suspense fallback={null}><Suite floor={floor} state={state} /></Suspense></group></>}
-      <Staff floor={floor} role="house" at={[-7.25,0,1.79]} facing={.37} world={world} panel="housekeeper" />
+        <group visible={!cut||!!inspect}><Suspense fallback={null}><Suite world={world} floor={floor} state={state} /></Suspense></group></>}
+      <Staff floor={floor} role="house" at={state.suiteId||state.operations?[-7.25,0,1.79]:[8.76,0,-8.07]} facing={.37} world={world} panel="housekeeper" />
       {state.request?.phase === 2 && <Orb at={[-2.05, 1.98, 1.41]} size={[.16,.16,.16]} color="#ffcd8d" glow={.72} />}
       {state.request?.phase === 3 && <Box at={[-1.21,.25,1.78]} size={[.63,.21,.4]} color="#f9ecda" />}
     </group>}
     {inRoom&&cut&&!floorPlan&&<group position={[0,y,0]} name="privacy">
-      {(state.roomId&&!state.suiteId?paRooms.filter(r=>r.floor===floor).map(r=>r.rect):
+      {((state.roomId||state.management)&&!state.suiteId?paRooms.filter(r=>r.floor===floor).map(r=>r.rect):
         [inspect?[4.04,-4.6,3.68,4.44]:building.room.bounds,[-2.1,4.54,8.5,2.23]]).map(([x,z,w,d],i)=>
         <group key={i} name={'privacy/'+floor+'/'+i} position={[x,level(floor).height-.155,z]}>
           <Box at={[0,0,0]} size={[w,.12,d]} color="#967050"/>
@@ -356,36 +383,25 @@ export default function HotelScene({ world, state, low, roofPreview,remote,front
     </group>}
     {floor === 5 && <group position={[0,y,0]}>
       <Suspense fallback={null}><Rooftop world={world} state={state} low={low} /></Suspense>
-      <Staff floor={floor} role="lifeguard" at={[8.74,.53,.08]} facing={-.94} world={world} panel="lifeguard" />
-      <Staff floor={floor} role="attendant" at={[-3.94,0,3.65]} facing={.4} world={world} panel="attendant" />
+      {!state.poolClosed&&<><Staff floor={floor} role="lifeguard" at={[8.74,.53,.08]} facing={-.94} world={world} panel="lifeguard" />
+      <Staff floor={floor} role="attendant" at={[-10,0,.15]} facing={.4} world={world} panel="attendant" /></>}
       <Staff floor={floor} role="bartender" at={[roof.bar[0],0,-3.78]} world={world} panel="menu" />
     </group>}
-    {!streetWalk&&!state.operations&&<group position={[0,y,0]}><ServiceOffice world={world} floor={floor}/></group>}
-    {level(floor).kind==='executive' && state.management && <group position={[0,y,0]}>
+    {!streetWalk&&!state.operations&&<group position={[0,y,0]}><ServiceOffice world={world} floor={floor} cut={cut}/></group>}
+    {level(floor).kind==='executive' && (state.management||cut) && <group position={[0,y,0]}>
       <Suspense fallback={null}><ExecutiveFloor {...{world,state,low}} lang={language==='en'?'en':'vi'}/></Suspense>
     </group>}
-    {!streetWalk && floor !== 5 && !['floor','cutaway','overview'].includes(state.camera) && state.stage !== 'cabin' && <group position={[0,y,0]}>
-      {floor!==6&&!floorPlan&&<>
-        {[-1,1].map(dir=><Box key={dir} at={[dir*10.69,1.5,floor===1?.46:-.93]} size={[.16,3,floor===1?10.62:13.52]} color="#e0cba8"/>)}
-        {floor===1?[-1,1].map(dir=><Box key={dir} at={[dir*6.11,1.48,5.83]} size={[9.31,2.96,.12]} color="#d6c1a0"/>)
-          :<Box at={[0,1.37,5.67]} size={[21.4,2.74,.14]} color="#d6c1a0"/>}
-      </>}
-      <group name="ceiling" visible={!cut}>
-      <Box at={[0,level(floor).height - .19,building.centerZ]} size={[level(floor).width + .48,.20,level(floor).depth + .56]} color="#dec9a9" />
-      {[-6.5,-1.19,4.7].map((x) => <Box key={x} at={[x,level(floor).height - .33,building.centerZ]} size={[.12,.14,level(floor).depth - .53]} color="#9c6e49" />)}
-      </group>
+    {!streetWalk && !['floor','cutaway','overview'].includes(state.camera) && state.stage !== 'cabin' && <group position={[0,y,0]}>
+      <CoreShell floor={floor} world={world} cut={cut}/>
     </group>}
-    {!remote && !outside && !roofPreview && (level(floor).kind!=='executive'||!state.management||state.lift.phase!=='idle') && <ElevatorCabin world={world} state={state} />}
-    {!remote && !outside && !roofPreview && (floor===1 || state.management) &&
+    {!remote && !outside && !roofPreview && <ElevatorCabin world={world} state={state} />}
+    {!remote && !outside && !roofPreview && (floor===1 || state.management || state.checkedIn || state.dayPass) &&
       <Suspense fallback={null}><StaffElevator {...{world,state}} /></Suspense>}
     {!remote&&!roofPreview && <>
       {frontage&&<mesh name="Garden walk" position={[0,.094,gardenLawn[1]]} onClick={walk}>
         <boxGeometry args={[gardenLawn[2],.01,gardenLawn[3]]}/><meshBasicMaterial transparent opacity={0} depthWrite={false}/>
       </mesh>}
-      {state.management&&(floor===1||floor===6)&&<mesh position={floor===1?[-8.2,y+.035,-12.1]:[5.84,y+.1,8.08]} onClick={walk}>
-        <boxGeometry args={floor===1?[30.8,.02,14.3]:[8,.02,4.62]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} />
-      </mesh>}
-      <mesh position={[0,y+.008,floor===1 ? -.7 : -3.85]} onClick={walk}>
+      <mesh position={[0,y+.008,building.centerZ+extension/2]} onClick={walk}>
         <boxGeometry args={surfaceSize} /><meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
       {state.stage === 'roof' && !state.water && !state.panel && mayUse(state, 'pool') &&
@@ -403,12 +419,12 @@ export default function HotelScene({ world, state, low, roofPreview,remote,front
           ...world.routeGuide().map(([x, z]): XYZ => [x, y + .092, z])]} color="#d9b574" lineWidth={1.2} transparent opacity={.36} />
       </group>}
       {state.management&&state.camera!=='follow' ? state.cinematicShot===undefined && <Suspense fallback={null}><ManagerBody world={world} state={state} /></Suspense> : <Avatar world={world} state={state} />}
-      {state.management && (floor===1 || floor===5) && (state.managementTraffic ?? 0) > 0 && !outside && Array.from({ length: state.managementTraffic ?? 0 }, (_, index) =>
+      {state.management && (floor===1 || floor===5&&rfOpen) && (state.managementTraffic ?? 0) > 0 && !outside && Array.from({ length: state.managementTraffic ?? 0 }, (_, index) =>
         <group key={index} position={floor === 5 ? [-5.3+index*.72, y, 1.6] : [-5.8+index*.65,y,-.1]} scale={.74}>
-          <Chibi role="guest" animation={() => ({ state: index % 2 ? 'TALK' : 'IDLE' })} />
+          <Chibi role="guest" styleId={index+1} animation={() => ({ state: index % 2 ? 'TALK' : 'IDLE' })} />
         </group>)}
       {state.bell && <Bellboy world={world} />}
-      {!watch&&<InteractionTargets world={world} state={state} />}
+      {!watch&&!world.tour&&<InteractionTargets world={world} state={state} />}
     </>}
   </>;
 }

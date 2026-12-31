@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parents[3]
 api='http://127.0.0.1:15601/api/aurelia/'
 origin='http://127.0.0.1:15600'
 def session():
- s=requests.Session();s.trust_env=False;s.headers.update({'x-luxora-request':'1'})
+ s=requests.Session();s.trust_env=False;s.headers.update({'x-maisonan-request':'1'})
  return s
 def run(option):
  r=session().post(origin+'/'+option,headers={'Origin':origin,'X-Maison':'launcher'},timeout=90)
@@ -23,7 +23,7 @@ def count():
  const db=new PrismaClient({datasources:{db:{url:'file:'+require('path').resolve('.audit-demo/v6/demo.db').replaceAll('\\\\','/')}}});
  db.workspaceState.findUniqueOrThrow({where:{namespace:'aurelia/access'}}).then(r=>{
  const email=require('fs').readFileSync(0,'utf8');
- console.log(JSON.stringify(r.payload.accounts.$luxoraMap.filter(([,a])=>a.email===email).map(([,a])=>({phone:a.phone,country:a.country}))));
+ console.log(JSON.stringify((r.payload.accounts.$maisonanMap??r.payload.accounts.$luxoraMap).filter(([,a])=>a.email===email).map(([,a])=>({phone:a.phone,country:a.country}))));
  }).finally(()=>db.$disconnect())"""
  assert (root/'.audit-demo/v6/demo.db').is_file()
  return json.loads(subprocess.run(['node','-e',script],cwd=root,input=user['email'],text=True,capture_output=True,check=True).stdout)

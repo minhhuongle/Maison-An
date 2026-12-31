@@ -39,7 +39,7 @@ const area=offices.map(o=>{
  return {name:o.name,old,usable,ratio:usable/old,stations:o.stations};
 });
 const observer=new Journey();
-assert.equal(observer.observe({floor:0}),false);
+assert.equal(observer.observe({floor:0 as Floor}),false);
 observer.startManagement();
 const origin=JSON.stringify(observer.actor);
 for(let i=0;i<10;i++){
@@ -192,7 +192,7 @@ for(const rate of [1,2,3,485]){
 for(const rows of comparisons)assert.deepEqual(rows,comparisons[0]);
 // Two independent stores with byte-identical initial conditions. Use the same
 // clock inputs with and without the observer, including a reload during work.
-const saved=storage(),sessionKey='luxora.simulation.free.v3';
+const saved=storage(),sessionKey='maisonan.simulation.free.v3';
 start(535,saved);
 const seed=saved.getItem(sessionKey)!;
 assert.ok(seed);
@@ -205,7 +205,7 @@ const floorsFor=(pass:boolean)=>{
  guest.reset();guest.interact('entry');guest.interact('doors');
  guestWait(()=>guest.get().panel==='doorman');guest.closePanel();guestWait(()=>guest.get().stage==='lobby');
  guest.interact('staff-reader');assert.ok(guest.get().staffDenied);
- guest.dismissStaffMessage();assert.equal(guest.observe({floor:0}),false);
+ guest.dismissStaffMessage();assert.equal(guest.observe({floor:0 as Floor}),false);
  guest.interact('desk');guestWait(()=>guest.get().panel==='reception');
  guest.chooseScenario(pass?'day':'walk-in');
  if(pass)assert.equal(guest.issueDayPass('tea',2,'14:00'),false);
@@ -269,7 +269,7 @@ function replay(watch:boolean){
  const bind=()=>{
    gm.work=work(w);
    w.liftInUse=()=>gm.liftInUse();
-   if(watch)assert.ok(gm.observe({floor:0}));
+   if(watch)assert.ok(gm.observe(gm.localView()));
  };
  const fetch=globalThis.fetch;
  const samples=[];

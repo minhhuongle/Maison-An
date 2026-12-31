@@ -80,7 +80,7 @@ export function TouchpointsView({ data, busy, canWrite, act }: ViewProps<Touchpo
           </div>}
           {qrError && <p role="alert" className="text-rose-800">{t('Chưa tạo được mã QR.', 'Could not generate the QR code.')}</p>}
         </div>
-        {point && qr?.url === link && <figure className="flex flex-col items-center self-start rounded-xl border border-luxora-line bg-white p-3">
+        {point && qr?.url === link && <figure className="flex flex-col items-center self-start rounded-xl border border-maisonan-line bg-white p-3">
           <img src={qr.png} alt={t('Mã QR phục vụ', 'Service QR code')} width={200} height={200} />
           <figcaption className="text-sm font-semibold">{serviceLocationLabel(point.zone, point.label, t)}</figcaption>
         </figure>}
@@ -90,7 +90,7 @@ export function TouchpointsView({ data, busy, canWrite, act }: ViewProps<Touchpo
       <div className="grid gap-3 lg:grid-cols-2">
         {rows.map((row) => {
           const sla = slaLabel(row.dueAt, row.status === 'DONE' && row.updatedAt ? Date.parse(row.updatedAt) : now);
-          return <article key={row.id} className={'rounded-lg border p-3 text-sm ' + (sla.late && row.status !== 'DONE' ? 'border-rose-300 bg-rose-50' : 'border-luxora-line bg-white')}>
+          return <article key={row.id} className={'rounded-lg border p-3 text-sm ' + (sla.late && row.status !== 'DONE' ? 'border-rose-300 bg-rose-50' : 'border-maisonan-line bg-white')}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <strong className="flex items-center gap-2"><BellRing size={17} />{serviceActionLabel(row.action, t)}</strong>
               <span className={'font-semibold tabular-nums ' + (sla.late ? 'text-rose-800' : 'text-emerald-800')}>

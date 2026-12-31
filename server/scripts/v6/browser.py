@@ -80,7 +80,7 @@ def test(driver):
   ctx.clear_cookies()
   page.goto(base+'/login')
   l('[name=email]').fill(people[i]['email']);l('#auth-password').fill(people[i]['password']);l('[name=remember]').check()
-  l('form button.luxora-primary').click()
+  l('form button.maisonan-primary').click()
   l('aside').first.wait_for();page.reload();l('aside').first.wait_for()
   txt=l('aside').first.inner_text()
   print(people[i]['ref'],'PMS reload', 'accounts', 'Quản trị Tài khoản' in txt, 'front', 'Lễ tân' in txt,flush=True)

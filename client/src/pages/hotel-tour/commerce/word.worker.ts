@@ -90,7 +90,7 @@ function report(c:Cut){
  if(!c.work.meetings.length&&!c.work.signals.length)body.push(para('Chưa ghi nhận cuộc họp hoặc bàn giao.'));
  const section='<w:sectPr><w:headerReference w:type="default" r:id="head"/><w:footerReference w:type="default" r:id="foot"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1190" w:bottom="1160" w:left="1000" w:right="1000" w:header="640" w:footer="620" w:gutter="0"/></w:sectPr>';
  const doc='<w:document xmlns:w="'+main+'" xmlns:r="'+rel+'"><w:body>'+body.join('')+section+'</w:body></w:document>';
- const header='<w:hdr xmlns:w="'+main+'"><w:p>'+run(identity.group.toUpperCase()+'   /   '+identity.hotel.toUpperCase(),19,navy,true)+run('                     MAISON AN',19,gold,true)+'</w:p></w:hdr>';
+ const header='<w:hdr xmlns:w="'+main+'"><w:p>'+run(identity.group.toUpperCase()+'   /   '+identity.hotel.toUpperCase(),19,navy,true)+'</w:p></w:hdr>';
  const footer='<w:ftr xmlns:w="'+main+'"><w:p>'+run('Dữ liệu minh họa     /     '+code+'                Trang ',17)+
   '<w:fldSimple w:instr="PAGE"/>'+run(' / ',17)+'<w:fldSimple w:instr="NUMPAGES"/></w:p></w:ftr>';
  const relationship=(id:string,type:string,target:string)=>'<Relationship Id="'+id+'" Type="'+rel+'/'+type+'" Target="'+target+'"/>';

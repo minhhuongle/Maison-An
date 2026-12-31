@@ -136,7 +136,7 @@ def main(pw,url,film=False):
    proof.scroll_into_view_if_needed();proof.locator('summary').click()
    at(19);section.locator('[data-handover] summary').click()
    at(22);section.locator('[data-defer]').first.click()
-   assert p.evaluate("JSON.parse(localStorage['luxora.simulation.free.v3']).followUps?.length") == 1
+   assert p.evaluate("JSON.parse(localStorage['maisonan.simulation.free.v3']).followUps?.length") == 1
    at(24);section.locator('[data-defer]').first.hover()
    at(26)
    print('scene captured',flush=True)

@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { landingCopy, type LandingLanguage } from './landingCopy';
 import { tourCopy } from './tourCopy';
 
-const storageKey = 'luxora-landing-language';
+const storageKey = 'maisonan-landing-language';
 const LandingContext = createContext({ language: 'vi' as LandingLanguage, setLanguage: (_next: LandingLanguage) => {} });
 
 export function LandingLanguageProvider({ children }: { children: ReactNode }) {

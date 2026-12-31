@@ -16,7 +16,7 @@ class Local(SimpleHTTPRequestHandler):
     def log_message(self,*args):
         pass
     def do_GET(self):
-        if self.path in ('/aurelia-saigon','/luxora'):
+        if self.path in ('/aurelia-saigon','/maisonan'):
             self.path+='/index.html'
         super().do_GET()
 

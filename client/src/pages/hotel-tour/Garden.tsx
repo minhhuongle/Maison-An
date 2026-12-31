@@ -6,7 +6,8 @@ import {
   Object3D, PlaneGeometry, SphereGeometry, TubeGeometry, QuadraticBezierCurve3, Vector3,
 } from 'three';
 import { fixtures } from './building';
-import { borders, gardenBench, gardenLawn, gardenPaths, lanterns, shadeTrees } from './gardenLayout';
+import {gardenPool} from './estate';
+import {benches} from './hospitalityRoutes';
 import { lighting, type Lighting } from './showcaseState';
 import { seeded, surfaceTexture, tileGround } from './gardenMaterials';
 import type { Journey } from './journey';
@@ -83,8 +84,20 @@ export function createGarden(low:boolean,forecourt:boolean) {
     paving.push([x,y-.04,z,w,.08,d,white]);
   }
   function tree(x:number,z:number,h:number,y=.056) {
+    // Keep the entire crown clear of glazing and the ground floor.
+    if(z<7.6&&Math.abs(x)<14.8){
+      if(z>5.7)z=Math.max(z,6.08+h*.47);
+      else x=Math.sign(x)*Math.max(Math.abs(x),13.29+h*.47);
+    }
     const r=h*.19;
     solid.push([x,y+h*.34,z,h*.069,h*.71,h*.069,wood]);
+    for(let i=0;i<5;i++){
+      const a=i*2.4+x+z;
+      solid.push([x+Math.sin(a)*.15,y+.12,z+Math.cos(a)*.15,.085,.18,.47,wood,a]);
+      for(let j=1;j<=4;j++){
+        solid.push([x+Math.sin(a)*j*.047*h,y+h*(.32+j*.068),z+Math.cos(a)*j*.047*h,.043*h,.123*h,.053*h,wood,a]);
+      }
+    }
     shadow(x+.28,z-.25,y+.009,h*.97,h*.75);
     shadow(x,z,y+.012,h*.38,h*.34);
     for(let i=0;i<8;i++){
@@ -124,73 +137,51 @@ export function createGarden(low:boolean,forecourt:boolean) {
     for(let j=0;j<2;j++)solid.push([x,.706+j*.198,z-dir*.25,1.93,.16,.08,'#aa6d3c']);
     shadow(x,z,.096,2.65,1.41);
   }
-  // Extend the central stone walk past the original edge of the drop-off.
-  // Public planting stays outside the PA01 playable rectangle.
-  turf(...gardenLawn);
-  for(const [x,z,w,d] of gardenPaths)path(x,z,w,d,d>5?.092:.083);
-  turf(0,24.22,91,3.91);
-  path(0,22.97,91,1.32);
-  for(let i=-3;i<=3;i++)path(13*i,24.22,2.18,3.91,.089);
+  // Granite apron and a pedestrian strip on each side of the loading bay.
+  path(0,14.51,28,5.98,.079);
   for(const side of sides){
-    for(const [x,z,k] of lanterns)lamp(side*x,z,.056,k);
-    for(const [x,z,w,d] of borders)hedge(side*x,z,w,d,true);
-    for(const [x,z,h] of shadeTrees)tree(side*x,z,h);
-    seat(side*gardenBench[0],gardenBench[1],1);
-    for(let i=0;i<3;i++) {
-      const mid=side*(i*13+6.5);
-      tree(mid-side*2.9,24.53,2.84+random()*.62);
-      tree(mid+side*2.75,24.87,2.75+random()*.55);
-      hedge(mid,25.62,4.73,.45,true);
-      seat(mid,24.08,-1);
-      lamp(mid+side*4.43,23.88,.056,1.26);
+    const x=side*16.22;
+    for(const [z,d] of [[-16.91,8.5],[-1.47,7.2],[7.96,9.12]]){
+      turf(x,z,4.53,d);
+      for(let j=0;j<Math.floor(d/.71);j++)path(side*15.26,z-d/2+.39+j*.71,1.32,.665,.085);
     }
-    // Side gardens beyond the two side streets.
-    const x=side<0?-23.04:25.28;
-    const midZ=side<0?9.49:5.08,length=side<0?16.16:24.98,width=side<0?3.59:7.96;
-    turf(x,midZ,width,length);
-    path(x,midZ,1.32,length);
-    path(x,4,width,1.51,.087);
-    for(const k of sides)for(let i=0;i<5;i++){
-      const z=side<0&&k>0&&i===0?-3.34:i*4.49-5.01;
-      if(Math.abs(z-4)<1||side<0&&z<1)continue;
-      tree(x+k*(side<0?1.28:2.31),z,3.35+.81*random());
+    if(side<0)path(-15.26,-8.92,1.39,7.77,.092);
+    for(const z of benches){
+      seat(x,z,1);
+      path(x,z+.86,2.45,.7,.083);
+      lamp(side*17.69,z+.56,.067,1.37);
+      hedge(x,z-.73,2.53,.5,true);
+      tree(side*17.46,z-.91,2.93+random()*.56);
     }
-    for(const z of [-2.4,10.55]) {
-      if(side<0&&z<1)continue;
-      hedge(x-(side<0?1.29:2.01)*side,z,.54,3.58);
-      lamp(x+1.02*side,z,.056,1.56);
+    for(const z of [5.3,8.61,11.4])tree(side*17.35,z,3.11);
+    for(const z of [-21.8,-19.8,6.9,11.3])lamp(side*14.23,z,.07);
+    for(let j=0;j<4;j++){
+      tree(side*(5+j*1.79),26.46,2.21+j*.18);
+      hedge(side*(5+j*1.79),25.15,1.68,.56,true);
     }
-    // Verge between the hotel boundary and the street.
-    for(const z of [-6.7,-1,4.36,7.42]){
-      // Leave both curb cuts open, including the exit round the fountain.
-      // The rear west offices reach x=-23.6 and start at z=-4.96.
-      const verge=side===-1&&z< -4?-3.68:z;
-      hedge(side*13.98,verge,.49,z>7?1.64:verge!==z?1.82:3.9,true,.052);
-      tree(side*13.98,verge,2.45+random()*.52,.052);
-    }
+    lamp(3.3*side,22.86,.08,1.33);
+    lamp(9.14*side,21.85,.08,1.48);
   }
   // River walk, keeping the rear service road and its door clear.
-  turf(10.72,-16.61,6.72,5.72);
-  path(10.72,-16.84,6.72,1.44);
-  for(const x of [8.86,12.45])tree(x,-15.07,3.51);
+  for(const x of [-14.04,14.04])tree(x,-16.86,3.15);
   for(const x of [-40,-35,36,41])tree(x,-18.21,3.4);
   if(forecourt) {
-    const [fx,fz,fw,fd]=fixtures.arrival[0];
+    const [fx,fz,fw,fd]=[...gardenPool,2.82,1.55];
     // Continuous surface underneath the PA01 carpet, flush with the vehicle lane.
     path(0,10.23,4.55,3.82,.055);
     for(const side of sides){
       // Respect the footprint of the existing palms. Paths finish at the old carpet and portico.
       turf(side*8.74,6.62,9.8,1.49,.057);
       path(side*8.675,7.9,9.76,1.04,.084);
-      hedge(side*5.36,5.91,2.38,.36,true);
-      hedge(side*8.34,5.91,2.14,.37,true);
-      hedge(side*11.63,5.91,1.66,.37,true);
+      hedge(side*5.36,6.53,2.38,.36,true);
+      hedge(side*8.34,6.53,2.14,.37,true);
+      if(side<0)hedge(side*11.63,6.53,1.66,.37,true);
       tree(side*9.77,5.91,2.7,.057);
-      tree(side*12.83,6.7,3.13,.057);
+      if(side<0)tree(side*12.83,6.7,3.13,.057);
       for(const x of [6.46,10.42])shadow(x*side,6.61,.074,2.49,1.38);
-      for(const x of [3.9,6.6,11.3])lamp(x*side,7.61,.086,.87,true);
-      for(let i=0;i<2;i++)solid.push([side*(11.28+i*1.22),.057,-.38,.086,.056,15.8,'#dac397']);
-      for(const z of [-6,-1.8,2.5,5.5])lamp(side*12.44,side===-1&&z===-6?-4.35:z,.07);
+      for(const x of side<0?[3.9,6.6,11.3]:[3.9,6.6])lamp(x*side,7.61,.086,.87,true);
+      solid.push([side*13.42,.057,-.38,.086,.056,15.8,'#dac397']);
+      for(const z of [-5.1,-1.8,5.5])lamp(side*13.58,z,.07);
       solid.push([side*2.31,.047,10.23,.065,.014,3.66,brass]);
       pools.push([side*1.04,.061,9.36,3.22,1,3.4,'#ffca75']);
       for(const z of [6.19,8.65])halos.push([side*2.32,2.23,z,1.24,1.12,1,'#ffbb64']);
@@ -213,10 +204,10 @@ export function createGarden(low:boolean,forecourt:boolean) {
   batch(root,'Promenade',new BoxGeometry(),paving,stone);
   const woodwork=batch(root,'Garden furniture',new BoxGeometry(),solid,new MeshStandardMaterial({roughness:.82}));
   woodwork.castShadow=true;
-  const leaves=new MeshStandardMaterial({roughness:.95,flatShading:true});
+  const leaves=new MeshStandardMaterial({roughness:.95,flatShading:false});
   const subject=new Vector3();
   plantWind(leaves,clock,subject);
-  const trees=batch(root,'Shade trees',new IcosahedronGeometry(1,low?0:1),canopy,leaves);
+  const trees=batch(root,'Shade trees',new SphereGeometry(1,8,6),canopy,leaves);
   trees.castShadow=true;
   const planting=low?beds.concat(flowers.filter((_,i)=>i%3===0)):beds.concat(flowers);
   batch(root,'Flower beds',new IcosahedronGeometry(1,0),planting,new MeshStandardMaterial({roughness:.96,flatShading:true}));
@@ -262,7 +253,7 @@ export function createGarden(low:boolean,forecourt:boolean) {
 }
 
 function fountain(root:Group,low:boolean){
-  const [x,z,w,d]=fixtures.arrival[0];
+  const [x,z,w,d]=[...gardenPool,2.82,1.55];
   const streams=low?6:10;
   const geometry=new BufferGeometry(),vertices:number[]=[];
   const arcs:QuadraticBezierCurve3[]=[];
@@ -295,6 +286,8 @@ function fountain(root:Group,low:boolean){
   };
 }
 
+import {SITE_SCALE} from './building';
+import {colourGarden} from './foliage';
 export function Garden({world,preset,low,forecourt,trackGuest}:{world:Journey;preset:Lighting;low:boolean;forecourt:boolean;trackGuest:boolean}){
   const garden=useMemo(()=>createGarden(low,forecourt),[low,forecourt]);
   const reduced=useMemo(()=>matchMedia('(prefers-reduced-motion: reduce)'),[]);
@@ -302,11 +295,12 @@ export function Garden({world,preset,low,forecourt,trackGuest}:{world:Journey;pr
   const previous=useMemo(()=>({time:-1}),[garden]);
   useFrame(()=>{
     const [x,z]=world.actor.at;
-    garden.subject.set(x,trackGuest?world.actor.y+.8:0,z);
+    garden.subject.set(x*SITE_SCALE,trackGuest?world.actor.y+.8:0,z*SITE_SCALE);
     const seconds=reduced.matches?0:world.staffSeconds;
     if(previous.time===seconds)return;
     previous.time=seconds;garden.advance(seconds);
   });
+  useLayoutEffect(()=>colourGarden(garden.root,world.season),[garden,world.season]);
   useLayoutEffect(()=>{garden.mix(lighting[preset].amber);},[garden,preset]);
   return <primitive object={garden.root}/>;
 }

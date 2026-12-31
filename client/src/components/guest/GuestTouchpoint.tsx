@@ -39,8 +39,8 @@ export function GuestTouchpoint({ preview, token }: { preview: boolean; token: s
       <p className="mb-4 text-sm text-slate-600">{point.property}</p>
       <div className="grid gap-2">
         {point.actions.map((action) => <button key={action} type="button" disabled={Boolean(sending)}
-          className="flex min-h-12 items-center gap-3 rounded-xl border border-luxora-line bg-white p-3 text-left text-sm font-semibold text-luxora-navy hover:border-luxora-gold disabled:opacity-60"
-          onClick={() => void send(action)}><BellRing size={17} className="text-luxora-gold" />{serviceActionLabel(action, t)}</button>)}
+          className="flex min-h-12 items-center gap-3 rounded-xl border border-maisonan-line bg-white p-3 text-left text-sm font-semibold text-maisonan-navy hover:border-maisonan-gold disabled:opacity-60"
+          onClick={() => void send(action)}><BellRing size={17} className="text-maisonan-gold" />{serviceActionLabel(action, t)}</button>)}
       </div>
     </Panel>
     {sending && <p role="status" className="text-sm">{t('Đang gửi yêu cầu…', 'Sending your request…')}</p>}

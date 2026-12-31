@@ -13,3 +13,9 @@
 **/DEMO_ACCOUNTS.local.md
 **/backups
 **/*.tsbuildinfo
+**/.dev.vars*
+**/mail.env*
+**/*.p12
+**/*.pfx
+**/*credentials*.json
+**/service-account*.json

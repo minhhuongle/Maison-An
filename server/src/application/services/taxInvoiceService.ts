@@ -20,7 +20,7 @@ type Blocker = 'NO_ISSUER' | 'SELLER' | 'BUYER_ADDRESS' | 'VAT' | 'NO_ITEMS';
 const rate = (value: unknown): number | null => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100 ? value : null;
 function sellerSettings(property: Property): SellerConfig {
   try {
-    const configs = JSON.parse(process.env.LUXORA_INVOICE_PROPERTIES || '{}');
+    const configs = JSON.parse(process.env.MAISONAN_INVOICE_PROPERTIES || '{}');
     const config = configs?.[property.id] ?? configs?.[property.code];
     return config && typeof config === 'object' ? config : {};
   } catch { return {}; }
@@ -28,8 +28,8 @@ function sellerSettings(property: Property): SellerConfig {
 
 function bridge() {
   try {
-    const url = new URL(process.env.LUXORA_INVOICE_BRIDGE_URL || '');
-    const token = process.env.LUXORA_INVOICE_BRIDGE_TOKEN?.trim();
+    const url = new URL(process.env.MAISONAN_INVOICE_BRIDGE_URL || '');
+    const token = process.env.MAISONAN_INVOICE_BRIDGE_TOKEN?.trim();
     return url.protocol === 'https:' && !url.username && !url.password && token ? { url, token } : undefined;
   } catch { return undefined; }
 }

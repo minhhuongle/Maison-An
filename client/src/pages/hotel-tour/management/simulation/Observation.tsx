@@ -1,7 +1,8 @@
+import {hallNames} from '../../estate';
 import {NavigationMap} from '../../NavigationMap';
-import {TourMusicButton} from '../../music/TourMusic';
+
 import {useEffect,useState} from 'react';
-import {Eye} from 'lucide-react';
+
 import type {Journey,Snapshot,View} from '../../journey';
 import {physicalFloor} from '../../building';
 import {staffDestinations} from '../../executiveLayout';
@@ -13,7 +14,7 @@ import {person} from './staffDirectory';
 import {posts} from './servicePosts';
 import {nameOf,type Workspace} from './workspace';
 import { useLandingLanguage } from '../../../../i18n/LandingLanguageContext';
-type Props={world:Journey;state:Snapshot;board:Workspace;focusCanvas:()=>void;disabled:boolean};
+type Props={setSeason:(s:Journey['season'])=>void;world:Journey;state:Snapshot;board:Workspace;focusCanvas:()=>void;disabled:boolean};
 export function Observation({world,state,board,focusCanvas,disabled}:Props){
   const [panel,open]=useState(''),[notice,warn]=useState('');
   const [filter,choose]=useState('');
@@ -36,7 +37,7 @@ export function Observation({world,state,board,focusCanvas,disabled}:Props){
     document.addEventListener('keydown',key,true);
     return()=>document.removeEventListener('keydown',key,true);
   });
-  if(!v)return <div><button className="oa-open" data-observe title="Góc nhìn Thượng đế · G" onClick={toggle}><Eye size={17}/> {t('Quan sát')}</button>{notice&&<small role="status">{notice}</small>}</div>;
+  if(!v)return <div><button className="oa-open" data-observe title={en?'Free observation · G':'Góc nhìn Thượng đế · G'} onClick={toggle}>{en?'Free view':'Quan sát tự do'}</button>{notice&&<small role="status">{notice}</small>}</div>;
   const {floor,room,trip,point,id,task,post}=resolveView(w,v);
   const checks=w?.posts?.filter(row=>Math.floor(row.start/1440)===Math.floor(board.data.minute/1440))??[];
   const check=checks.find(row=>row.actor===id);
@@ -65,7 +66,7 @@ export function Observation({world,state,board,focusCanvas,disabled}:Props){
       </button>}
     <div className="oa-floors">
       <b>Flycam</b>
-      <TourMusicButton/>
+
       <button data-active-team aria-expanded={panel==='active'} onClick={()=>open(panel==='active'?'':'active')}>
         {en?'Active staff':'Nhân viên đang hoạt động'}
       </button>
@@ -87,18 +88,20 @@ export function Observation({world,state,board,focusCanvas,disabled}:Props){
       </aside>}
       
       <button className="oa-open" data-return onClick={toggle}>{t('Trở về Giám đốc')}</button>
-      <button onClick={()=>watch(world.localView())}>Vị trí GM</button>
-      <button aria-pressed={!!v.top} onClick={()=>watch({...v,top:!v.top,close:false})}>Nhìn từ trên</button>
-      {actor&&<button aria-pressed={!!v.close} onClick={()=>watch({...v,close:!v.close,top:false})}>Cận cảnh</button>}
-      <button aria-pressed={!!v.full} onClick={()=>watch({floor:0,full:true})}>Toàn cảnh</button>
-      {([0,...staffDestinations] as const).map(f=><button key={f} aria-pressed={floor===f&&!v.full} data-watch-floor={f} onClick={()=>watch({floor:f})}>{!f?'Tách tầng':f===5?'RF':'T'+physicalFloor[f]}</button>)}
+      <button onClick={()=>watch(world.localView())}>{en?'GM position':'Vị trí GM'}</button>
+      <button aria-pressed={!!v.top} onClick={()=>watch({...v,top:!v.top,close:false})}>{en?'Top view':'Nhìn từ trên'}</button>
+      {actor&&<button aria-pressed={!!v.close} onClick={()=>watch({...v,close:!v.close,top:false})}>{en?'Close-up':'Cận cảnh'}</button>}
       <button data-watch-map aria-expanded={panel==='map'} onClick={()=>open(panel==='map'?'':'map')}>{t('Sơ đồ')}</button>
       <button onClick={()=>watch({...v,revision:(v.revision??0)+1})}>{t('Vừa khung')}</button>
       <button aria-pressed={v.labels!==false} onClick={()=>watch({...v,labels:v.labels===false})}>{t('Nhãn')}</button>
     </div>
     <div className="oa-options">
-      <select aria-label="Phòng ban" value={room??''} onChange={e=>watch({floor,room:e.target.value?Number(e.target.value):undefined})}>
-        <option value="">{t('Phòng ban')}</option>{offices.map(o=><option key={o.index} value={o.index}>{o.name}</option>)}
+      <select aria-label="Phòng ban" value={v.hall!==undefined?'hall'+v.hall:room??''} onChange={e=>{
+          const value=e.target.value;
+          watch(value.startsWith('hall')?{floor:7,hall:value==='hall0'?0:1}:{floor,room:value?Number(value):undefined});
+        }}>
+        <option value="">{t('Phòng ban')}</option>
+        {hallNames.map((name,i)=><option key={name} value={'hall'+i}>T3 · Lễ đường {name}</option>)}{offices.map(o=><option key={o.index} value={o.index}>{o.name}</option>)}
       </select>
       <select aria-label="Theo người" value={v.person??''} onChange={e=>watch({floor,person:e.target.value})}>
         <option value="">{t('Theo người')}</option>
@@ -120,7 +123,7 @@ export function Observation({world,state,board,focusCanvas,disabled}:Props){
       <button onClick={()=>open(panel==='events'?'':'events')}>{t('Xem hoạt động Agent')}</button>
       <button onClick={()=>open(panel==='report'?'':'report')}>{t('Báo cáo 17:00')}</button>
     </div>
-    <div className="oa-status" role="status"><div className="oa-plan"><NavigationMap state={state} world={world} mapFloor={floor||state.floor} compact/></div><b>{floor===5?'RF':floor?'T'+physicalFloor[floor]:'Aurelia'} · {stageAt(now)} · {here?.name??(floor?'Tầng '+physicalFloor[floor]:'Toàn khách sạn')}</b>
+    <div className="oa-status" role="status"><button className="oa-plan" aria-label="Mở bản đồ" onClick={()=>open(panel==='map'?'':'map')}><NavigationMap state={state} world={world} mapFloor={floor||state.floor} compact/></button><b>{floor===5?'RF':floor?'T'+physicalFloor[floor]:'Aurelia Grand Saigon'} · {stageAt(now)} · {here?.name??(floor?'Tầng '+physicalFloor[floor]:'Toàn khách sạn')}</b>
       {trip&&point?<span>{nameOf(trip.actor)} · {trip.title} · {point.label} {trip.waiting?'· Chờ '+trip.waiting+' phút':''}</span>:
         v.station?<span>{v.station.label}</span>:
         post?<span>{person(post.id)?.name} · {post.area} · {now%1440>=post.end?'Hết ca · ':''}{check?.summary}</span>:
@@ -132,12 +135,13 @@ export function Observation({world,state,board,focusCanvas,disabled}:Props){
     {panel&&panel!=='active'&&<section className="oa-sheet" aria-label="Chi tiết vận hành">
       <button className="oa-close" onClick={()=>open('')}>{t('Đóng')}</button>
       {panel==='map'?<>
+        <NavigationMap state={state} world={world} mapFloor={floor||state.floor} survey/>
         <h3>Vị trí nhân viên · {stageAt(now)}</h3>
         {staffDestinations.map(f=>{
           const onFloor=jobs.filter(j=>offices[employee(j.owner)!.room].floor===f&&!j.delivered);
           const pending=onFloor.filter(j=>j.reason||j.status==='waiting').length;
           return <div key={f} className="oa-map-row">
-            <button onClick={()=>watch({floor:f})}>{f===5?'RF':'T'+physicalFloor[f]} · {onFloor.length-pending} đang làm · {pending} chờ</button>
+            <strong>{f===5?'RF':'T'+physicalFloor[f]} · {onFloor.length-pending} đang làm · {pending} chờ</strong>
             {offices.filter(o=>o.floor===f).map(o=><article key={o.index}>
               <button onClick={()=>watch({floor:f,room:o.index})}>{o.name}</button>
               {workforce.filter(p=>p.room===o.index).map(p=><button key={p.id} title={p.name+' · '+p.skill} onClick={()=>watch({floor:f,person:p.id})}>

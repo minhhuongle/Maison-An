@@ -30,7 +30,7 @@ if (command === 'seed') {
   if (!existsSync(database)) throw new Error('Chạy seed:demo trước khi dùng khôi phục cục bộ.');
   call([tsx, resolve(audit, 'recoverGuest.ts'), ...process.argv.slice(3)]);
 } else if (command === 'start') {
-  if (!existsSync(database)) throw new Error(process.env.LUXORA_AUDIT_RUN==='v6'?'Chưa có bản sao V6. Kiểm tra audit:v6 và provision:v6 theo README.':'Chạy seed:demo trước khi mở giao diện demo.');
+  if (!existsSync(database)) throw new Error(process.env.MAISONAN_AUDIT_RUN==='v6'?'Chưa có bản sao V6. Kiểm tra audit:v6 và provision:v6 theo README.':'Chạy seed:demo trước khi mở giao diện demo.');
   const services = [
     spawn(process.execPath, backendArgs, { cwd: server, env, stdio: 'inherit', windowsHide: true }),
     spawn(process.execPath, [vite, '--host', 'localhost', '--port', String(uiPort), '--strictPort'], { cwd: client, env, stdio: 'inherit', windowsHide: true }),

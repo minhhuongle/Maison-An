@@ -42,7 +42,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Static,directory=str(dist))) as
  def click(s):l(s).first.click()
  def center():l('.sim-stage').evaluate('(e)=>e.scrollIntoView({block:"center",behavior:"instant"})')
  def state():
-  return p.evaluate("""()=>{const x=JSON.parse(localStorage.getItem('luxora.simulation.free.v3')); const w=x.shift.work;
+  return p.evaluate("""()=>{const x=JSON.parse(localStorage.getItem('maisonan.simulation.free.v3')); const w=x.shift.work;
     return {at:x.minute, clock:x.minute%1440, meetings:x.meetings.length,
       jobs:w.tasks.length, closed:w.tasks.filter(j=>j.delivered).length,
       progress:w.tasks.reduce((n,j)=>n+j.progress,0),events:x.shift.journal.length,
@@ -128,7 +128,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Static,directory=str(dist))) as
    room(7);mark('marketing')
   if lunch:
    def watch_until(target):
-    p.wait_for_function("m=>JSON.parse(localStorage.getItem('luxora.simulation.free.v3')).minute%1440>=m",arg=target)
+    p.wait_for_function("m=>JSON.parse(localStorage.getItem('maisonan.simulation.free.v3')).minute%1440>=m",arg=target)
    seek(718);watch_until(719);mark('before')
    watch_until(721);pause=mark('out')
    watch_until(728);rest=mark('rest')
@@ -190,7 +190,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Static,directory=str(dist))) as
    click('.oa-options button:last-child')
    select=l('[aria-label="Kỳ báo cáo"]')
    select.select_option(index=1);mark('day2')
-   data=p.evaluate("""()=>{const s=JSON.parse(localStorage.getItem('luxora.simulation.free.v3')).shift;return {work:s.work,journal:s.journal}}""")
+   data=p.evaluate("""()=>{const s=JSON.parse(localStorage.getItem('maisonan.simulation.free.v3')).shift;return {work:s.work,journal:s.journal}}""")
    (ev/'final-two-days.json').write_text(json.dumps(data,ensure_ascii=False,indent=1),encoding='utf8')
    assert len(data['work']['days'])==2
    assert not calls and not errors

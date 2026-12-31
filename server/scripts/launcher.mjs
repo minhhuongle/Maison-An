@@ -5,14 +5,14 @@ import {resolve} from 'node:path';
 import {createConnection} from 'node:net';
 import {setTimeout as wait} from 'node:timers/promises';
 
-process.env.LUXORA_AUDIT_RUN='v6';
+process.env.MAISONAN_AUDIT_RUN='v6';
 const {root,client,server,apiPort,uiPort,isolatedEnv,database,ensureSandbox,backendArgs}=await import('./system-audit/paths.mjs');
 const origin='http://127.0.0.1:15600';
 const vite=resolve(root,'node_modules/vite/bin/vite.js');
 const ui='http://localhost:'+uiPort;
 const sim='http://127.0.0.1:14602';
 const api='http://127.0.0.1:'+apiPort;
-const links={pms:ui+'/luxora',hotel:ui+'/aurelia-saigon',sim:sim+'/showcase.html#trai-nghiem-3d'};
+const links={pms:ui+'/maisonan',hotel:ui+'/aurelia-saigon',sim:sim+'/showcase.html#trai-nghiem-3d'};
 const owned=new Map();
 let locked=false;
 const get=async(url,json=false)=>{

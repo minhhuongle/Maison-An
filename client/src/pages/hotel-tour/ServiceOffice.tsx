@@ -16,8 +16,8 @@ import {Label} from './BuildingInterior';
 
 // Personnel are fictional. The same hotel clock drive the phone and the floor.
 import {LoadingBay} from './LoadingBay';
-import { departments,rearWalls,linkWalls,staffBlock } from './pa01';
-import {level,storyBuilding,executiveFloor,type Floor} from './building';
+import { departments,rearWalls } from './pa01';
+import {level,type Floor} from './building';
 import {OfficeScene} from './OperationsScene';
 function SlidingDoor({world,x,z,turn=false,staff=false}:{world:Journey;x:number;z:number;turn?:boolean;staff?:boolean}){
   const leaf=useRef<Group>(null),id='door/'+x.toFixed(2)+'/'+z.toFixed(2);
@@ -47,24 +47,13 @@ function SlidingDoor({world,x,z,turn=false,staff=false}:{world:Journey;x:number;
       <Label text="ACCÈS · THẺ NHÂN VIÊN" at={[0,2.34,.08]} width={1.53} height={.19}/></>}
   </group>
 }
-export function ServiceOffice({world,floor}:{world:Journey;floor:Floor}){
-  const cut=!!world.get().observation;
-  const [cx,cz,w,d]=staffBlock;
-  const lobby=floor===1, height=level(floor).height, {lift,staffLift}=storyBuilding;
+export function ServiceOffice({world,floor,cut}:{world:Journey;floor:Floor;cut:boolean}){
+  const lobby=floor===1, height=level(floor).height;
   return <group>
-    <Box at={[9.17,-.116,-8.05]} size={[3.24,.22,5.2]} color="#bba588"/>
-    {!lobby&&floor!==5&&<Box visible={!cut} at={[9.17,height-.18,-8.05]} size={[3.24,.18,5.2]} color="#ebdabc"/>}
-    {(lobby?rearWalls:linkWalls).map(([x,z,w,d],i)=><Box key={i} name={'wall/'+floor+'/'+i} at={[x,height/2,z]} size={[w,height,d]} color={i%2?'#e5d5b9':'#d3be9c'}/>)}
-    {floor===executiveFloor&&<Box at={[lift.x,2.25,lift.z]} size={[2.02,4.5,2.04]} color="#6c5745"/>}
-    {[-1,1].map(dir=><Box key={dir} at={[staffLift.x+dir*1.14,1.4,staffLift.z]} size={[.16,2.8,2.14]} color="#495667"/>)}
-    {world.get().management&&<OfficeScene world={world} floor={floor}/>}
+    {lobby&&rearWalls.map(([x,z,w,d],i)=><Box key={i} name={'wall/'+floor+'/'+i} at={[x,height/2,z]} size={[w,height,d]} color={i%2?'#e5d5b9':'#d3be9c'}/>)}
+    {(world.get().management||cut&&(lobby||floor===6))&&<OfficeScene world={world} floor={floor} cut={cut}/>}
     {lobby&&<>
       <LoadingBay world={world}/>
-      <Box at={[cx,-.14,cz]} size={[w,.26,d]} color="#bfac8e"/>
-      <Box visible={!cut} name="rear-ceiling" at={[cx,height-.16,cz]} size={[w,.24,d]} color="#eee0cc"/>
-      <Box visible={!cut} at={[9.16,height-.16,-9.18]} size={[3.21,.24,3.96]} color="#eee0cc"/>
-      <Box at={[6.9,1.5,-7.03]} size={[.14,3,.57]} color="#dbc8ab"/>
-      <SlidingDoor world={world} x={6.91} z={-6.08} staff turn/>
       {departments.map(({x,side,door,name})=><group key={name}>
         <SlidingDoor world={world} x={x} z={door[1]}/>
         <Label text={name} at={[x,2.38,door[1]+side*.1]} rotation={[0,side===1?0:Math.PI,0]} width={1.91} height={.27}/>

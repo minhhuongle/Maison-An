@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { UsersRound } from 'lucide-react';
 import { useLocale } from '../../config/language';
-import { luxoraApi } from '../../services/api';
+import { maisonanApi } from '../../services/api';
 import type { TeaCoverage } from '../../types/experienceOps';
-import type { ScopeParams } from '../../types/luxora';
+import type { ScopeParams } from '../../types/maisonan';
 import { Field, Form, Input, Panel, Select, buttonClass, inputClass, secondaryClass, str, useBusinessFormat } from '../business/BusinessControls';
 
 export function TeaCoveragePanel({ scope, showPlanning = false }: { scope: ScopeParams; showPlanning?: boolean }) {
@@ -16,7 +16,7 @@ export function TeaCoveragePanel({ scope, showPlanning = false }: { scope: Scope
   useEffect(() => {
     let active = true;
     setData(undefined);
-    const read = () => void luxoraApi.teaCoverage(scope).then((result) => { if (active) setData(result); })
+    const read = () => void maisonanApi.teaCoverage(scope).then((result) => { if (active) setData(result); })
       .catch((err: Error) => { if (active) setError(err.message); });
     read();
     const interval = window.setInterval(read, 15_000);
@@ -26,7 +26,7 @@ export function TeaCoveragePanel({ scope, showPlanning = false }: { scope: Scope
   async function act(action: string, input: object) {
     setBusy(true);
     setError('');
-    try { await luxoraApi.workforceAction(scope, action, input); setData(await luxoraApi.teaCoverage(scope)); }
+    try { await maisonanApi.workforceAction(scope, action, input); setData(await maisonanApi.teaCoverage(scope)); }
     catch (err) { setError((err as Error).message); }
     finally { setBusy(false); }
   }
@@ -36,7 +36,7 @@ export function TeaCoveragePanel({ scope, showPlanning = false }: { scope: Scope
   const roster = data.roster.filter((row) => row.propertyId === property?.id);
   return <Panel title={t('Điều chuyển hỗ trợ Trà chiều', 'Afternoon Tea cross-team coverage')}>
     {error && <p role="alert" className="mb-2 rounded bg-rose-50 p-2 text-sm text-rose-800">{error}</p>}
-    {showPlanning && data.manage && property && <details className="mb-3 rounded-lg border border-luxora-line p-3">
+    {showPlanning && data.manage && property && <details className="mb-3 rounded-lg border border-maisonan-line p-3">
       <summary className="cursor-pointer font-semibold">{t('Lập lịch trực lễ tân', 'Plan front desk coverage')}</summary>
       <p className="my-2 text-sm text-slate-600">{t('Mỗi khung giờ điều chuyển cần hai nhân viên lễ tân trực để luôn có người ở quầy.',
         'Schedule at least two front desk employees during the coverage window so one remains at reception.')}</p>
@@ -53,8 +53,8 @@ export function TeaCoveragePanel({ scope, showPlanning = false }: { scope: Scope
       {data.shifts.map((row) => <li key={row.id}>{row.staffName} · {row.propertyName} · {when(row.start)} – {when(row.end)}</li>)}
     </ul>}
     <div className="grid gap-3 lg:grid-cols-2">
-      {data.proposals.map((row) => <article key={row.id} className="space-y-2 rounded-lg border border-luxora-line bg-white p-3 text-sm">
-        <h3 className="flex items-center gap-2 font-semibold"><UsersRound size={16} className="text-luxora-gold" />{row.propertyName} · {label(row.status)}</h3>
+      {data.proposals.map((row) => <article key={row.id} className="space-y-2 rounded-lg border border-maisonan-line bg-white p-3 text-sm">
+        <h3 className="flex items-center gap-2 font-semibold"><UsersRound size={16} className="text-maisonan-gold" />{row.propertyName} · {label(row.status)}</h3>
         <p>{when(row.start)} – {when(row.end)}</p>
         <p>{t('Công suất bàn Trà chiều', 'Afternoon Tea table occupancy')} <strong>{row.occupancy.toLocaleString(locale)}%</strong>
           {' · '}{t('Lượt phòng đến/đi dự kiến', 'Expected room arrivals/departures')} <strong>{row.deskRooms}</strong></p>

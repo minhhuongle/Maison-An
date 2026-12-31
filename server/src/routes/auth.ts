@@ -11,9 +11,9 @@ import { AccountError, createFirstOrganization, departments, normalizeEmail, reg
 import { localDemoDatabase, sampleStaffIds } from '../application/services/localDemoAccounts';
 
 const production = process.env.NODE_ENV === 'production';
-const cookie = production ? '__Host-luxora_session' : 'luxora_session';
+const cookie = production ? '__Host-maisonan_session' : 'maisonan_session';
 const cookieOptions: CookieOptions = { httpOnly: true, secure: production, sameSite: 'strict', path: '/' };
-const issuer = 'luxora', audience = 'luxora-workspace';
+const issuer = 'maisonan', audience = 'maisonan-workspace';
 const shortSession = 8 * 60 * 60;
 const longSession = 30 * 24 * 60 * 60;
 const dummy = bcrypt.hash(randomBytes(32).toString('hex'), 12);
@@ -21,9 +21,9 @@ export const authRouter = Router();
 
 let secret: string | undefined;
 export async function initializeAuth() {
-  const configured = process.env.LUXORA_JWT_SECRET || undefined;
-  if (configured && Buffer.byteLength(configured) < 32) throw new Error('LUXORA_JWT_SECRET must be at least 32 bytes');
-  if (production && !configured) throw new Error('Set LUXORA_JWT_SECRET for production');
+  const configured = process.env.MAISONAN_JWT_SECRET || undefined;
+  if (configured && Buffer.byteLength(configured) < 32) throw new Error('MAISONAN_JWT_SECRET must be at least 32 bytes');
+  if (production && !configured) throw new Error('Set MAISONAN_JWT_SECRET for production');
   secret = configured ?? (await prisma.authKey.upsert({
     where: { id: 'jwt' }, update: {}, create: { id: 'jwt', secret: randomBytes(48).toString('base64url') },
   })).secret;
@@ -36,7 +36,7 @@ function toActor(user: Identity): UserPersona | undefined {
   if (!user.isActive || user.status !== 'ACTIVE' || !entry || !['GROUP', 'BRAND', 'PROPERTY'].includes(entry.scopeLevel) ||
     (entry.scopeLevel === 'BRAND' && !entry.brandId) || (entry.scopeLevel === 'PROPERTY' && (!entry.propertyId || !entry.brandId))) return;
   const permissions = Array.isArray(entry.role.permissions) ? entry.role.permissions.filter((value): value is string => typeof value === 'string') : [];
-  if (process.env.LUXORA_AUDIT_RUN === 'v6' && ['STAFF','DEPARTMENT_MANAGER'].includes(entry.roleCode)) {
+  if (process.env.MAISONAN_AUDIT_RUN === 'v6' && ['STAFF','DEPARTMENT_MANAGER'].includes(entry.roleCode)) {
     const desks:Record<string,string[]>={'Housekeeping':['housekeeping'],'Front Office':['front-desk','reservations','guests','billing','rooms'],'F&B':['experiences','services','touchpoints']};
     if (desks[user.department]) permissions.push(...['dashboard','organization','workforce',...desks[user.department]].map(id=>'desk:'+id));
   }
@@ -54,9 +54,9 @@ function toActor(user: Identity): UserPersona | undefined {
 declare global {
   namespace Express {
     interface Request {
-      luxoraActor?: UserPersona;
-      luxoraSessionId?: string;
-      luxoraTokenVersion?: number;
+      maisonanActor?: UserPersona;
+      maisonanSessionId?: string;
+      maisonanTokenVersion?: number;
     }
   }
 }
@@ -87,17 +87,17 @@ export const authenticate: RequestHandler = (request, response, next) => {
     const actor = session && session.userId === claims.sub && !session.revokedAt &&
       session.expiresAt > new Date() && session.user.tokenVersion === claims.tokenVersion ? toActor(session.user) : undefined;
     if (!actor || !session) { unauthorized(response); return; }
-    request.luxoraActor = actor;
-    request.luxoraSessionId = session.id;
-    request.luxoraTokenVersion = session.user.tokenVersion;
+    request.maisonanActor = actor;
+    request.maisonanSessionId = session.id;
+    request.maisonanTokenVersion = session.user.tokenVersion;
     next();
   }).catch(next);
 };
 
 export const protectMutation: RequestHandler = (req, res, next) => {
   if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) &&
-    (req.header('x-luxora-request') !== '1' || (!req.header('origin') && req.header('sec-fetch-site') === 'cross-site'))) {
-    res.status(403).json({ error: 'Yêu cầu cần được gửi từ ứng dụng Maison An.' });
+    (req.header('x-maisonan-request') !== '1' || (!req.header('origin') && req.header('sec-fetch-site') === 'cross-site'))) {
+    res.status(403).json({ error: 'Yêu cầu cần được gửi từ ứng dụng Aurelia Grand Saigon.' });
     return;
   }
   next();
@@ -167,14 +167,14 @@ if (!production) authRouter.get('/demo-accounts', (_req, res, next) => {
 authRouter.post('/status', (_req, res, next) => {
   void prisma.user.count().then((count) => res.json({
     requiresSetup: count === 0,
-    requiresSetupCode: production || Boolean(process.env.LUXORA_SETUP_CODE),
+    requiresSetupCode: production || Boolean(process.env.MAISONAN_SETUP_CODE),
   })).catch(next);
 });
 authRouter.get('/properties', (_req, res, next) => {
   void prisma.property.findMany({
     where: registrableProperty, select: { id: true, code: true, name: true }, orderBy: [{ name: 'asc' }, { id: 'asc' }],
   }).then((properties) => res.json({
-    properties, departments, roles: requestableRoles, requiresCode: production || Boolean(process.env.LUXORA_SIGNUP_CODE),
+    properties, departments, roles: requestableRoles, requiresCode: production || Boolean(process.env.MAISONAN_SIGNUP_CODE),
   })).catch(next);
 });
 
@@ -191,7 +191,7 @@ authRouter.post('/register', (request, response, next) => {
   void (async () => {
     const details = setup === undefined ? undefined : setupDetails(setup);
     const chosenRole = requestableRoles.find((role) => role.id === requestedRoleCode);
-    if (details && !matchingCode(setupCode, process.env.LUXORA_SETUP_CODE || undefined)) {
+    if (details && !matchingCode(setupCode, process.env.MAISONAN_SETUP_CODE || undefined)) {
       throw new AccountError(403, 'Mã khởi tạo hệ thống không hợp lệ.');
     }
     const passwordHash = await bcrypt.hash(password, 12);
@@ -213,7 +213,7 @@ authRouter.post('/register', (request, response, next) => {
       }
       if (typeof propertyId !== 'string' || propertyId.length > 80 ||
         !departments.some((team) => team === department) || !chosenRole) throw new AccountError(400, 'Chọn vai trò, cơ sở và bộ phận hợp lệ.');
-      if (!matchingCode(enrollmentCode, process.env.LUXORA_SIGNUP_CODE || undefined)) throw new AccountError(403, 'Mã đăng ký nội bộ không hợp lệ.');
+      if (!matchingCode(enrollmentCode, process.env.MAISONAN_SIGNUP_CODE || undefined)) throw new AccountError(403, 'Mã đăng ký nội bộ không hợp lệ.');
       const property = await tx.property.findFirst({ where: { id: propertyId, ...registrableProperty } });
       if (!property) throw new AccountError(400, 'Cơ sở không còn nhận đăng ký.');
       const user = await tx.user.create({ data: {
@@ -285,12 +285,12 @@ authRouter.post('/login', (request, response, next) => {
   });
 });
 
-authRouter.get('/me', authenticate, (req, res) => { res.json({ user: req.luxoraActor! }); });
+authRouter.get('/me', authenticate, (req, res) => { res.json({ user: req.maisonanActor! }); });
 authRouter.post('/language', authenticate, (req, res, next) => {
   const language: unknown = req.body?.language;
   if (!isLanguage(language)) { res.status(400).json({ error: 'Ngôn ngữ không được hỗ trợ.', code: 'UNSUPPORTED_LANGUAGE' }); return; }
   void prisma.user.updateMany({
-    where: { id: req.luxoraActor!.id, status: 'ACTIVE', isActive: true, tokenVersion: req.luxoraTokenVersion },
+    where: { id: req.maisonanActor!.id, status: 'ACTIVE', isActive: true, tokenVersion: req.maisonanTokenVersion },
     data: { preferredLanguage: language },
   }).then(({ count }) => {
     if (!count) res.status(401).json({ error: 'Phiên đăng nhập đã kết thúc.', code: 'SESSION_REVOKED' });
@@ -299,7 +299,7 @@ authRouter.post('/language', authenticate, (req, res, next) => {
 });
 authRouter.post('/tour', authenticate, (req, res, next) => {
   void serializeDatabase(() => prisma.user.updateMany({
-    where: { id: req.luxoraActor!.id, status: 'ACTIVE', isActive: true, tokenVersion: req.luxoraTokenVersion },
+    where: { id: req.maisonanActor!.id, status: 'ACTIVE', isActive: true, tokenVersion: req.maisonanTokenVersion },
     data: { hasCompletedTour: true },
   })).then(({ count }) => {
     if (!count) unauthorized(res);
@@ -308,9 +308,9 @@ authRouter.post('/tour', authenticate, (req, res, next) => {
 });
 
 authRouter.post('/logout', authenticate, (req, res, next) => {
-  const actor = req.luxoraActor!;
+  const actor = req.maisonanActor!;
   void serializeDatabase(() => prisma.$transaction(async (tx) => {
-    await tx.authSession.update({ where: { id: req.luxoraSessionId }, data: { revokedAt: new Date() } });
+    await tx.authSession.update({ where: { id: req.maisonanSessionId }, data: { revokedAt: new Date() } });
     await tx.auditLog.create({ data: {
       userId: actor.id, hotelGroupId: actor.hotelGroupId, actorName: actor.fullName, actorRole: actor.roleCode, action: 'AUTH_LOGOUT',
       resourceType: 'User', resourceId: actor.id, scopeContext: actor.scopeLevel,

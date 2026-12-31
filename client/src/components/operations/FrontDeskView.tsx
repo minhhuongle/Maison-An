@@ -17,7 +17,7 @@ import { useLocale, LocaleText } from '../../config/language';
 import { loyaltyLabel } from '../../data/loyaltyLabels';
 import { FrontDeskPulse } from '../business/PulseView';
 import { FrontDeskCare } from './FrontDeskCare';
-import { luxoraApi } from '../../services/api';
+import { maisonanApi } from '../../services/api';
 import {
   Folio,
   FolioItem,
@@ -28,7 +28,7 @@ import {
   ReservationItem,
   ReservationRoomItem,
   ScopeParams,
-} from '../../types/luxora';
+} from '../../types/maisonan';
 import { formatShortTime, formatVndFull } from '../../utils/formatters';
 
 interface FrontDeskViewProps {
@@ -91,7 +91,7 @@ export function FrontDeskView({
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await luxoraApi.getFrontDeskWorkspace(scope);
+      const res = await maisonanApi.getFrontDeskWorkspace(scope);
       setData(res);
       if (activeStay) {
         const refreshed = res.inHouse.find((s) => s.id === activeStay.id);
@@ -146,7 +146,7 @@ export function FrontDeskView({
     setBusy(true);
     setError(null);
     try {
-      const res = await luxoraApi.checkInGuest(scope, {
+      const res = await maisonanApi.checkInGuest(scope, {
         reservationId: checkInTarget.reservation.id,
         reservationRoomId: checkInTarget.resRoom.id,
         roomId: ciForm.roomId,
@@ -186,7 +186,7 @@ export function FrontDeskView({
     setBusy(true);
     setError(null);
     try {
-      const { folio } = await luxoraApi.postFolioCharge(scope, activeFolio.id, {
+      const { folio } = await maisonanApi.postFolioCharge(scope, activeFolio.id, {
         ...chargeForm,
         quantity: Number(chargeForm.quantity),
         unitPrice: Number(chargeForm.unitPrice),
@@ -208,7 +208,7 @@ export function FrontDeskView({
     setBusy(true);
     setError(null);
     try {
-      const { folio } = await luxoraApi.postFolioPayment(scope, activeFolio.id, {
+      const { folio } = await maisonanApi.postFolioPayment(scope, activeFolio.id, {
         amount: Number(payForm.amount),
         method: payForm.method,
         referenceNo: payForm.referenceNo || undefined,
@@ -231,7 +231,7 @@ export function FrontDeskView({
     setError(null);
     try {
       setRefundNotice(false);
-      const { folio, pendingApproval } = await luxoraApi.postFolioRefund(scope, activeFolio.id, {
+      const { folio, pendingApproval } = await maisonanApi.postFolioRefund(scope, activeFolio.id, {
         amount: Number(refundForm.amount),
         method: refundForm.method,
         reason: refundForm.reason,
@@ -253,7 +253,7 @@ export function FrontDeskView({
     setBusy(true);
     setError(null);
     try {
-      const result = await luxoraApi.checkOutStay(scope, activeStay.id);
+      const result = await maisonanApi.checkOutStay(scope, activeStay.id);
       setActiveStay(null);
       setActiveFolio(null);
       setToast(
@@ -279,7 +279,7 @@ export function FrontDeskView({
     <div className="space-y-5">
       <FrontDeskPulse scope={scope} canWrite={canWrite} />
       <FrontDeskCare scope={scope} />
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-luxora-line bg-white p-4">
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-maisonan-line bg-white p-4">
         <div className="flex items-start gap-3">
           <Coffee className="mt-0.5 h-5 w-5 shrink-0 text-[#8A661A]" aria-hidden="true" />
           <div>
@@ -348,7 +348,7 @@ export function FrontDeskView({
         </div>
       )}
 
-      {refundNotice && <p role="status" className="rounded-lg border border-luxora-line bg-luxora-canvas p-3 text-sm text-luxora-navy">{tr('Yêu cầu hoàn tiền đã được chuyển cho kế toán phê duyệt.', 'The refund has been sent for accounting approval.')}</p>}
+      {refundNotice && <p role="status" className="rounded-lg border border-maisonan-line bg-maisonan-canvas p-3 text-sm text-maisonan-navy">{tr('Yêu cầu hoàn tiền đã được chuyển cho kế toán phê duyệt.', 'The refund has been sent for accounting approval.')}</p>}
       {error && (
         <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center justify-between">
           <span className="flex items-center gap-2 font-medium">

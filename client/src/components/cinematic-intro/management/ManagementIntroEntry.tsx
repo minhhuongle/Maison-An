@@ -21,11 +21,11 @@ export function ManagementIntroEntry() {
       }).catch(() => { /* The authentication screen remains available. */ }).finally(() => { loading = false; });
     }
     const frame = requestAnimationFrame(() => { if (takeAutomaticIntro('management', entry)) open(); });
-    window.addEventListener('luxora:replay-intro', open);
+    window.addEventListener('maisonan:replay-intro', open);
     return () => {
       mounted = false;
       cancelAnimationFrame(frame);
-      window.removeEventListener('luxora:replay-intro', open);
+      window.removeEventListener('maisonan:replay-intro', open);
       active?.close();
     };
   }, [entry]);

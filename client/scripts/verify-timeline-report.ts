@@ -3,7 +3,7 @@ import {Workspace} from '../src/pages/hotel-tour/management/simulation/workspace
 import {createBook,rooms,type Stay} from '../src/pages/hotel-tour/commerce/ledger';
 import {captureShift,timelineReport,timelineSender} from '../src/pages/hotel-tour/commerce/timelineReport';
 import {crossedReport} from '../src/pages/hotel-tour/commerce/reportClock';
-import {onRequest} from '../../../functions/api/send-timeline-report.js';
+import {onRequest,handleReport} from '../functions/api/send-timeline-report.js';
 
 async function test(){
  const store=new Map<string,string>();
@@ -45,6 +45,25 @@ async function test(){
  assert.equal((await handler({...todo,to:'unsafe'})).status,400);
  assert.equal((await handler({...todo,reportType:'other'})).status,400);
  assert.equal((await handler(backlog,{},'https://other.test')).status,403);
+ const sendLocal=(cfg?:unknown)=>handleReport(new Request('http://localhost:5173/api/send-timeline-report',{
+  method:'POST',headers:{origin:'http://localhost:5173','content-type':'application/json'},body:JSON.stringify(todo)
+ }),{RESEND_TO:address},true,cfg);
+ const address='gm@example.invalid';
+ let submitted=0;
+ const smtp={from:'test@example.org',recipients:[address],transport:{
+  sendMail:async(m:{to:string[],html:string})=>{
+   assert.deepEqual(m.to,[address]);assert(m.html.includes('Bãi xe'));submitted++;
+   return {accepted:[address]};
+  }
+ }};
+ assert.equal((await sendLocal({...smtp,recipients:[]})).status,403);
+ assert.deepEqual(await (await sendLocal(smtp)).json(),{ok:true,preview:false});
+ assert.equal(submitted,1);
+ const info=console.info;
+ try{
+  console.info=()=>{};
+  assert.deepEqual(await (await sendLocal()).json(),{ok:true,preview:true});
+ }finally{console.info=info;}
  const real=globalThis.fetch;
  const calls:{subject:string;to:string[];html:string;key:string}[]=[];
  try{
@@ -55,15 +74,20 @@ async function test(){
    calls.push({...JSON.parse(String(opts?.body)),key:headers.get('Idempotency-Key')});
    return Response.json({id:'stub'});
   };
-  for(const data of [backlog,todo,todo]){
-   assert.deepEqual(await (await handler(data,{RESEND_API_KEY:'test-key'})).json(),{ok:true,preview:false});
+  for(const destination of [undefined, 'bad', 'a@example.invalid,b@example.invalid']){
+   assert.equal((await handler(todo,{RESEND_API_KEY:'test-key',RESEND_TO:destination})).status,503);
   }
-  assert.equal(calls[0].subject,'[Maison An - Ngày 1] Báo Cáo Tồn Đọng Cuối Ngày (06:30 PM)');
-  assert.equal(calls[1].subject,'[Maison An - Ngày 2] To-Do Checklist Điều Hành Giám Đốc (08:30 AM)');
+  assert.equal(calls.length,0);
+  for(const data of [backlog,todo,todo]){
+   assert.deepEqual(await (await handler(data,{RESEND_API_KEY:'test-key',RESEND_TO:address})).json(),{ok:true,preview:false});
+  }
+  assert.equal(calls[0].subject,'[Aurelia Grand Saigon - Ngày 1] Báo Cáo Tồn Đọng Cuối Ngày (06:30 PM)');
+  assert.equal(calls[1].subject,'[Aurelia Grand Saigon - Ngày 2] To-Do Checklist Điều Hành Giám Đốc (08:30 AM)');
+  assert.ok(calls[0].html.includes('Bồi thường 200%')&&calls[0].html.includes('Bãi xe'));
   assert.ok(calls[0].html.includes('Bảng A')&&calls[0].html.includes('Bảng B'));
   assert.ok(calls[1].html.includes('3 Bellboy')&&calls[1].html.includes('Việc chuyển giao'));
   for(const c of calls){
-   assert.deepEqual(c.to,['leminhhuonghp2002@gmail.com']);
+   assert.deepEqual(c.to,['gm@example.invalid']);
    assert.ok(c.html.includes('&lt;script&gt;')&&!c.html.includes('<script>'));
   }
   assert.equal(calls[1].key,calls[2].key);
@@ -93,7 +117,7 @@ async function test(){
   assert.deepEqual(payloads[2].carryover,[]);
   sender.dispose();
   globalThis.fetch=async()=>Response.json({}, {status:429});
-  assert.equal((await handler(todo,{RESEND_API_KEY:'test-key'})).status,502);
+  assert.equal((await handler(todo,{RESEND_API_KEY:'test-key',RESEND_TO:address})).status,502);
  }finally{globalThis.fetch=real;}
  console.log('GM timeline, full-day seek, task split, HTML, origin, fixed recipient, mocked Resend success & failure OK');
 }

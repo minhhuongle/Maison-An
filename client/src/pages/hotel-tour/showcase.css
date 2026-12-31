@@ -84,6 +84,10 @@
 .sim-mode-card small{font-weight:400;line-height:1.35}
 .sim-options details summary{cursor:pointer;padding:.45rem}
 .sim-access-note{position:absolute;z-index:43;bottom:1.1rem;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:.65rem .85rem;border:1px solid #B8860B;border-radius:.6rem;background:#FAF6F0;color:#0F172A;font-size:.83rem;display:flex;flex-wrap:wrap;align-items:center;gap:.6rem}
+.sim-access-note.dieu-actions{left:.8rem;bottom:.8rem;transform:none;max-width:min(345px,calc(100% - 26px));font-size:.76rem;gap:.4rem;padding:.45rem .55rem}
+.dieu-actions details{max-height:18vh;overflow:auto;width:100%}
+.dieu-actions summary{cursor:pointer}
+.sim-access-note.dieu-actions>strong{width:100%}
 .sim-access-note button{background:#0F172A;color:#FAF6F0;border:1px solid #B8860B;border-radius:.35rem;padding:.31rem .62rem;cursor:pointer}
 
 .sim-stage{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"scene scene scene" "map hud tools";height:auto;align-items:center}
@@ -124,3 +128,40 @@
 
 .sim-stage>.sim-brief{bottom:auto;top:12px}
 .sim-stage>.sim-actions:has([data-land]){inset:14px auto auto 50%;transform:translateX(-50%)}
+
+.sim-viewport[data-intro=true]{background:#101e2b;isolation:isolate}
+.sim-viewport[data-intro=true] .sim-canvas{left:32%;width:68%}
+.an-invite{position:absolute;inset:0 auto 0 -47.06%;width:47.06%;box-sizing:border-box;display:flex;
+ overflow:auto;overscroll-behavior:contain;padding:clamp(12px,1.6vw,25px);background:#101e2b;z-index:15;color:#faf6f0}
+.an-invite-card{width:100%;margin:auto;text-align:left}
+.an-invite-card small{font:600 clamp(9px,.8vw,12px) system-ui;letter-spacing:.15em;color:#e6c27a}
+.an-invite-card h3{font:italic 500 clamp(28px,3vw,48px)/1.02 Georgia,serif;margin:17px 0 12px;color:#fff5df}
+.an-invite-card p{font:400 14px/1.55 system-ui;color:#dddcd6;margin:0 0 20px}
+.an-invite-card>div{display:grid;gap:6px}
+.an-invite-card button[data-role-choice]{display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;padding:9px}
+.an-invite-card button[data-role-choice] span{text-align:right;margin:0}
+.an-invite-card button,.an-role-switch{font:500 13px system-ui;border:1px solid #dfcca659;background:#192b3b;color:#fff8e9;padding:10px 4px;border-radius:9px;cursor:pointer}
+.an-invite-card button{flex:1}
+.an-invite-card button span{display:block;color:#ddc69e;font-size:11px;margin-top:3px}
+.an-invite-card button[aria-pressed=true]{border-color:#e6c27a;background:#514636}
+.an-invite-card .an-start{width:100%;margin-top:12px;background:#efd094;color:#132333;font-weight:700;padding:12px 6px}
+.an-invite-card .an-start span{display:inline;color:inherit;font-size:16px;margin-left:6px}
+.an-invite-card button:hover{filter:brightness(1.14)}
+.an-role-switch{position:absolute;top:10px;left:10px;z-index:32;padding:6px 12px}
+@media(max-width:720px){
+ .sim-frame:not(:fullscreen):not([data-expanded=true]) .sim-viewport[data-intro=true]{min-height:560px}
+ .sim-viewport[data-intro=true] .sim-canvas{left:0;width:100%;height:56%}
+ .an-invite{inset:100% 0 auto;width:100%;height:78.57%;padding:8px 16px;background:#101e2b;justify-content:center}
+ .an-invite-card{width:100%;max-width:415px}
+ .an-invite-card h3{font-size:28px;margin:5px 0}
+ .an-invite-card p{display:none}.an-invite-card button[data-role-choice]{padding:6px 9px}
+ .an-invite-card button{padding:6px 4px}
+ .an-invite-card .an-start{margin-top:7px;padding:6px}
+}
+
+.sim-stage .an-park{display:flex;position:absolute;top:12px;right:15px;z-index:11;flex-wrap:wrap;max-width:65%;gap:.4rem;justify-content:flex-end}
+.sim-stage .an-park :is(button,span),.sim-stage .an-call-team summary{background:#162b3b;color:#ffedc3;border:1px solid #dab77b;padding:.45rem .7rem;border-radius:9px;font-size:12px;cursor:pointer}
+.sim-stage .an-call-team{position:relative}
+.sim-stage .an-call-team>button:first-child{background:#f1cd89;color:#17273b;font-weight:bold}
+.sim-stage .an-call-team details[open]{position:absolute;bottom:0;left:0;display:grid;background:#122235;border-radius:14px;padding:8px;width:min(250px,70vw);z-index:24;max-height:48vh;overflow:auto}
+.sim-stage .an-call-team details[open] button{display:block;width:100%;margin-top:4px}

@@ -41,8 +41,8 @@ async function service(entry, dbFile, port) {
   const child = spawn(process.execPath, ['--import', new URL('./local-fetch.mjs', import.meta.url).href,
     '--require', resolve(server, 'scripts/system-audit/benchmark-profile.cjs'), entry], {
     cwd: server, windowsHide: true, stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
-    env: { ...isolatedEnv(database, port, origin), LUXORA_SQLITE_URL: databaseUrl(dbFile),
-      LUXORA_JWT_SECRET: secret, LUXORA_BENCH_ENTRY: entry },
+    env: { ...isolatedEnv(database, port, origin), MAISONAN_SQLITE_URL: databaseUrl(dbFile),
+      MAISONAN_JWT_SECRET: secret, MAISONAN_BENCH_ENTRY: entry },
   });
   children.add(child);
   child.once('exit', () => children.delete(child));
@@ -66,7 +66,7 @@ async function stop(child) {
 async function call(host, path, body, cookie, method) {
   const response = await fetch('http://127.0.0.1:' + host.port + '/api/' + path, {
     method: method || (body ? 'POST' : 'GET'), signal: AbortSignal.timeout(25_000),
-    headers: { Origin: origin, 'X-Luxora-Request': '1', ...(cookie && { Cookie: cookie }), ...(body && { 'Content-Type': 'application/json' }) },
+    headers: { Origin: origin, 'X-MaisonAn-Request': '1', ...(cookie && { Cookie: cookie }), ...(body && { 'Content-Type': 'application/json' }) },
     ...(body && { body: JSON.stringify(body) }),
   });
   return { status: response.status, payload: await response.json(), cookie: response.headers.get('set-cookie')?.split(';')[0] };
@@ -290,7 +290,7 @@ async function concurrency(dbFile) {
 async function pushSchema(dbFile) {
   const child = spawn(process.execPath, ['scripts/database.mjs', 'push'], {
     cwd: server, windowsHide: true, stdio: 'ignore',
-    env: { ...isolatedEnv(database), LUXORA_SQLITE_URL: databaseUrl(dbFile) },
+    env: { ...isolatedEnv(database), MAISONAN_SQLITE_URL: databaseUrl(dbFile) },
   });
   const [status] = await once(child, 'exit');
   assert.equal(status, 0, 'Could not apply the additive SQLite index on the benchmark copy');

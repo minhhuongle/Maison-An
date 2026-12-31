@@ -36,3 +36,46 @@
 .ma-files>label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .ma-files>label input[type=checkbox]{width:17px;height:17px;min-height:0;accent-color:#b8860b}
 .ma-sale a:focus-visible,.ma-sale button:focus-visible{outline:2px solid #b8860b;outline-offset:1px}
+
+.sim-stage .ma-wallet{position:absolute;z-index:67;pointer-events:auto;right:10px;bottom:74px;max-height:calc(100% - 122px);width:min(322px,calc(100% - 20px));box-shadow:0 8px 32px #0f172a2e}
+.ma-rewards{display:grid;gap:4px;padding-block:3px}
+.ma-wallet header{justify-content:space-between;font-weight:700;padding-block:6px}
+.ma-rewards .ma-seek button{width:auto;padding:3px 8px;margin-left:8px}
+.ma-rewards input[type=range]{display:block;width:100%;accent-color:#ad802c;padding:0}
+.ma-rewards strong{color:#785110}
+.ma-sale .ma-rewards button{padding:5px;min-height:31px;font-size:13px}
+.ma-sale .ma-rewards button:disabled{opacity:.73}
+.ma-free-pool{position:absolute;right:12px;bottom:84px;border:1px solid #dfbf83;background:#102039;color:#fae2a3;padding:6px 12px;pointer-events:none;border-radius:16px;font-size:13px}
+
+.sim-viewport :is(.stay-launch,.stay-progress){
+ position:absolute;z-index:36;right:12px;bottom:12px;max-width:calc(100% - 186px);max-height:calc(100% - 24px);
+ box-sizing:border-box;color:#faf6f0;text-align:left;font:600 13px/1.4 system-ui;overflow:auto;overscroll-behavior:contain
+}
+.sim-viewport .stay-launch{display:flex;flex-direction:column;align-items:end;gap:8px}
+.stay-picker,.stay-progress,.stay-launch .stay-trigger{
+ background:#0f172a;border:1px solid #f59e0b80;border-radius:15px;box-sizing:border-box;padding:13px
+}
+.stay-picker{width:340px;max-width:100%;min-height:0;overflow:auto;display:grid;gap:8px}
+.stay-progress{width:442px;display:grid;gap:8px}
+.sim-viewport :is(.stay-launch,.stay-progress) button{
+ background:#21324b;color:white;font:inherit;border:1px solid #ffffff33;cursor:pointer;
+ min-height:36px;flex:none;padding:6px 10px;border-radius:10px
+}
+.sim-viewport .stay-launch .stay-trigger{background:#0f172a;border-color:#f59e0b;padding:7px 14px}
+.stay-launch .stay-trigger span,.stay-picker b,.stay-picker header span,.stay-progress header span{color:#fbbf24}
+.stay-progress header,.stay-picker header,.stay-line,.sim-viewport .stay-picker button{display:flex;align-items:center;gap:10px}
+.stay-picker header,.stay-progress header{justify-content:space-between}
+.sim-viewport .stay-picker button{text-align:left;padding:10px;width:100%}
+.sim-viewport :is(.stay-launch,.stay-progress) button:is(:hover,:focus-visible),
+.sim-viewport .stay-line button:first-of-type{background:#2563eb;border-color:#94c1ff}
+.stay-picker small,.stay-progress small{display:block;color:#d4dfef;font-weight:400;font-size:12px}
+.stay-line strong{flex:1;min-width:0;font-size:13px;overflow-wrap:anywhere}
+.stay-progress progress{display:block;width:100%;height:6px;accent-color:#f59e0b;border:0;border-radius:4px;overflow:hidden}
+.stay-progress progress::-webkit-progress-bar{background:#394865}
+.stay-progress progress::-webkit-progress-value{background:linear-gradient(90deg,#2563eb,#f59e0b)}
+@media(max-width:760px){
+ .sim-viewport :is(.stay-launch,.stay-progress){max-width:calc(100% - 148px);right:6px;bottom:6px;font-size:12px}
+ .stay-line{flex-wrap:wrap;gap:5px}.stay-line strong{flex:1 0 100%}
+ .stay-picker,.stay-progress{padding:8px;gap:6px}
+}
+@media(max-width:540px){.sim-viewport :is(.stay-launch,.stay-progress){max-width:calc(100% - 99px)}}

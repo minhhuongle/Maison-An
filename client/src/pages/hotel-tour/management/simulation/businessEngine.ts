@@ -45,10 +45,15 @@ function log(b:Business,reference:string,action:string,detail:string){
   b.events.push({id:id(b,'E'),reference,at:b.now,action,detail,version:b.version});
 }
 const active=(task:Task)=>task.status==='running'||task.status==='queued'||task.status==='failed';
+// Capital acquisitions belong only to this running diorama, never the stored PMS.
+const acquisitions=new WeakMap<Business,number>();
+export function reserveExpansion(b:Business,value:number){
+  if(value)acquisitions.set(b,value);else acquisitions.delete(b);
+}
 export function ledger(b:Business){
   const limit=Math.round(b.ops.budget*M);
   const held=b.tasks.reduce((n,t)=>n+(active(t)?t.budget:0),0);
-  const spent=b.tasks.reduce((n,t)=>n+t.spent,Math.round(b.ops.spent*M));
+  const spent=b.tasks.reduce((n,t)=>n+t.spent,Math.round(b.ops.spent*M))+(acquisitions.get(b)??0);
   return {limit,held,spent,available:limit-held-spent};
 }
 export function checkpoint(b:Business){
@@ -67,7 +72,7 @@ export function snapshotAt(b:Business,minute:number){
   if(found)return {...found,balance:{...found.balance}};
 }
 export function syncOperations(b:Business,ops:Operations){
-  if(ledger({...b,ops}).available<0)throw Error('Hạn mức không đủ bù các khoản đã giữ và chi.');
+  if(ledger({...b,ops}).available<(acquisitions.get(b)??0))throw Error('Hạn mức không đủ bù các khoản đã giữ và chi.');
   b.ops={...ops};
   b.service.staff=ops.staff;
   b.nextService.staff=ops.staff;

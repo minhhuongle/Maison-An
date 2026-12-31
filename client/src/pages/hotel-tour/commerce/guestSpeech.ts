@@ -42,7 +42,7 @@ export function useGuestSpeech(world:Journey,active:boolean,floor:Floor|0,locate
  },[active]);
  useFrame((_,dt)=>{
   const b=counter.read().book,synth=window.speechSynthesis,state=world.get();
-  if(!active||!b||!counter.gm||world.visitMuted||state.surface||state.panel||world.paused||document.hidden){
+  if(!active||!b||!counter.gm||world.visitMuted||world.dialogueMuted||world.boardVoiceMuted||state.surface||state.panel||world.paused||document.hidden){
    if(voice.current)stop();
    return;
   }

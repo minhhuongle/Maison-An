@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CloudRain, Utensils } from 'lucide-react';
 import { useLocale } from '../../config/language';
-import { luxoraApi } from '../../services/api';
+import { maisonanApi } from '../../services/api';
 import type { DailyExperienceOps, DayPassPolicy } from '../../types/experienceOps';
 import type { Booking, ExperienceProduct, ExperiencesWorkspace } from '../../types/experiences';
-import type { ScopeParams } from '../../types/luxora';
+import type { ScopeParams } from '../../types/maisonan';
 import { Form, Panel, Select, secondaryClass, str, useBusinessFormat } from './BusinessControls';
 import { productLabel } from './ExperiencesView';
 import type { ViewProps } from './BusinessWorkspace';
 
 export function DayPassNotice({ policy }: { policy: DayPassPolicy }) {
   const { t, locale } = useLocale();
-  return <p className={'rounded-lg border p-2 text-xs ' + (policy.blocked ? 'border-amber-200 bg-amber-50 text-amber-950' : 'border-luxora-line bg-luxora-canvas text-slate-700')}>
+  return <p className={'rounded-lg border p-2 text-xs ' + (policy.blocked ? 'border-amber-200 bg-amber-50 text-amber-950' : 'border-maisonan-line bg-maisonan-canvas text-slate-700')}>
     {policy.percent !== null && <><strong>{t('Công suất phòng', 'Room occupancy')} {policy.percent.toLocaleString(locale)}%</strong> · </>}
     {policy.blocked ? t('Đang tạm ngừng bán vé ngày cho khách vãng lai. Quyền vào hồ bơi đã bao gồm vẫn được áp dụng.',
       'Day-pass sales to outside guests are paused. Included pool access remains available.')
@@ -34,7 +34,7 @@ export function ExperienceOpsCards({ propertyId, day, mode, scope, bookings, pac
   }, [onChange]);
   useEffect(() => {
     let active = true;
-    const read = () => void luxoraApi.dailyExperienceOps(scope, propertyId, day).then((result) => {
+    const read = () => void maisonanApi.dailyExperienceOps(scope, propertyId, day).then((result) => {
       if (active) { setOps(result); setError(false); }
     }).catch(() => { if (active) setError(true); });
     read();
@@ -43,16 +43,16 @@ export function ExperienceOpsCards({ propertyId, day, mode, scope, bookings, pac
   }, [scope, propertyId, day, stamp]);
   if (error && !ops) return <p role="alert" className="text-sm text-rose-800">{t('Chưa tải được dữ liệu vận hành.', 'Could not load operating data.')}</p>;
   if (mode === 'TEA') {
-    return <details className="luxora-surface p-4">
-      <summary className="cursor-pointer font-semibold text-luxora-navy">
-        <Utensils size={17} className="mr-2 inline text-luxora-gold" />{t('Dự báo chuẩn bị Bếp ngày mai', 'Tomorrow’s pastry prep forecast')}
+    return <details className="maisonan-surface p-4">
+      <summary className="cursor-pointer font-semibold text-maisonan-navy">
+        <Utensils size={17} className="mr-2 inline text-maisonan-gold" />{t('Dự báo chuẩn bị Bếp ngày mai', 'Tomorrow’s pastry prep forecast')}
       </summary>
       {ops && <div className="mt-4 space-y-3 text-sm">
         <p>{new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeZone: 'Asia/Bangkok' }).format(new Date(ops.prep.day + 'T12:00:00+07:00'))}
           {' · '}{ops.prep.bookings.toLocaleString(locale)} {t('lượt đặt', 'bookings')}</p>
         <div className="grid gap-2 sm:grid-cols-3">
-          {ops.prep.totals.map((item) => <div key={item.product} className="rounded-lg border border-luxora-line bg-white p-3">
-            <strong className="block text-xl text-luxora-navy">{item.people.toLocaleString(locale)}</strong>{productLabel(item.product, t)}
+          {ops.prep.totals.map((item) => <div key={item.product} className="rounded-lg border border-maisonan-line bg-white p-3">
+            <strong className="block text-xl text-maisonan-navy">{item.people.toLocaleString(locale)}</strong>{productLabel(item.product, t)}
           </div>)}
         </div>
         <h3 className="font-semibold">{t('Dị ứng và yêu cầu ăn chay', 'Allergies and vegetarian requests')}</h3>
@@ -74,7 +74,7 @@ export function ExperienceOpsCards({ propertyId, day, mode, scope, bookings, pac
             {ops.weather.hours.filter((hour) => {
               const time = new Date(Date.parse(hour.at) + 7 * 3600000).getUTCHours();
               return time >= 8 && time < 20;
-            }).map((hour) => <div key={hour.at} className={'rounded-lg border p-2 text-xs ' + (hour.adverse ? 'border-amber-200 bg-amber-50 text-amber-950' : 'border-luxora-line bg-white')}>
+            }).map((hour) => <div key={hour.at} className={'rounded-lg border p-2 text-xs ' + (hour.adverse ? 'border-amber-200 bg-amber-50 text-amber-950' : 'border-maisonan-line bg-white')}>
               <p className="font-semibold">{new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' }).format(new Date(hour.at))}</p>
               <p className="mt-1 flex items-center gap-1"><CloudRain size={15} />{hour.rain.toLocaleString(locale)}% · {hour.temperature.toLocaleString(locale)} °C</p>
               {hour.adverse && <p className="mt-1 font-medium">{t('Thời tiết bất lợi', 'Adverse weather')}</p>}
@@ -91,7 +91,7 @@ export function ExperienceOpsCards({ propertyId, day, mode, scope, bookings, pac
       <div className="grid gap-3 lg:grid-cols-2">
         {ops?.proposals.map((row) => {
           const booking = bookings.find((item) => item.id === row.cabanaId);
-          return <article key={row.id} className="space-y-2 rounded-lg border border-luxora-line bg-white p-3 text-sm">
+          return <article key={row.id} className="space-y-2 rounded-lg border border-maisonan-line bg-white p-3 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2"><strong>{booking?.guestName ?? t('Khách Cabana', 'Cabana guest')}</strong>
               <span>{row.status === 'EXPIRED' ? t('Đã hết hiệu lực', 'Expired') : row.status === 'BOOKED' ? t('Đã đặt bàn', 'Table booked') : label(row.status)}</span></div>
             <p>{booking?.resourceId} {booking && when(booking.start)} → {row.tableId} · {when(row.start)}</p>

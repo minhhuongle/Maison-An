@@ -13,14 +13,14 @@ import { roomImage } from '../../data/hospitalityMedia';
 import { HospitalityPhoto } from '../media/HospitalityPhoto';
 import { useLocale, LocaleText } from '../../config/language';
 import { loyaltyLabel } from '../../data/loyaltyLabels';
-import { luxoraApi } from '../../services/api';
+import { maisonanApi } from '../../services/api';
 import {
   BookingChannel,
   ContextBootstrap,
   PaymentRecord,
   ReservationsWorkspacePayload,
   ScopeParams,
-} from '../../types/luxora';
+} from '../../types/maisonan';
 import { formatVndFull } from '../../utils/formatters';
 
 interface ReservationsViewProps {
@@ -90,7 +90,7 @@ export function ReservationsView({
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await luxoraApi.getReservationsWorkspace(scope);
+      const res = await maisonanApi.getReservationsWorkspace(scope);
       setData(res);
       const defaultPropId =
         scope.propertyId ||
@@ -131,7 +131,7 @@ export function ReservationsView({
     setBusy(true);
     setError(null);
     try {
-      await luxoraApi.createReservation(scope, {
+      await maisonanApi.createReservation(scope, {
         ...resForm,
         allotmentId: resForm.allotmentId || undefined,
         preferredPaymentMethod: resForm.preferredPaymentMethod || undefined,
@@ -160,7 +160,7 @@ export function ReservationsView({
     setBusy(true);
     setError(null);
     try {
-      await luxoraApi.updateReservationAction(scope, cancelTargetId, {
+      await maisonanApi.updateReservationAction(scope, cancelTargetId, {
         action: 'CANCEL',
         reason: cancelReason,
       });
@@ -179,7 +179,7 @@ export function ReservationsView({
     setBusy(true);
     setError(null);
     try {
-      await luxoraApi.updateReservationAction(scope, id, { action: 'NO_SHOW' });
+      await maisonanApi.updateReservationAction(scope, id, { action: 'NO_SHOW' });
       await load();
       await onDataMutated();
     } catch (err) {
@@ -195,7 +195,7 @@ export function ReservationsView({
     setBusy(true);
     setError(null);
     try {
-      await luxoraApi.updateReservationAction(scope, modifyTarget.id, {
+      await maisonanApi.updateReservationAction(scope, modifyTarget.id, {
         action: 'MODIFY_DATES',
         checkInDate: modifyTarget.checkInDate,
         checkOutDate: modifyTarget.checkOutDate,
@@ -215,7 +215,7 @@ export function ReservationsView({
     setBusy(true);
     setError(null);
     try {
-      await luxoraApi.createGroupAllotment(scope, {
+      await maisonanApi.createGroupAllotment(scope, {
         ...allotForm,
         allocatedRooms: Number(allotForm.allocatedRooms),
         contractedRate: Number(allotForm.contractedRate),
@@ -234,7 +234,7 @@ export function ReservationsView({
     setBusy(true);
     setError(null);
     try {
-      await luxoraApi.releaseGroupAllotment(scope, id);
+      await maisonanApi.releaseGroupAllotment(scope, id);
       await load();
       await onDataMutated();
     } catch (err) {
@@ -415,7 +415,7 @@ export function ReservationsView({
                   {res.rooms.map((rm) => (
                     <div
                       key={rm.id}
-                      className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2.5 gap-y-1 rounded-lg border border-luxora-line bg-white p-2 text-xs lg:grid-cols-[auto_minmax(0,1fr)_auto]"
+                      className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2.5 gap-y-1 rounded-lg border border-maisonan-line bg-white p-2 text-xs lg:grid-cols-[auto_minmax(0,1fr)_auto]"
                     >
                       <HospitalityPhoto image={roomImage(rm.roomTypeId, rm.roomTypeName)} className="h-12 w-[4.25rem] rounded-md sm:h-14 sm:w-20" />
                       <div className="min-w-0">
@@ -428,7 +428,7 @@ export function ReservationsView({
                           )}
                         </div>
                         <div className="flex min-w-0 items-start gap-1 text-[11px] text-slate-600">
-                          <Lock className="h-3 w-3 shrink-0 text-luxora-gold" />
+                          <Lock className="h-3 w-3 shrink-0 text-maisonan-gold" />
                           {rm.ratePlanCode}<LocaleText vi={" · Khóa giá lúc "} en={" · Rate captured at "} />{rm.rateSnapshotAt.slice(0, 10)}
                         </div>
                       </div>
@@ -792,7 +792,7 @@ export function ReservationsView({
                 />
               </div>
             </div>
-            <details className="rounded-lg border border-luxora-line px-3 py-2">
+            <details className="rounded-lg border border-maisonan-line px-3 py-2">
               <summary className="cursor-pointer font-semibold">{tr('Thông tin xuất hóa đơn', 'Invoice profile')}</summary>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
                 {([

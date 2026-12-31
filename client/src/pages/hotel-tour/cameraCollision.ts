@@ -1,10 +1,13 @@
+import { executiveVolumes } from './executiveLayout';
 import { Box3, Ray, Vector3 } from 'three';
 import { fixtures, level, storyBuilding as building, type Rect } from './building';
 import type { Snapshot } from './journey';
 import type { DoorMotor } from './doors';
 import { lanterns, shadeTrees } from './gardenLayout';
 
-import {rearWalls,rearFixtures,linkWalls,hallWalls} from './pa01';
+import {wetPartitions} from './wetPlan';
+import {spinePartitions} from './spine';
+import {rearWalls,rearFixtures,hallWalls} from './pa01';
 const { room } = building;
 const padding = .13;
 const box = (rect: Rect, bottom: number, top: number) => {
@@ -25,16 +28,19 @@ export function cameraObstructions(state: Snapshot) {
   }
 
   const { width, depth, height, kind } = level(state.floor);
+  const wetWalls=wetPartitions(state.floor).map(w=>box(w,0,2.36));
   const near = building.centerZ + depth / 2;
   const far = building.centerZ - depth / 2;
   const sideWalls: Rect[] = [[-width / 2, building.centerZ, .18, depth], [width / 2, building.centerZ, .18, depth],
     [0, far, width, .18]];
   if (kind === 'lobby') {
-    sideWalls.pop();
+    // Leave the east double doors clear for the follow camera on both crossings.
+    sideWalls.splice(1,2,[width/2,(far+1)/2,.18,1-far],[width/2,(3+near)/2,.18,near-3]);
     sideWalls.push(...rearWalls,...rearFixtures);
     sideWalls.push([-width / 4 - .65, near, width / 2 - 1.3, .2], [width / 4 + .65, near, width / 2 - 1.3, .2]);
     if (!state.entrance && state.stage === 'arrival') sideWalls.push([0, near, 2.6, .18]);
     const walls = sideWalls.map((rect) => box(rect, 0, height));
+    walls.push(box([width/2,2,.18,2],2.74,height));
     if(state.stage==='arrival')for(const sign of [-1,1]){
       for(const [x,z,h] of shadeTrees){
         walls.push(box([sign*x,z,.24,.24],0,h*.7));
@@ -42,17 +48,26 @@ export function cameraObstructions(state: Snapshot) {
       }
       for(const [x,z,k] of lanterns)walls.push(box([sign*x,z,.24,.24],0,k*1.65));
     }
-    return [...walls, ...fixtures.lobby.map((rect, index) => box(rect, 0, index < 2 ? 1.12 : .91)),
+    return [...wetWalls,...walls, ...fixtures.lobby.map((rect, index) => box(rect, 0, index < 2 ? 1.12 : .91)),
       ...fixtures.arrival.map((rect) => box(rect, 0, 1.48)), box([0, building.centerZ, width, depth], height - .25, height)];
   }
   sideWalls.pop();
-  sideWalls.push([-1.6,far,18.6,.18],...linkWalls);
+  sideWalls.push([-1.6,far,18.6,.18]);
+  if(kind==='executive'){
+    return [...wetWalls,...executiveVolumes(!!state.managementDoor).map(v=>box(v.rect,v.min,v.max)),
+      ...spinePartitions(state.floor).map(r=>box(r,0,height)), box([0,building.centerZ,width,depth],height-.25,height)];
+  }
+  if(kind==='wedding'){
+    const partitions=spinePartitions(state.floor);
+    return [...wetWalls,...sideWalls.map(r=>box(r,0,height)),...partitions.map(r=>box(r,0,2.5)),
+      box([0,building.centerZ,width,depth],height-.25,height)];
+  }
   if (kind === 'roof') {
-    return [...sideWalls.map((rect) => box(rect, 0, .92)), box([0, near, width, .14], 0, .92),
+    return [...wetWalls,...sideWalls.map((rect) => box(rect, 0, .92)), box([0, near, width, .14], 0, .92),
       ...fixtures.roof.map((rect, index) => box(rect, 0, index === 1 ? 1.87 : .98))];
   }
-  if(state.roomId&&!state.suiteId)return [...sideWalls,...hallWalls(state.floor)].map(r=>box(r,0,height));
-  const partition: Rect[] = [[-4.39, 1.2, 3.13, .18], [2.31, 1.2, 7.38, .18],
+  if((state.management||state.roomId)&&!state.suiteId)return [...wetWalls,...[...sideWalls,...hallWalls(state.floor),...spinePartitions(state.floor)].map(r=>box(r,0,height))];
+  const partition: Rect[] = [[0,-6.58,12,.15],[-4.39, 1.2, 3.13, .18], [2.31, 1.2, 7.38, .18],
     [5.78, -3.16, .15, 8.34], [-6.2, -3.16, .15, 8.34], [2.57, -4.59, .15, 4.19]];
   if (!state.fixtures.bathdoor) partition.push([3.76, room.bathDoor[1], 2.44, .16]);
   return [...sideWalls.concat(partition, [[0, near, width, .18]]).map((rect) => box(rect, 0, height)),

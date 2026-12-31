@@ -11,12 +11,12 @@ import {
 } from 'lucide-react';
 import { hospitalityMedia, propertyDisplayName } from '../../data/hospitalityMedia';
 import { HospitalityPhoto } from '../media/HospitalityPhoto';
-import { luxoraApi } from '../../services/api';
+import { maisonanApi } from '../../services/api';
 import {
   ContextBootstrap,
   ExecutiveDashboardPayload,
   ScopeParams,
-} from '../../types/luxora';
+} from '../../types/maisonan';
 import { formatVndFull } from '../../utils/formatters';
 
 interface SecondaryViewProps {
@@ -38,17 +38,17 @@ export function SecondaryViews({
 }: SecondaryViewProps) {
   const { t, language, locale, label } = useLocale();
   const [orgData, setOrgData] = useState<Awaited<
-    ReturnType<typeof luxoraApi.getOrganization>
+    ReturnType<typeof maisonanApi.getOrganization>
   > | null>(null);
   const [governance, setGovernance] = useState<Awaited<
-    ReturnType<typeof luxoraApi.getGovernance>
+    ReturnType<typeof maisonanApi.getGovernance>
   > | null>(null);
 
   useEffect(() => {
     if (pageId === 'groups' || pageId === 'brands' || pageId === 'properties') {
-      luxoraApi.getOrganization(scope).then(setOrgData).catch(() => {});
+      maisonanApi.getOrganization(scope).then(setOrgData).catch(() => {});
     } else if (pageId === 'roles' || pageId === 'audit') {
-      luxoraApi.getGovernance(scope).then(setGovernance).catch(() => {});
+      maisonanApi.getGovernance(scope).then(setGovernance).catch(() => {});
     }
   }, [pageId, scope]);
 
@@ -134,7 +134,7 @@ export function SecondaryViews({
         {pageId === 'properties' && <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {properties.map((p) => {
             const media = hospitalityMedia.properties[p.code];
-            return <article key={p.id} className="luxora-surface luxora-property-card flex min-w-0 flex-col overflow-hidden transition-shadow">
+            return <article key={p.id} className="maisonan-surface maisonan-property-card flex min-w-0 flex-col overflow-hidden transition-shadow">
               <HospitalityPhoto image={media?.image} className="h-40 w-full sm:h-48" eager />
               <div className="flex flex-1 flex-col gap-4 p-4">
               <div>
@@ -166,11 +166,11 @@ export function SecondaryViews({
                   </div>
                 </div>
               </div>
-              {media && <div className="flex min-w-0 items-center gap-2.5 rounded-lg border border-luxora-line/75 bg-luxora-canvas/70 p-2">
+              {media && <div className="flex min-w-0 items-center gap-2.5 rounded-lg border border-maisonan-line/75 bg-maisonan-canvas/70 p-2">
                 <HospitalityPhoto image={media.roomType.image} className="h-11 w-16 shrink-0 rounded-md" />
                 <div className="min-w-0">
                   <p className="text-[11px] text-slate-600"><LocaleText vi={"Hạng phòng tiêu biểu"} en={"Featured room types"} /></p>
-                  <p className="text-xs font-semibold text-luxora-navy">{media.roomType.name}</p>
+                  <p className="text-xs font-semibold text-maisonan-navy">{media.roomType.name}</p>
                 </div>
               </div>}
               <button
@@ -276,7 +276,7 @@ export function SecondaryViews({
       <div className="bg-white rounded-xl border border-slate-200 p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-xl font-bold text-[#14213D] capitalize">
-            {navigationFor(context.activeUser.scopeLevel, context.activeRole.permissions, context.activeUser.roleCode, language).flatMap((group) => group.items).find((item) => item.id === pageId)?.label ?? 'Maison An'}
+            {navigationFor(context.activeUser.scopeLevel, context.activeRole.permissions, context.activeUser.roleCode, language).flatMap((group) => group.items).find((item) => item.id === pageId)?.label ?? 'Aurelia Grand Saigon'}
           </h1>
           <p className="text-xs text-slate-500 max-w-2xl">
             {t('Phạm vi hiện tại', 'Current scope')} · {({ GROUP: t('Tập đoàn', 'Group'), BRAND: t('Thương hiệu', 'Brand'), PROPERTY: t('Cơ sở', 'Property') })[context.activeScope.effectiveScopeLevel]}

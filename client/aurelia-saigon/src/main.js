@@ -1,4 +1,4 @@
-import { registrationPhone,registrationEmail } from '../../../server/src/application/services/registrationContact.ts';
+import { registrationPhone,registrationEmail } from '../../src/services/registrationContact.ts';
 import { getCountries,getCountryCallingCode,getExampleNumber,parsePhoneNumberFromString } from 'libphonenumber-js/max';
 import examples from 'libphonenumber-js/examples.mobile.json';
 import { languages, locales, translate } from './language.js';
@@ -164,7 +164,7 @@ const requestId = () => globalThis.crypto?.randomUUID?.() ?? String(Date.now()) 
 async function api(path, body, base = '/api/aurelia') {
   const res = await fetch(apiUrl(base + path), { credentials: 'include', cache: 'no-store',
     ...(body === undefined ? {} : { method: 'POST', body: JSON.stringify({ ...body, language: state.language }),
-      headers: { 'Content-Type': 'application/json', 'x-luxora-request': '1' } }),
+      headers: { 'Content-Type': 'application/json', 'x-maisonan-request': '1' } }),
   }).catch(() => {
     throw new Error(t('Cannot connect to the server. Please try again.'));
   });
@@ -275,7 +275,7 @@ function showPage() {
     <nav class="footer-links" aria-label="${text('Navigation')}">${nav.map(([id,title]) => `<a href="#${id}">${text(title)}</a>`).join('')}</nav></div>
     <div class="footer-base"><span>© ${new Date().getFullYear()} Aurelia Grand Saigon</span>
     <button type="button" class="quiet" data-open="replay-intro">${escape(replayIntroLabel(state.language))}</button>
-    <a class="admin-lock" href="/login" aria-label="${text('Hotel administration')}">${glyph('lock')}</a></div></div>`;
+    <a class="admin-lock" href="/maisonan/" aria-label="${text('Hotel administration')}">${glyph('lock')}</a></div></div>`;
 }
 let otpTimer;
 function dialog(title, body) {
@@ -306,7 +306,7 @@ async function signIn() {
     toggle.setAttribute('aria-label', t(show ? 'Hide password' : 'Show password'));
     toggle.innerHTML = glyph(show ? 'eyeOff' : 'eye');
   });
-  if (__LUXORA_DEMO_PICKERS__) {
+  if (__MAISONAN_DEMO_PICKERS__) {
     const customers = await api('/demo-customers', undefined, '/api/public').catch(() => []);
     if (!login.isConnected || !modal.open || !customers.length) return;
     const labels = state.language === 'vi' ? { title:'Tài khoản trải nghiệm', use:'Sử dụng tài khoản', services:'Đã đặt dịch vụ', fresh:'Khách mới' } :

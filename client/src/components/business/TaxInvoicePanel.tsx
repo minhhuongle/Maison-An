@@ -2,9 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { Crown, FileCheck2, LockKeyhole, Pencil, Printer } from 'lucide-react';
 import { useLocale } from '../../config/language';
-import { luxoraApi } from '../../services/api';
+import { maisonanApi } from '../../services/api';
 import type { InvoiceReview, Issuance, TaxInvoice } from '../../types/billing';
-import type { ScopeParams } from '../../types/luxora';
+import type { ScopeParams } from '../../types/maisonan';
 import { buttonClass, Form, Input, secondaryClass, str, useBusinessFormat } from './BusinessControls';
 import './invoicePrint.css';
 
@@ -90,7 +90,7 @@ export function TaxInvoicePanel({ scope, folioId, folioVersion, onIssued }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [printing, setPrinting] = useState<{ issuance: Issuance; paper: Paper }>();
-  const getReview = useCallback(() => luxoraApi.getTaxInvoice(scope, folioId), [scope, folioId]);
+  const getReview = useCallback(() => maisonanApi.getTaxInvoice(scope, folioId), [scope, folioId]);
   useEffect(() => {
     let active = true;
     void getReview().then((result) => { if (active) setReview(result); })
@@ -102,13 +102,13 @@ export function TaxInvoicePanel({ scope, folioId, folioVersion, onIssued }: {
     if (!issuance.receipt) return;
     const title = document.title;
     const cleanup = () => {
-      document.body.classList.remove('luxora-print-invoice');
+      document.body.classList.remove('maisonan-print-invoice');
       document.title = title;
       setPrinting(undefined);
       window.removeEventListener('afterprint', cleanup);
     };
     document.title = 'Aurelia-Invoice-' + issuance.receipt.number.replace(/[^a-z0-9-]/gi, '-');
-    document.body.classList.add('luxora-print-invoice');
+    document.body.classList.add('maisonan-print-invoice');
     flushSync(() => setPrinting({ issuance, paper }));
     window.addEventListener('afterprint', cleanup, { once: true });
     try { window.print(); }
@@ -120,7 +120,7 @@ export function TaxInvoicePanel({ scope, folioId, folioVersion, onIssued }: {
     if (review.issuance?.receipt) { print(review.issuance); return; }
     setBusy(true); setError('');
     try {
-      const result = await luxoraApi.issueTaxInvoice(scope, folioId, review.revision);
+      const result = await maisonanApi.issueTaxInvoice(scope, folioId, review.revision);
       if (result.status === 'REJECTED') {
         setError(t('Đơn vị phát hành đã từ chối hóa đơn. Vui lòng kiểm tra lại thông tin.', 'The issuer rejected this invoice. Review the invoice details.'));
         setReview(await getReview());
@@ -138,13 +138,13 @@ export function TaxInvoicePanel({ scope, folioId, folioVersion, onIssued }: {
     if (!review) return;
     setBusy(true); setError('');
     try {
-      setReview(await luxoraApi.updateTaxInvoiceBuyer(scope, { folioId, revision: review.revision, name, taxId }));
+      setReview(await maisonanApi.updateTaxInvoiceBuyer(scope, { folioId, revision: review.revision, name, taxId }));
       setEditing(false);
     } catch (err) { setError((err as Error).message); }
     finally { setBusy(false); }
   }
 
-  return <section className="luxora-surface min-w-0 space-y-4 p-4 sm:p-5">
+  return <section className="maisonan-surface min-w-0 space-y-4 p-4 sm:p-5">
     {error && <p role="alert" className="rounded-lg bg-rose-50 p-2 text-sm text-rose-800">{error}</p>}
     {!review && !error && <p role="status" className="text-sm text-slate-600">{t('Đang tải dữ liệu hóa đơn…', 'Loading invoice details…')}</p>}
     {review && <>
@@ -172,7 +172,7 @@ export function TaxInvoicePanel({ scope, folioId, folioVersion, onIssued }: {
           {editing ? t('Hủy chỉnh sửa', 'Cancel editing') : t('Chỉnh sửa thông tin', 'Edit buyer details')}
         </button>}
         {(review.canIssue || review.status === 'ISSUED') && <label className="grid gap-1 text-xs font-medium text-slate-600">{t('Khổ in', 'Paper size')}
-          <select value={paper} onChange={(event) => setPaper(event.target.value as Paper)} className="rounded-lg border border-luxora-line bg-white px-3 py-2 text-sm">
+          <select value={paper} onChange={(event) => setPaper(event.target.value as Paper)} className="rounded-lg border border-maisonan-line bg-white px-3 py-2 text-sm">
             <option value="a4">A4</option><option value="thermal">{t('Khổ nhiệt 80 mm', '80 mm thermal')}</option>
           </select>
         </label>}

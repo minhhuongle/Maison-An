@@ -12,7 +12,7 @@ def test(browser,hour):
     p.on('pageerror',lambda e:errors.append(e.name))
     p.on('request',lambda r:errors.append('PMS') if '/api/' in r.url else None)
     l=p.locator
-    state=lambda:p.evaluate("JSON.parse(localStorage.getItem('luxora.simulation.free.v3'))")
+    state=lambda:p.evaluate("JSON.parse(localStorage.getItem('maisonan.simulation.free.v3'))")
     def click(label):l('[aria-label="'+label+'"]').first.click(timeout=12000)
     def open_chat():
         if not l('.ma-screen').count():
@@ -46,7 +46,7 @@ def test(browser,hour):
         assert not state()['meetings']
         click('Cất điện thoại')
         click('Tiếp tục')
-        p.wait_for_function("start=>JSON.parse(localStorage.getItem('luxora.simulation.free.v3')).minute>=start+7",arg=start,timeout=42000)
+        p.wait_for_function("start=>JSON.parse(localStorage.getItem('maisonan.simulation.free.v3')).minute>=start+7",arg=start,timeout=42000)
         click('Tạm dừng')
         assert state()['minute']==start+7
         open_chat()

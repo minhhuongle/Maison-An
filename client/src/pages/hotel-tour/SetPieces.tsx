@@ -1,8 +1,11 @@
-import {useLayoutEffect,useMemo,useRef} from 'react';
+import {tintPlant} from './foliage';
+import type {Season} from './estate';
+import {createContext,useContext,useLayoutEffect,useMemo,useRef} from 'react';
 import {Color,InstancedMesh,Object3D,Shape as Outline} from 'three';
 import type {XYZ} from './building';
 
-type Shape='box'|'ball'|'cone'|'drum'|'light'|'star';
+export const SeasonScope=createContext<Season>('Đông');
+type Shape='leaf'|'box'|'ball'|'cone'|'drum'|'light'|'star';
 const star=new Outline();
 for(let i=0;i<10;i++){
   const a=i*Math.PI/5,r=i%2?.215:.5;
@@ -25,7 +28,8 @@ export class Pieces {
   }
 }
 
-function Batch({shape,list}:{shape:Shape;list:Piece[]}){
+function Batch({shape,list,alwaysVisible}:{shape:Shape;list:Piece[];alwaysVisible?:boolean}){
+  const season=useContext(SeasonScope);
   const ref=useRef<InstancedMesh>(null);
   useLayoutEffect(()=>{
     const batch=ref.current!,part=new Object3D(),tint=new Color();
@@ -35,25 +39,25 @@ function Batch({shape,list}:{shape:Shape;list:Piece[]}){
       part.scale.set(...size);
       part.updateMatrix();
       batch.setMatrixAt(i,part.matrix);
-      batch.setColorAt(i,tint.set(color));
+      batch.setColorAt(i,tint.set(tintPlant(color,i,season)));
     });
     batch.instanceMatrix.needsUpdate=true;
     if(batch.instanceColor)batch.instanceColor.needsUpdate=true;
     batch.computeBoundingSphere();
-  },[list]);
-  return <instancedMesh ref={ref} name={shape} args={[undefined,undefined,list.length]}>
+  },[list,season]);
+  return <instancedMesh ref={ref} frustumCulled={!alwaysVisible} name={shape} args={[undefined,undefined,list.length]}>
     {shape==='star'?<extrudeGeometry args={[star,{depth:.085,bevelEnabled:false}]}/>:
       shape==='box'?<boxGeometry/>:shape==='cone'?<coneGeometry args={[.5,1,12]}/>:
-      shape==='drum'?<cylinderGeometry args={[.5,.5,1,14]}/>:<icosahedronGeometry args={[.5,0]}/>}
+      shape==='leaf'?<sphereGeometry args={[.5,6,4]}/>:shape==='drum'?<cylinderGeometry args={[.5,.5,1,14]}/>:<icosahedronGeometry args={[.5,0]}/>}
     {shape==='light'||shape==='star'?<meshBasicMaterial toneMapped={false}/>:<meshStandardMaterial roughness={.73}/>}
   </instancedMesh>;
 }
 
-export function SetPieces({name,build}:{name:string;build:(parts:Pieces)=>void}){
+export function SetPieces({name,build,alwaysVisible}:{name:string;alwaysVisible?:boolean;build:(parts:Pieces)=>void}){
   const batches=useMemo(()=>{
     const pieces=new Pieces();
     build(pieces);
     return [...pieces.groups];
   },[build]);
-  return <group name={name}>{batches.map(([shape,list])=><Batch key={shape} shape={shape} list={list}/>)}</group>;
+  return <group name={name}>{batches.map(([shape,list])=><Batch alwaysVisible={alwaysVisible} key={shape} shape={shape} list={list}/>)}</group>;
 }

@@ -1,21 +1,30 @@
+import {CityLife} from './cityLife';
+import {WeatherDirector} from './weather';
+import {Expansion} from './management/simulation/expansion';
+import {eventGuest,weddingRun,kitchenAt,clamp,trace,SIDE_WEDDING_PORTAL_NODE,WEDDING_CORRIDOR_WAYPOINTS,type Key} from './hospitalityRoutes';
 import {counter} from './commerce/store';
 import {cardValid,validPass} from './commerce/ledger';
 import {available,roofSchedule} from './roofCapacity';
 import {Delivery} from './delivery';
 import {apronEdge,gardenStop,inGarden,promenade} from './gardenLayout';
 import {cabinLeg} from './management/simulation/officeWork';
-import {offices,passage,rearWalkable,paRooms,roomById} from './pa01';
-import { contained, facingRoom, executiveFloor, guestLevels, level, physicalFloor, roomLevel, storyBuilding as building, walkable, type Floor, type XY, type XYZ } from './building';
+import {offices,passage,spineZ,rearWalkable,paRooms,roomById} from './pa01';
+import {adminOffice} from './pa01';
+import {coreWalk,lip,onRamp,rampFraction,sampleStair,stairAt,stairIndex,stairPath,stairStops} from './coreLayout';
+import { contained, facingRoom, executiveFloor, FLOOR_CONFIG, level, physicalFloor, roomLevel, storyBuilding as building, walkable, type Floor, type XY, type XYZ } from './building';
 import { boardroom, canUseStaffLift, deskItems, executiveWalkable, gmSeat, staffDestinations, seats, staffLift, liftCrewTrip, type Seat, type StaffFloor, type StaffPhase, type StaffRole } from './executiveLayout';
 import { ease, type AnimationState, type Motion } from './animation';
+import {canDial,progress,type Order,type Dispatch,type Cushion,type Bedding} from './roomCalls';
+import {isCityCamera,type CityCamera} from './transit';
 import { interactionsOn, poolDepth, poolEntry, poolSteps, type InteractionAnchor } from './interactions';
 import { guestOutfits, type Outfit } from './wardrobe';
 import { executiveSeat, playerMeetingSeat, staffEntry, stations, type StationId } from './operationsLayout';
 import type { OperationsSession } from './operationsScenarios';
 import { guestScale, pelvisHeight } from './animation';
+import {facilityWalk} from './spine';
 import { DoorMotor, facingLeaf, boardLeaves, officeDoors, suiteLeaf } from './doors';
 
-export type CameraMode = 'overview' | 'flythrough' | 'exterior' | 'follow' | 'pov' | 'closeup' | 'cutaway' | 'floor' | 'rooftop';
+export type CameraMode = CityCamera | 'overview' | 'flythrough' | 'exterior' | 'follow' | 'pov' | 'closeup' | 'cutaway' | 'floor' | 'rooftop';
 export type ActorPose = 'stand' | 'sit' | 'rest' | 'swim' | 'sip' | 'tea-sip' | 'press';
 export type DayService = 'tea' | 'pool' | 'both';
 export type ManagementSurface = 'phone' | 'laptop' | 'meeting' | 'objectives' | 'map' | 'inspection' | 'document' | 'pantry';
@@ -35,15 +44,18 @@ export type Target = `room-key-${string}` | 'entry' | 'doors' | 'desk' | 'lift-c
   'staff-reader' | 'staff-board' | 'staff-exit' | 'staff-floor' | typeof officeDoors[number]['id'];
 export interface Spot { id: Target; label: string; at: XYZ; size: XYZ; approach: XY; auto?: boolean }
 export interface View {
+  hall?:0|1;
   visit?:string;
   station?:{x:number;z:number;floor:Floor;label:string};
-  floor:Floor|0; local?:boolean; full?:boolean; top?:boolean; close?:boolean; room?:number; person?:string; job?:string; labels?:boolean; revision?:number;
+  floor:Floor; local?:boolean; top?:boolean; close?:boolean; room?:number; person?:string; job?:string; labels?:boolean; revision?:number;
 }
 export interface Snapshot {
+  phone?:boolean; dispatch?:Dispatch; linen?:Bedding; cushion?:Cushion; tray?:Extract<Order,{kind:'meal'}>;
+  section?:'cut';
   observation?:View;
   returnStage?: 'lobby'|'assigned'|'reception';
   roomId?:string; suiteId?:string;
-  stage: JourneyStage; floor: Floor; camera: CameraMode; revision: number; focus?: Target; close?: Spot; panel?: PanelId;
+  poolClosed?:boolean; stage: JourneyStage; floor: Floor; camera: CameraMode; revision: number; focus?: Target; close?: Spot; panel?: PanelId;
   scenario?: 'reserved' | 'walk-in' | 'day'; preference: { floor?: Floor; outlook?: 'city' | 'river'; feature?: 'bath' | 'desk' };
   assigned?: Floor; keycard: boolean; entrance: boolean; door: boolean; fixtures: Partial<Record<Fixture, boolean>>;
   checkedIn: boolean; bell: boolean; lift: { phase: LiftPhase; displayed: Floor; to?: Floor };
@@ -62,6 +74,7 @@ export interface Snapshot {
   managementDoor?: boolean;
   boardroomVisited?: boolean;
   boardroomInside?: boolean;
+  meetingInvite?:boolean;
   offices?: Record<string,boolean>;
   surface?: ManagementSurface;
   meetingActivity?: 'prepare' | 'report' | 'depart';
@@ -87,13 +100,14 @@ export interface Snapshot {
 }
 
 const initial = (): Snapshot => ({
-  stage: 'architecture', floor: 1, camera: 'flythrough', revision: 0, preference: {}, keycard: false, entrance: false,
+  stage: 'architecture', floor: 1, camera: 'overview', revision: 0, preference: {}, keycard: false, entrance: false,
   door: false, fixtures: {}, checkedIn: false, bell: false, lift: { phase: 'idle', displayed: 1 }, water: false, pose: 'stand',
   outfit: 'casual', swimStyle: 'freestyle', staffPhase:'IDLE', staffFloor:1,
 });
 export const initialHeading = Math.PI;
 export function assignedExecutive(state:Snapshot,slot:string) {
-  return state.executiveRoster ? state.executiveRoster[Number(slot.slice(5))-1] : slot;
+  const index=Number(slot.slice(5))-1;
+  return state.executiveRoster ? state.executiveRoster[(index%6)*2+(index>=6?1:0)] : slot;
 }
 const movement: Record<string, XY> = {
   w: [0, 1], arrowup: [0, 1], s: [0, -1], arrowdown: [0, -1], a: [-1, 0], arrowleft: [-1, 0], d: [1, 0], arrowright: [1, 0],
@@ -104,7 +118,7 @@ const angle = (from: XY, to: XY) => Math.atan2(to[0] - from[0], to[1] - from[1])
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const floorTarget = (value: Target): Floor | undefined =>
-  /^lift-[1-6]$/.test(value) ? Number(value.at(-1)) as Floor : undefined;
+  FLOOR_CONFIG.find(f=>'lift-'+f.id===value)?.id;
 
 function spot(id: Target, label: string, at: XYZ, approach: XY, size: XYZ = [.62, .62, .58], auto = true): Spot {
   return { id, label, at, size, approach, auto };
@@ -118,23 +132,22 @@ export const passTimes = { tea: ['14:00', '15:00', '16:00', '17:00'], pool: ['10
   both: ['14:00', '15:00', '16:00'] };
 const teaSpots = [
   spot('tea-host', 'Trao đổi với nhân viên Trà chiều', [teaLounge.host[0], 1.05, teaLounge.host[1]], teaLounge.hostApproach, [.78, 1.64, .64]),
-  spot('tea-seat', 'Ngồi vào bàn trà', [teaLounge.seat[0], .57, -1.03], teaLounge.approach, [1.63, .83, 1.33]),
+  spot('tea-seat', 'Ngồi vào bàn trà', [teaLounge.seat[0], .57, teaLounge.table[1]+.35], teaLounge.approach, [1.63, .83, 1.33]),
   spot('tea-menu', 'Xem thực đơn Trà chiều', [teaLounge.table[0] - .36, .85, teaLounge.table[1] + .20], teaLounge.approach, [.44, .28, .38], false),
   spot('tea-service', 'Thưởng thức trà', [teaLounge.table[0] + .22, .94, teaLounge.table[1] + .10], teaLounge.approach, [.47, .31, .4], false),
 ];
 export const mayUse = (state: Snapshot, service: 'tea' | 'pool') =>
-  !state.dayPass || state.dayPass.service === 'both' || state.dayPass.service === service;
+  !(service==='pool'&&state.poolClosed)&&(!state.dayPass || state.dayPass.service === 'both' || state.dayPass.service === service);
 export const seatedAt = (state: Snapshot) => state.interaction ? undefined : state.poseAnchor;
 const entry = spot('entry', 'Bắt đầu tại lối vào', [0, 2.1, 8.1], entrance.outside, [5, 3, 1.8]);
 const groundSpots = [
   spot('doors', 'Nhân viên mở cửa', [1.6, 1.03, 6.45], entrance.outside, [1.05, 1.85, .65]),
   spot('desk', 'Trao đổi với lễ tân', [reception.staff[0], 1.05, reception.counter[1]], reception.approach, [4.2, 1.75, 1.14]),
-  spot('concierge', 'Hỏi Concierge', [1.64, 1.05, -2.81], [1.64, -2.23], [2.53, 1.56, .85]),
   spot('security', 'Hỏi nhân viên an ninh', [8.06, 1.1, 3.63], [7, 4.19], [.88, 1.65, .74]),
 ];
 const roomSpots: Spot[] = [
   spot('curtain', 'Mở hoặc đóng rèm', [-1.48, 1.52, -6.46], [-1.42, -6.06], [2.16, 2.22, .34]),
-  spot('lamp', 'Bật hoặc tắt đèn', [-.61, .9, -4.89], [-.67, -3.88], [.54, .8, .51]),
+  spot('lamp', 'Bật hoặc tắt đèn', [-4.76, .9, -4.89], [-4.71, -3.88], [.54, .8, .51]),
   spot('tv', 'Bật hoặc tắt Smart TV', [-4.99, 1.14, -.2], [-3.96, .27], [.38, 1.14, 1.89]),
   spot('wardrobe', 'Mở tủ áo', [2.42, 1.12, .09], [2.41, -.85], [2.24, 1.95, .46]),
   spot('minibar', 'Mở minibar', [-.05, .47, -.06], [-.18, -.98], [.89, .57, .47]),
@@ -151,14 +164,14 @@ const roomSpots: Spot[] = [
 const terraceSpots = [
   spot('ladder', 'Xuống hoặc lên hồ bơi', [rooftop.ladder[0], .32, rooftop.ladder[1]], rooftop.deck, [.54, 1.14, .74]),
   spot('lifeguard', 'Hỏi nhân viên cứu hộ', [8.74, 1.35, .08], [8.33, -.75], [.73, 1.58, .78]),
-  spot('attendant', 'Hỏi nhân viên hồ bơi', [-3.94, 1.13, 3.65], [-3.09, 3.21], [.82, 1.62, .77]),
-  spot('umbrella', 'Điều chỉnh ô che', [-6.32, 1.06, 3.07], [-6.54, 2.27], [.52, 1.06, .61]),
-  spot('sofa', 'Nghỉ trên ghế tắm nắng', [-6.91, .47, 3.28], [-6.66, 2.28], [1.22, .75, .89]),
+  spot('attendant', 'Hỏi nhân viên hồ bơi', [-10,1.13,.15],[-10.8,.15], [.82, 1.62, .77]),
+  spot('umbrella', 'Điều chỉnh ô che', [-7.2,1.06,rooftop.parasolZ],[-7.2,.56], [.52, 1.06, .61]),
+  spot('sofa', 'Nghỉ trên ghế tắm nắng', [-8.4,.47,1.38],[-7.68,1.33], [1.22, .75, .89]),
   spot('bartender', 'Trao đổi với bartender', [rooftop.bar[0], 1.34, -3.69], rooftop.barGuest, [1.98, 1.26, .66]),
   spot('menu', 'Mở menu Sky Bar', [-3.0, 1.08, -2.61], [-3.0, -1.62], [.52, .31, .39]),
   spot('drink', 'Nhận đồ uống', [-4.58, 1.12, -2.63], [-4.56, -1.63], [.55, .41, .48]),
 ];
-export const liftButtons = guestLevels.map(({ id, name }, i) => spot(`lift-${id}`, `Tầng ${physicalFloor[id]} · ${name}`,
+export const liftButtons = FLOOR_CONFIG.map(({ id, name }, i) => spot(`lift-${id}`, `Tầng ${physicalFloor[id]} · ${name}`,
   [lift.x + .86, 1.3 + Math.floor(i / 2) * .19, lift.z + .05 - (i % 2) * .245], lift.cabin, [.16, .166, .168], false));
 const floorButtons = [
   ...liftButtons,
@@ -171,6 +184,7 @@ export const drinks = ['Saigon Sunset Cocktail', 'Lemongrass Peach Tea', 'Tropic
 function anchorSpots(state: Snapshot) {
   return interactionsOn(state.floor).filter((entry) => {
     if (state.water) return entry.type === 'ladder';
+    if(state.floor===5&&entry.id.startsWith('seat-bar-')&&!state.dayPass)return true;
     if (state.floor === 5) return entry.id.startsWith('tea-seat') || entry.id.startsWith('seat-tea') ? mayUse(state, 'tea') : mayUse(state, 'pool');
     if (state.floor === 1 || state.fixtures.bathdoor) return true;
     return !['shower','sink','mirror','bath-light','towel'].includes(entry.type);
@@ -191,27 +205,27 @@ export function spots(state: Snapshot): Spot[] {
   if (state.stage === 'cabin') return ['ready','closing','travel'].includes(state.lift.phase)
     ? floorButtons.filter((item) => {
       const floor = floorTarget(item.id);
-      return !floor || (!state.dayPass || floor === 1 || floor === 5) && (!state.operations || [1,3,5].includes(floor));
+      return !floor || (floor!==executiveFloor||!!state.management)&&(!state.dayPass || floor === 1 || floor === 5) && (!state.operations || [1,stations['guest-room'].floor,5].includes(floor));
     }) : [];
   const anchored = anchorSpots(state);
   const isIndependent = (item: Spot) => !interactionsOn(state.floor).some((entry) => entry.id === item.id);
   if (state.water) return anchored;
   const canLift = (state.checkedIn || state.dayPass || state.operations || state.management) && state.lift.phase === 'idle';
-  const elevator = canLift ? [spot('lift-call', state.floor === 5 ? 'Gọi thang xuống' : 'Gọi thang',
+  const elevator = canLift ? [spot('lift-call', 'Gọi thang A',
     [lift.callX, 1.39, lift.doorZ + .13], lift.hall, [.31, .43, .26])] : [];
-  const staff = (state.floor === 1 || state.management) && state.lift.phase === 'idle'
+  const staff = (state.floor === 1 || state.management || state.checkedIn || state.dayPass) && state.lift.phase === 'idle'
     ? state.staffPhase === 'OPEN'
       ? [spot('staff-board','Bước vào thang nội bộ',[staffLift.x,1.22,staffLift.doorZ+.06],staffLift.hall,[1.65,1.5,.25],false)]
       : state.staffPhase === 'IDLE'
-        ? [spot('staff-reader','Đầu đọc thẻ nhân viên',staffLift.reader,staffLift.hall,[.72,.86,.53])] : []
+        ? [spot('staff-reader','Gọi thang B',staffLift.reader,staffLift.hall,[.72,.86,.53])] : []
     : [];
   if (state.management) {
-    if (state.floor === 5) return [...staff, spot('mg-pool','Kiểm tra sân thượng',stations['pool-work'].at, stations['pool-work'].approach,[.75,.8,.5])];
-    if (state.floor === executiveFloor) return [...staff,
+    if (state.floor === 5) return [...staff,...elevator, spot('mg-pool','Kiểm tra sân thượng',stations['pool-work'].at, stations['pool-work'].approach,[.75,.8,.5])];
+    if (state.floor === executiveFloor) return [...staff,...elevator,
       spot('mg-entry',state.managementDoor?'Đóng cửa phòng họp':'Cửa Executive Boardroom',boardroom.door,
-        state.boardroomInside?[2.45,.65]:boardroom.doorHall,[.22,2.21,boardroom.doorSpan]),
+        state.boardroomInside?boardroom.doorInside:boardroom.doorHall,[boardroom.doorSpan,2.21,.22]),
       ...officeDoors.map(({room,side,id})=>spot(id,(state.offices?.[id]?'Đóng · ':'Mở · ')+room.vi,
-        [room.open[0],1.1,room.open[1]],side?[room.open[0]-.61,room.open[1]]:[room.open[0],room.open[1]-.63])),
+        [room.open[0],1.1,room.open[1]],side?[room.open[0]-.61,room.open[1]]:[room.open[0],room.open[1]+.63])),
       ...(state.managementDoor||state.boardroomInside ? [
         spot('mg-room','Ghế chủ trì',gmSeat.anchor,gmSeat.approach,[.52,.8,.57]),
         ...Object.entries(deskItems).map(([id,at],i) => spot(id as Target,
@@ -224,6 +238,9 @@ export function spots(state: Snapshot): Spot[] {
         spot('mg-curtain','Rèm cửa',[-2.4,1.2,boardroom.windowWall+.15],[-2.4,-6.69],[.36,.6,.15]),
       ] : []),
       ];
+    if (state.floor === 7) return [...staff,...elevator];
+    if (roomLevel(state.floor)&&!state.suiteId)return [...staff,...elevator,...paRooms.filter(r=>r.floor===state.floor).map(r=>
+     spot(('room-key-'+r.roomId) as Target,'Kiểm tra phòng · '+r.roomId,[r.x,1.08,r.door[1]],r.approach,[.94,1.84,.25]))];
     if (state.floor !== 1) return [...staff,...elevator,
       spot('locker','Kiểm tra phòng · '+roomLevel(state.floor)?.room,[-1.59,1.1,1.34],state.stage==='suite'?[-2.05,-.49]:[-2.05,2.12],[.46,1.52,.47]),
       spot('facing-lock','Kiểm tra phòng · '+facingRoom(state.floor),[-1.62,1.1,3.28],[-2.05,2.61],[.46,1.52,.32])];
@@ -232,31 +249,31 @@ export function spots(state: Snapshot): Spot[] {
   if (state.operations) {
     const id = currentStation(state.operations), station = id && stations[id];
     if (!id || !station) return elevator;
-    if (station.floor === 3 && state.floor === 3 && !state.door) {
-      const room = roomLevel(3)!;
-      return [...elevator, spot('locker','Mở cửa phòng '+room.room,[room.roomDoor[0]+.46,1.1,1.34],[room.roomDoor[0],2.12],[.46,1.52,.47])];
+    if (id === 'guest-room' && state.floor === station.floor && !state.door) {
+      const room = roomById(state.roomId!)!;
+      return [...elevator, spot('locker','Mở cửa phòng '+room.roomId,[room.x,1.1,room.door[1]],room.approach,[.46,1.52,.47])];
     }
-    return [...elevator, ...(station.floor === state.floor ? [spot(`op-${id}`,station.label,station.at,station.approach,[.61,.94,.55])] : [])];
+    return [...staff,...elevator, ...(station.floor === state.floor ? [spot(`op-${id}`,station.label,station.at,station.approach,[.61,.94,.55])] : [])];
   }
   if (state.floor === 1) return [...groundSpots.slice(1), ...anchored, ...elevator,...staff];
-  if (state.floor === 5) return [
-    ...(mayUse(state, 'pool') ? terraceSpots.filter((item) => isIndependent(item) && (item.id !== 'drink' || state.drink?.phase === 'ready' || state.drink?.phase === 'held')) : []),
+  if (state.floor === 5) return [...staff,
+    ...terraceSpots.filter((item) => (mayUse(state,'pool')||!state.dayPass&&['menu','drink','bartender'].includes(item.id))&&isIndependent(item) && (item.id !== 'drink' || state.drink?.phase === 'ready' || state.drink?.phase === 'held')),
     ...(mayUse(state, 'tea') ? teaSpots.filter((item) => isIndependent(item) && (item.id === 'tea-host' ||
       (state.teaSeated ? item.id === 'tea-menu' || item.id === 'tea-service' && state.teaOrder?.phase === 'served' : item.id === 'tea-seat'))) : []),
     ...anchored, ...elevator,
   ];
-  if(state.floor===executiveFloor)return elevator;
+  if(state.floor===executiveFloor||state.floor===7)return [...elevator,...staff];
   if(state.roomId&&!state.suiteId){
     const card=roomById(state.roomId);
     const locks=paRooms.filter(r=>r.floor===state.floor).map(r=>spot(r.roomId===card?.roomId?'locker':`room-key-`+r.roomId as Target,
       (r.roomId===card?.roomId?'Chạm thẻ vào khóa phòng ':'Phòng ')+r.roomId,
       [r.x-r.side*.44,1.05,r.door[1]-r.side*.14],r.approach,[.56,1.5,.31]));
-    return [...elevator,...locks,spot('house','Trao đổi với buồng phòng',[-7.25,1.06,1.79],[-7.58,1.04],[.82,1.55,.81])];
+    return [...staff,...elevator,...locks,spot('house','Trao đổi với buồng phòng',[8.76,1.06,-8.07],[8.34,-8.57],[.82,1.55,.81])];
   }
   const assignedRoom = roomLevel(state.floor)!;
   const lock = spot('locker', state.door ? 'Cửa phòng ' + (state.roomId??assignedRoom.room) : 'Chạm thẻ vào khóa phòng ' + (state.roomId??assignedRoom.room),
     [assignedRoom.roomDoor[0] + .46, 1.1, 1.34], [assignedRoom.roomDoor[0], state.stage==='suite'?-.49:2.12], [.46, 1.52, .47]);
-  return [...elevator, lock, spot('house', 'Trao đổi với buồng phòng', [-7.25, 1.06, 1.79], [-6.76, 2.64], [.82, 1.55, .81]),
+  return [...staff,...elevator, lock, spot('house', 'Trao đổi với buồng phòng', [-7.25, 1.06, 1.79], [-6.76, 2.64], [.82, 1.55, .81]),
     ...(state.door||state.stage==='suite' ? [...roomSpots.filter(isIndependent), ...anchored] : [])];
 }
 export function currentStation(session: OperationsSession) {
@@ -270,7 +287,7 @@ function segmentClear(a: XY, b: XY, free: (p: XY) => boolean, spacing=.009) {
 }
 export function routeBetween(start: XY, finish: XY, free: (p: XY) => boolean): XY[] {
   const gardenRoute = Math.max(start[1],finish[1])>=apronEdge;
-  const gridHeight = gardenRoute ? 114 : 101, pitch = gardenRoute ? 114 : 111;
+  const gridHeight = gardenRoute ? 132 : 101, pitch = 116;
   const point = (key: number): XY => [-24.08 + (key % pitch) * gridStep, -20.67 + Math.floor(key / pitch) * gridStep];
   const clear = (a: XY, b: XY) => segmentClear(a,b,free,gardenRoute ? .009 : .002);
   if (free(finish) && clear(start, finish)) return [finish];
@@ -288,8 +305,25 @@ export function routeBetween(start: XY, finish: XY, free: (p: XY) => boolean): X
     }
     if(path.length&&distance(at,finish)<.001)return path;
   }
+  // Check corridor bends before expanding a grid. Every leg uses the same
+  // collision test as keyboard movement, including closed leaves.
+  if(!gardenRoute&&free(finish)){
+    for(const z of [-9,-1.25,spineZ(1)]){
+      const a:XY=[start[0],z],b:XY=[finish[0],z];
+      if(clear(start,a)&&clear(a,b)&&clear(b,finish))return [a,b,finish];
+    }
+  }
   const closest = (target: XY, requireLine: boolean) => {
     let id = -1, min = Infinity;
+    const u=Math.round((target[0]+24.08)/gridStep),v=Math.round((target[1]+20.67)/gridStep);
+    // Most starts have a visible node within one cell. Scanning from the
+    // opposite corner tested thousands of long lines through furniture.
+    for(let z=v-1;z<=v+1;z++)for(let x=u-1;x<=u+1;x++){
+      if(z<0||x<0||z>=gridHeight||x>=pitch)continue;
+      const k=z*pitch+x,p=point(k),d=distance(target,p);
+      if(d<min&&free(p)&&(!requireLine||clear(target,p))){id=k;min=d;}
+    }
+    if(min<=gridStep*1.5)return id;
     for (let key = 0; key < pitch * gridHeight; key++) {
       const p = point(key), d = distance(target, p);
       if (d < min && free(p) && (!requireLine || clear(target, p))) { id = key; min = d; }
@@ -314,6 +348,7 @@ export function routeBetween(start: XY, finish: XY, free: (p: XY) => boolean): X
       for (let i = 0, at = start; i < path.length;) {
         let last = path.length - 1;
         while (last > i && !clear(at, path[last])) last--;
+        if(last===i&&!clear(at,path[last]))return [];
         at = path[last]; result.push(at); i = last + 1;
       }
       return result;
@@ -323,7 +358,7 @@ export function routeBetween(start: XY, finish: XY, free: (p: XY) => boolean): X
       const x = node % pitch + dx, z = Math.floor(node / pitch) + dz;
       if (x < 0 || x >= pitch || z < 0 || z >= gridHeight) continue;
       const next = z * pitch + x, nextCost = cost.get(node)! + Math.hypot(dx, dz) * gridStep;
-      if (nextCost >= (cost.get(next) ?? Infinity) || !clear(point(node), point(next))) continue;
+      if (nextCost >= (cost.get(next) ?? Infinity) || !free(point(next)) || !segmentClear(point(node),point(next),free,.025)) continue;
       cost.set(next, nextCost); parent.set(next, node); frontier.add(next);
     }
   }
@@ -334,10 +369,23 @@ type MovingCharacter = { at: XY; y: number; heading: number; speed: number };
 type Clip = { state: AnimationState; from: XYZ; to: XYZ; yaw: number; look: number; pitch: number; facing: number; time: number; duration: number; complete: () => void };
 type Held = { anchor: InteractionAnchor; exit: InteractionAnchor['exit']; seated?: boolean; sleeping?: boolean };
 
+import {Festival} from './festival';
+import {tableSites,stageDecks} from './estate';
 export class Journey {
+  readonly weather=new WeatherDirector();
+  readonly city=new CityLife();
+  cityCalendar?:{session:string;day:number};
+  readonly expansion=new Expansion();
+  advanceBusiness?:(minutes:number)=>void;
+  private businessSeconds=0;
+  rewindOperations(){
+    this.weather.reset();this.city.reset();
+    this.expansion.reset();this.businessSeconds=0;this.advanceBusiness=undefined;
+    if(this.data.camera==='land')this.patch({camera:'overview',section:undefined});
+  }
   constructor(private readonly equipment=new RoomFixtures()) {}
   slots=roofSchedule();
-  serviceCapacity(service:DayService,time:string){return available(this.slots[time],service);}
+  serviceCapacity(service:DayService,time:string){return this.data.poolClosed&&service!=='tea'?0:available(this.slots[time],service);}
   setLifeguards(time:string,guards:number){
     if(!this.slots[time]||!Number.isSafeInteger(guards)||guards<0||guards>2)return;
     this.slots[time].guards=guards;
@@ -386,6 +434,11 @@ export class Journey {
   }
   readonly facingDoor=new DoorMotor([facingLeaf]);
   paused=false;
+  // Preview and observation reuse roster identities without advancing office jobs.
+  get projectingOffices(){return !this.work||this.readPreview()!==undefined||this.timelineMinute!==undefined}
+  readAureliaRoster?:()=>{active:number;seated:number};
+  get activeAureliaStaffCount(){return this.readAureliaRoster?.().active??0}
+  get occupiedAureliaSeats(){return this.readAureliaRoster?.().seated??0}
   staffSeconds=0;
   readonly slides=new Map<string,number>();
   readonly watchCamera={x:0,z:0,look:0};
@@ -402,14 +455,18 @@ export class Journey {
   canInspectEmptyRoom?: (id:string)=>boolean;
   observe(view?:View){
     const a=this.data;
-    if(!a.management||a.staffRole!=='GENERAL_MANAGER'||a.surface||a.panel||a.stage==='cabin'||
+    if(a.management&&a.staffRole!=='GENERAL_MANAGER'||a.surface||a.panel||a.stage==='cabin'||
       this.boarding||this.threshold||this.clip||a.cinematicShot!==undefined)return false;
+    if(view&&!staffDestinations.includes(view.floor))return false;
     if(view&&!a.observation)this.keys.clear();
     this.patch({observation:view});
     return true;
   }
+  private drawnMinute?:number;
   refreshView(){
-    if(this.data.observation||this.data.management&&this.data.stage!=='arrival')this.patch({});
+    const seek=this.drawnMinute!==this.timelineMinute;
+    this.drawnMinute=this.timelineMinute;
+    if(seek||this.data.observation||this.data.management&&this.data.stage!=='arrival')this.patch({});
   }
   serviceJournal:import('./management/simulation/autonomy').ShiftEvent[]=[];
   private staffCorrection?:StaffFloor;
@@ -446,13 +503,106 @@ export class Journey {
   private stalledFor = 0;
   private threshold?: { time: number; next: () => void };
   private pendingTarget?: Target;
+  private suiteExit?: Target;
   private soundContext?: AudioContext;
   private foleyNoise?: AudioBuffer;
   private nextStepSound=0;
   private waterSound?: AudioBufferSourceNode;
   sound = false;
   visitMuted=false;
+  dialogueMuted=false;
+  boardVoiceMuted=false;
   visitRate=1;
+  private inTourStep=false;
+  tour?:import('./commerce/stayTour').StayTour;
+  startTour(run:NonNullable<Journey['tour']>){
+    if(this.data.management||this.data.operations)return;
+    this.reset();this.interact('entry');
+    this.tour=run;this.patch({});
+  }
+  pauseTour(){
+    if(!this.tour||this.tour.done)return;
+    this.tour.paused=!this.tour.paused;
+    this.patch({});
+  }
+  stopTour(){
+    if(!this.tour)return;
+    this.reset();this.interact('entry');
+  }
+  private venueTick=-1;
+  private fraction=0;
+  timelineMinute?:number;
+  get venueMinute(){return this.timelineMinute??((this.estate?.minute??535)+this.fraction);}
+  get cateringAvailable(){return this.data.staffPhase==='IDLE'&&!this.data.meetingActivity&&!this.delivery?.active;}
+  private serviceDelay=0;
+  private previousMinute=-1;
+  serviceRun?:ReturnType<typeof kitchenAt>;
+  banquetCar?:{y:number;open:number};
+  mapActors=new Map<string,{floor:Floor;x:number;z:number;role:string}>();
+  valet?:{model:string;paint:string;at:number};
+  guard={x:-10,z:9.46,walking:false};
+  readonly festival=new Festival();
+  private currentEstate?:import('./estate').Estate;
+  private clockListeners=new Set<()=>void>();
+  subscribeClock=(listener:()=>void)=>{
+    this.clockListeners.add(listener);
+    return ()=>{this.clockListeners.delete(listener);};
+  };
+  // Scene-only time travel must not issue invoices, create meetings or cross a mail trigger.
+  private preview?:number;
+  private previewFraction=0;
+  readPreview=()=>this.preview;
+  readMinute=()=>this.preview??this.currentEstate?.minute;
+  seekScene=(minute?:number)=>{
+    if(minute!==undefined&&(!Number.isInteger(minute)||minute<0||minute>=1440))return;
+    this.preview=minute;this.previewFraction=0;
+    this.festival.seek();
+    for(const listener of this.clockListeners)listener();
+  };
+  advancePreview(dt:number,speed:number){
+    if(this.preview===undefined||speed<=0)return;
+    this.previewFraction+=Math.min(.25,dt)*speed/2;
+    if(this.previewFraction<1)return;
+    this.previewFraction-=1;
+    this.preview=(this.preview+1)%1440;
+    for(const listener of this.clockListeners)listener();
+  }
+  get estate(){return this.currentEstate;}
+  set estate(next:import('./estate').Estate|undefined){
+    const changed=this.currentEstate?.minute!==next?.minute;
+    this.currentEstate=next;
+    if(changed)for(const listener of this.clockListeners)listener();
+  }
+  readonly coldVisits=new Set<string>();
+  private currentSeason:import('./estate').Season='Hạ';
+  get season(){return this.currentSeason}
+  set season(value:import('./estate').Season){
+    if(this.currentSeason===value)return;
+    const winterChange=value==='Đông'||this.currentSeason==='Đông';
+    this.festival.stop();
+    this.currentSeason=value;
+    this.weather.change(value);
+    const s=this.data,closed=value==='Đông';
+    const book=counter.read().book;
+    if(winterChange)this.coldVisits.clear();
+    if(winterChange&&book)for(const v of book.arrivals?.guests??[]){
+      if(v.excursion&&v.phase==='stay'&&book.now-v.excursion.start>=4)this.coldVisits.add(v.id);
+    }
+    if(closed&&s.floor===5&&s.stage==='roof'){
+      const wet=s.water||s.outfit==='swimwear'||this.clip?.state==='ENTER_POOL'||
+        this.clip?.state==='EXIT_POOL'||!!this.held&&rooftop.seatIds.some(id=>id===this.held?.anchor.id);
+      if(wet||s.interaction==='seat-cabana'||s.destination&&s.destination[1]>.2){
+        this.clip=undefined;this.held=undefined;this.afterRelease=undefined;
+        this.occupied.clear();this.cancelWalk();this.stopWaterSound();
+        this.actor.at=[...rooftop.deck];this.actor.y=level(5).elevation;
+        this.patch({pose:'stand',outfit:s.management?'manager':'casual',action:undefined,interaction:undefined,
+          water:false,poseAnchor:undefined,panel:undefined,focus:undefined});
+      }
+      if(['lifeguard','attendant','shop'].includes(s.panel??''))this.closePanel();
+    }
+    this.patch({poolClosed:closed,revision:s.revision+1});
+  }
+  cat={floor:1 as Floor,x:-3.8,z:-2.1,rest:true,reaction:0,food:false};
   visitCabin?:{id:string;y:number;open:number};
   managementBob = false;
   managementSensitivity = 1;
@@ -489,7 +639,38 @@ export class Journey {
   };
   setSwimStyle = (style: Snapshot['swimStyle']) => { if (this.data.water && !this.clip) this.patch({ swimStyle: style }); };
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
+  serviceClock=0;
+  dial(open=true){
+    if(open&&!canDial(this.data,this.inTourStep))return;
+    this.keys.clear();
+    this.patch({phone:open});
+  }
+  syncSuiteCalls(delivery:ReturnType<typeof import('./commerce/loyalty').deliveryAt>|undefined,at:number){
+    const job=delivery?.job;
+    if(!job||job.room!==this.data.roomId){
+      if(this.data.dispatch?.sourceId)this.patch({dispatch:undefined,tray:undefined});
+      return;
+    }
+    const {phase,tray}=delivery;
+    const prev=this.data.dispatch;
+    if(prev?.sourceId===job.id&&prev.phase===phase&&phase===4&&this.data.tray===tray)return;
+    this.patch({dispatch:{...job.order,room:job.room,start:this.serviceClock-(at-job.at)*2,phase,sourceId:job.id},tray});
+  }
+  orderSuite(order:Order){
+    const s=this.data;
+    if(!s.phone||!canDial(s,this.inTourStep)||(s.dispatch&&s.dispatch.phase<4))return;
+    this.patch({phone:false,dispatch:{...order,start:this.serviceClock,phase:0,room:s.roomId!}});
+  }
+  dressBed(item:Pick<Snapshot,'linen'|'cushion'>){
+    if(this.data.phone&&canDial(this.data))this.patch(item);
+  }
   private patch(next: Partial<Snapshot>) {
+    if(this.data.meetingInvite&&(['floor','stage','camera','management','observation','section','surface','panel','meetingActivity'] as const)
+      .some(key=>key in next&&next[key]!==this.data[key]))next.meetingInvite=false;
+    if(('roomId' in next&&next.roomId!==this.data.roomId)||next.keycard===false){
+      Object.assign(next,{dispatch:undefined,linen:undefined,cushion:undefined,tray:undefined,phone:false});
+    }
+    if(this.data.phone&&!canDial({...this.data,...next},!!this.tour))next.phone=false;
     if(next.suiteId && next.suiteId!==this.data.suiteId){
       next.fixtures=this.equipment.read(next.suiteId);
     }else if(next.fixtures && this.data.suiteId && this.data.stage==='suite' &&
@@ -500,6 +681,15 @@ export class Journey {
     this.listeners.forEach((callback) => callback());
   }
   reset() {
+    this.seekScene();
+    this.tour?.cancel();this.tour=undefined;this.dismissMeetingInvite();this.boardVoiceMuted=false;
+    this.cat.reaction=0;
+    this.weather.reset();this.city.reset();
+    this.festival.reset();
+    this.serviceClock=0;
+    this.eventRide=undefined;this.visitCabin=undefined;this.serviceRun=undefined;this.banquetCar=undefined;this.serviceDelay=0;
+    this.coldVisits.clear();
+    this.flight=undefined;this.autoDirector=false;
     this.waypoint=undefined;
     this.delivery=undefined;this.slots=roofSchedule();
     this.returningCabin=false;this.work=undefined;this.paused=false;this.slides.clear();this.staffSeconds=0;
@@ -507,12 +697,14 @@ export class Journey {
     this.facingDoor.reset();this.suiteDoor.reset();this.meetingDoor.reset();
     for(const door of this.officeDoors.values())door.reset();
     this.passWhenOpen=undefined;
+    this.stalledFor=0;this.turnTimer=0;
     this.route = []; this.done = undefined; this.boarding = false; this.bellPath = []; this.bellTimer = 0;
     this.pressTimer = 0; this.poolTimer = 0;
     this.clip = undefined; this.held = undefined; this.afterRelease = undefined; this.occupied.clear(); this.officeSeated = undefined;
     this.stopWaterSound();
     this.teaSeconds = 0; this.tasteSeconds = 0; this.threshold = undefined; this.zoom = 1; this.directedLookUntil = 0;
     this.pendingTarget = undefined;
+    this.suiteExit = undefined;
     this.seconds = 0; this.liftTime = 0; this.liftDoors = 0; this.drinkSeconds = 0; this.careSeconds = 0;
     this.actor = { at: [...building.arrival], y: level(1).elevation, heading: initialHeading, look: initialHeading, pitch: 0, speed: 0 };
     this.bellboy = { at: [2.45, -2.41], y: level(1).elevation, heading: 0, speed: 0 };
@@ -522,12 +714,12 @@ export class Journey {
     this.executiveMotionAt = 0;
     this.executiveCrewClock = 0;
     this.executiveSeatingAt = 0;
-    this.executiveReady.clear();
+    this.guidingMeeting=false;this.executiveReady.clear();
     this.executiveWalkers.clear();
     this.nextStepSound=0;
     this.staffCallY=0;
     this.keys.clear();
-    this.patch({ ...initial(),observation:undefined,roomId:undefined,suiteId:undefined, close: undefined, focus: undefined, panel: undefined, assigned: undefined, scenario: undefined,
+    this.patch({ ...initial(),section:undefined,poolClosed:this.season==='Đông',observation:undefined,roomId:undefined,suiteId:undefined, close: undefined, focus: undefined, panel: undefined, assigned: undefined, scenario: undefined,
       drink: undefined, request: undefined, poolItem: undefined, dayPass: undefined, teaOrder: undefined, teaSeated: undefined,
       destination: undefined, poseAnchor: undefined, action: undefined, interaction: undefined, previewOutfit: undefined, privacy: undefined, operations: undefined,
       management: undefined, returnStage:undefined, managementDoor: undefined, boardroomVisited:undefined,boardroomInside:undefined,offices:undefined,
@@ -537,10 +729,12 @@ export class Journey {
       executiveSeatId:undefined,executiveMeetingOpen:undefined,pantryDrink:undefined,executiveRoster:undefined,executiveNoShows:undefined,
       revision: this.data.revision + 1 });
   }
-  view(camera: CameraMode, close?: Spot) {
-    if (this.data.management && camera!=='follow' && camera!=='exterior') camera='pov';
+  view(camera: CameraMode, close?: Spot, section?:Snapshot['section']) {
+    if(this.tour&&this.inTourStep)return;
+    if(isCityCamera(camera))this.keys.clear();
+    if (this.data.management && !isCityCamera(camera)&&camera!=='rooftop'&&camera!=='follow' && camera!=='exterior') camera='pov';
     if (camera === 'cutaway' || camera === 'floor' || camera === 'rooftop' || camera === 'overview' || camera === 'exterior') this.keys.clear();
-    this.patch({ camera, close, revision: this.data.revision + 1 });
+    this.patch({ camera, close, section, phone:!!this.tour&&this.data.phone, revision: this.data.revision + 1 });
   }
   returnToGuest() { this.view(this.data.stage === 'architecture' ? 'overview' : 'follow'); }
   resetCamera() {
@@ -567,14 +761,38 @@ export class Journey {
   }
   canWalk = (x: number, z: number, swim = this.data.water) => {
     const state = this.data;
+    if(state.floor===1&&state.stage==='arrival'&&(x>13.21&&x<14.18&&z>=1.38&&z<7.68||x>=14&&x<18.31&&z>1.49&&z<2.51||x>11.79&&x<14.18&&z>=6.61&&z<7.68))return true;
     if(state.floor===1&&z>=apronEdge&&(state.stage==='arrival'||this.canCrossEntrance()))return inGarden(x,z);
+    if(stairAt(x,z)){
+      if(!onRamp(x,z)||(!state.management&&!state.checkedIn))return false;
+      if(this.flight!==undefined)return true;
+      const idx=stairIndex(state.floor)+(z> -17?0:-1);
+      return idx>=0&&idx<stairStops.length-1;
+    }
     const staffBoarding = state.staffPhase === 'BOARDING' || state.staffPhase === 'EXITING';
+    // Guests may pass the T2 stair landing, but not enter the executive offices.
+    if(state.floor===executiveFloor&&!state.management&&!staffBoarding&&z> -13.85)return false;
+    const core=coreWalk(state.floor,x,z,!!state.management,this.boarding&&!staffBoarding,staffBoarding);
+    if(core!==undefined)return core;
+    if(!state.suiteId&&(!state.operations||roomLevel(state.floor))&&(state.management||state.roomId||!roomLevel(state.floor))){
+      const result=facilityWalk(state.floor,x,z);
+      if(result!==undefined)return result;
+    }
     if (state.floor === executiveFloor) {
       if(!state.management)return false;
+      if(Math.abs(z-adminOffice.door[1])<.24&&Math.abs(x-adminOffice.door[0])<.6&&!this.officeDoors.get('mg-office-admin')?.open)return false;
       if(!canUseStaffLift(state.staffRole,state.floor)||!executiveWalkable(x,z,this.meetingDoor.open,staffBoarding)||
         this.meetingDoor.touches(x,z))return false;
       for(const door of this.officeDoors.values())if(door.touches(x,z))return false;
       return true;
+    }
+    if(state.floor===7){
+      if(staffBoarding && Math.abs(x-9.25)<.81&&z>=-12.32&&z<=-9.3)return true;
+      if(z< -10.24||z>5.5||Math.abs(x)>12.82)return false;
+      if(z< -7.77||x>11.9)return true;
+      if(Math.abs(z+7.44)<.32)return Math.abs(Math.abs(x)-5.78)<1.02;
+      if(Math.abs(x)<.28||Math.abs(Math.abs(x)-11.56)<.28||z>4.55||stageDecks.some(d=>Math.abs(x-d.x)<d.width/2+.21&&z>d.front-.21&&z<d.back+.39))return false;
+      return !tableSites.some(t=>Math.hypot(t.x-x,t.z-z)<.74);
     }
     if(roomLevel(state.floor)&&state.roomId&&!state.suiteId){
       if(Math.abs(x)>9.45||Math.abs(z)>5.52)return false;
@@ -608,11 +826,80 @@ export class Journey {
     this.reset();
     this.actor.at = [...staffEntry];
     this.actor.heading = -Math.PI; this.actor.look = -Math.PI;
-    this.patch({ stage:'lobby', operations:session, camera:'follow', revision:this.data.revision+1, outfit:session.mode === 'management' ? 'manager' : 'casual' });
+    const roomId=session.scenario.steps.some(s=>s.station==='guest-room')?String(roomLevel(stations['guest-room'].floor)!.room):undefined;
+    this.patch({ stage:'lobby', operations:session,roomId, camera:'follow', revision:this.data.revision+1, outfit:session.mode === 'management' ? 'manager' : 'casual' });
   }
-  startManagement() {
+  stairTraffic=new Map<Floor,Set<string>>();
+  flight?:number;
+  // Each flight connects just two floors. Keep the chosen pair stable through a
+  // reversal on the half-landing, even when the HUD has switched to the next floor.
+  private followRamp(){
+    const [x,z]=this.actor.at;
+    if(!stairAt(x,z)){this.flight=undefined;return;}
+    const idx=this.flight??stairIndex(this.data.floor)+(z> -17?0:-1);
+    if(idx<0||idx>=stairStops.length-1)return;
+    this.flight=idx;
+    const {floor,y}=sampleStair(idx,x,z);
+    this.actor.y=y;
+    if(floor!==this.data.floor){
+      this.suiteDoor.reset();this.facingDoor.reset();this.meetingDoor.reset();
+      this.patch({floor,stage:floor===1?'lobby':floor===5?'roof':'corridor',focus:undefined,managementDoor:false,boardroomInside:false,door:false,fixtures:{}});
+    }
+    return y;
+  }
+  walkStairs(index:number,at:XY,onArrival?:()=>void){
+    const s=this.data;
+    if(s.observation||s.surface||s.panel||this.boarding||this.clip||s.stage==='cabin'||s.water||
+      index<0||index>=stairStops.length-1||!s.management&&!s.checkedIn||this.flight!==undefined&&this.flight!==index)return;
+    const up=s.floor===stairStops[index].id;
+    if(!up&&s.floor!==stairStops[index+1].id)return;
+    const [x,z]=at;
+    const aim:XY=[Math.max(5.65,Math.min(lip+.8,x)),Math.max(-18.86,Math.min(-15.14,z))];
+    if(!onRamp(...aim)&&aim[0]<lip)aim[1]=z> -17?-15.9:-18.1;
+    const from=this.flight===undefined?(up?0:1):rampFraction(...this.actor.at);
+    const to=rampFraction(...aim);
+    const forward=from===to?up:from<to;
+    const path=forward?stairPath:[...stairPath].reverse();
+    const points:XY[]=[];
+    if(this.flight===undefined)points.push(...routeBetween(this.actor.at,path[0],([a,b])=>!stairAt(a,b)&&this.playerCanWalk(a,b)));
+    if(this.flight===undefined&&(!points.length||distance(points.at(-1)!,path[0])>.2))return;
+    const sign=forward?1:-1;
+    if((to-.5)*sign>=0&&(from-.5)*sign<=0){
+      if((from-.5)*sign<0)points.push(path[3]);
+      if(to===.5&&(aim[1]+17)*sign<0)points.push(path[4]);
+      if((to-.5)*sign>0)points.push(path[4]);
+    }
+    if((to-.5)*sign>0&&aim[0]>lip)points.push(path[6]);
+    points.push(aim);
+    this.cancelWalk();this.route=points;this.done=onArrival;this.patch({destination:aim});
+  }
+  climb(up:boolean){
+    const idx=this.flight??stairIndex(this.data.floor)+(up?0:-1);
+    this.walkStairs(idx,[lip+.8,up?-18.1:-15.9],()=>{
+      this.actor.look=0;this.actor.heading=0;
+    });
+  }
+  autoDirector=false;
+  startDirector(){
+    this.startManagement(false);
+    this.autoDirector=true;
+    this.actor.at=[...building.entrance.outside];
+    this.actor.look=this.actor.heading=Math.PI;
+    this.patch({entrance:true,greeting:'done',camera:'follow',stage:'arrival'});
+  }
+  startManagement(auto=false) {
     this.reset();
-    this.patch({ stage:'arrival', management:true, staffRole:'GENERAL_MANAGER', camera:'pov', outfit:'manager', revision:this.data.revision+1 });
+    this.guidingMeeting=false;
+    this.autoDirector=auto;
+    if(auto){
+      this.actor.at=[.35,1.9];this.actor.y=level(1).elevation;
+      this.actor.heading=this.actor.look=Math.PI;
+    }
+    this.patch({ stage:auto?'lobby':'arrival', greeting:auto?'done':undefined, observation:auto?{floor:1,labels:true}:undefined, management:true, staffRole:'GENERAL_MANAGER', camera:'follow', outfit:'manager', revision:this.data.revision+1 });
+  }
+  allowB(floor:Floor){
+    const s=this.data;
+    return canUseStaffLift(s.staffRole,floor)||floor!==executiveFloor&&!!(s.checkedIn||s.dayPass&&(floor===1||floor===5));
   }
   canReachLift(){
     return distance(this.actor.at,staffLift.hall)<1.24&&this.data.stage!=='cabin'&&this.data.stage!=='arrival';
@@ -620,7 +907,7 @@ export class Journey {
   chooseStaffFloor(physical:number){
     const to=staffDestinations[physical-1];
     const s=this.data;
-    if(!Number.isInteger(physical)||!to||s.surface||s.stage!=='cabin'||!canUseStaffLift(s.staffRole,to))return false;
+    if(!Number.isInteger(physical)||!to||s.surface||s.stage!=='cabin'||!this.allowB(to))return false;
     if(s.staffPhase==='MOVING'){
       if(to===(this.staffCorrection??s.staffTarget))return false;
       this.staffCorrection=to===s.staffTarget?undefined:to;
@@ -632,7 +919,7 @@ export class Journey {
       return true;
     }
     if(to===s.floor||s.stage!=='cabin'||s.staffPhase!=='OPEN'||s.surface||this.boarding||
-      !canUseStaffLift(s.staffRole,to)||s.staffFloor!==s.floor||this.staffCabin.open<.99||distance(this.actor.at,staffLift.cabin)>.29)return false;
+      !this.allowB(to)||s.staffFloor!==s.floor||this.staffCabin.open<.99||distance(this.actor.at,staffLift.cabin)>.29)return false;
     this.staffCabin.from=s.staffFloor;
     this.pressTimer=.65;
     this.patch({pose:'press',staffTarget:to});
@@ -647,10 +934,22 @@ export class Journey {
     this.go(item.approach,()=>{this.actor.look=angle(this.actor.at,[item.at[0],item.at[2]]);});
   }
   get selectedStop(){return this.staffCorrection??this.data.staffTarget;}
+  dismissMeetingInvite(){
+    if(this.data.meetingInvite)this.patch({meetingInvite:false});
+  }
+  // User actions only. Navigation, proximity and guideMeeting call interact directly.
+  selectHotspot(id:Target,approach=false){
+    const s=this.data;
+    if(id==='mg-room'&&s.management&&s.floor===executiveFloor&&!s.observation&&!s.surface&&
+       s.meetingActivity!=='prepare'&&!this.guidingMeeting){
+      this.keys.clear();this.patch({meetingInvite:true});return;
+    }
+    if(approach)this.approachTarget(id);else this.interact(id);
+  }
   approachTarget(id:Target){
     const spot=spots(this.data).find(s=>s.id===id);
     if(!spot||this.data.surface||this.boarding||this.clip)return;
-    if(id==='doors'||id==='staff-reader'||id==='mg-entry'){
+    if(id==='doors'||id==='staff-reader'||id==='lift-call'||id==='mg-entry'){
       const move=()=>{
         this.cancelWalk();
         this.go(spot.approach,()=>{
@@ -755,13 +1054,13 @@ export class Journey {
     if (id !== 'mg-room' && id !== 'mg-desk' && id !== 'mg-tablet') return;
     const surface = id === 'mg-room' ? 'meeting' : 'laptop';
     if (this.officeSeated) { this.setManagementSurface(surface); return; }
-    this.sitAtExecutiveSeat(gmSeat,surface);
+    this.sitAtExecutiveSeat(gmSeat,this.guidingMeeting?undefined:surface);
   }
   private sitAtExecutiveSeat(target:Seat,surface?:ManagementSurface) {
-    const [x,height,z]=target.anchor;
+    const [x,,z]=target.anchor;
     this.officeSeated='brief-seat';
     this.executiveSound('chair');
-    this.play('SIT_DOWN',.74,[x,level(executiveFloor).elevation+height-(pelvisHeight-.075)*guestScale,z],target.yaw,
+    this.play('SIT_DOWN',.74,[x,level(executiveFloor).elevation+(.434+.115/2)-(pelvisHeight+.014-.22*.75)*guestScale,z],target.yaw,
       ()=>this.patch({action:undefined,surface,executiveSeated:true,executiveSeatId:target.id}));
   }
   goToOperation() {
@@ -772,7 +1071,7 @@ export class Journey {
     const to = stations[station].floor;
     if (state.stage === 'cabin') { this.interact(`lift-${to}`); return; }
     if (to !== state.floor) { this.interact('lift-call'); return; }
-    if (to === 3 && !state.door) { this.interact('locker'); return; }
+    if (station === 'guest-room' && !state.door) { this.interact('locker'); return; }
     this.interact(`op-${station}`);
   }
   runOperation(choice?: number) {
@@ -810,6 +1109,7 @@ export class Journey {
   routeGuide() { return this.route; }
   cancelWalk() {
     if (this.boarding || this.clip) return;
+    this.suiteExit = undefined;
     this.route = []; this.done = undefined;
     if (this.data.destination) this.patch({ destination: undefined });
   }
@@ -828,6 +1128,18 @@ export class Journey {
     this.patch({ action: state, destination: undefined });
   }
   private approach(anchor: InteractionAnchor) {
+    const reserved=()=>{
+      if(this.data.floor!==5)return false;
+      const book=counter.read().book;
+      if(!book)return false;
+      return book.arrivals?.guests?.some(v=>{
+        if(!v.excursion||v.excursion.wedding||v.phase!=='stay')return false;
+        const age=book.now-v.excursion.start,i=v.excursion.slot;
+        return age>=7&&age<11&&anchor.id===rooftop.seatIds[i*2]||
+          age>=11&&age<20&&anchor.id==='seat-bar-'+i;
+      });
+    };
+    if(reserved())return;
     if (anchor.occupiedBy || this.occupied.has(anchor.id) || this.data.water && anchor.allowed !== 'either') return;
     const approaches = this.data.water ? [anchor.contact] : anchor.approach;
     const points = approaches.filter(({ at }) => this.playerCanWalk(at[0],at[2])).sort((a,b) =>
@@ -835,7 +1147,7 @@ export class Journey {
     for (const position of points) {
       const at: XY = [position.at[0], position.at[2]];
       const arrive = () => {
-        if (distance(this.actor.at, at) > anchor.radius) return;
+        if (reserved()||distance(this.actor.at, at) > anchor.radius||this.data.poolClosed&&this.data.floor===5&&(anchor.type==='ladder'||anchor.seat==='sunbathe'||anchor.id==='seat-cabana')) return;
         if (anchor.type === 'ladder') { this.useLadder(anchor); return; }
         this.occupied.add(anchor.id);
         const facing = position.yaw ?? 0;
@@ -861,6 +1173,8 @@ export class Journey {
           this.held.seated = true;
           this.view('follow');
           this.play('SIT_DOWN', .82, anchor.contact.at, anchor.contact.yaw ?? 0, () => {
+            if(anchor.id==='sofa'&&this.data.stage==='suite'&&this.data.fixtures.tv)
+              this.actor.look=this.actor.heading=angle(this.actor.at,[-4.95,-.14]);
             this.patch({ action:'SITTING', pose:'sit', teaSeated: anchor.id === 'tea-seat' });
             if(anchor.id==='seat-cabana')this.openBill('shop');
           });
@@ -899,6 +1213,43 @@ export class Journey {
     else finish();
   }
   endActivity() { this.release(); }
+  roomService(id:'bed'|'tv'|'minibar'|'shower'|'wardrobe'){
+    const s=this.data;
+    if(s.stage!=='suite'||!s.keycard||s.suiteId!==s.roomId||s.management||s.panel||s.observation||this.clip||this.held)return;
+    if(id==='tv'){
+      this.patch({fixtures:{...s.fixtures,tv:true}});
+      this.interact('sofa');
+    }else{
+      if(id==='shower')this.patch({fixtures:{...s.fixtures,bathdoor:true}});
+      if(id==='minibar'&&s.fixtures.minibar)this.patch({fixtures:{...s.fixtures,minibar:false}});
+      this.interact(id);
+    }
+  }
+  tasteMinibar(name:string){
+    if(this.data.stage!=='suite'||!this.data.keycard||!this.data.fixtures.minibar)return;
+    this.patch({panel:undefined,drink:{name,phase:'held'},pose:'sip'});
+    this.turnTimer=2.8;
+    this.view('follow');
+  }
+  leaveService(){
+    const s=this.data;
+    if(s.stage!=='suite'||s.management)return;
+    this.cancelWalk();
+    this.pendingTarget=undefined;this.threshold=undefined;
+    this.stopWaterSound();
+    if(this.held){
+      const {anchor,exit}=this.held;
+      this.actor.at=[exit.at[0],exit.at[2]];
+      this.actor.y=level(s.floor).elevation;this.actor.heading=exit.yaw??0;
+      this.occupied.delete(anchor.id);
+    }
+    this.held=undefined;this.clip=undefined;this.afterRelease=undefined;
+    this.turnTimer=0;
+    this.patch({panel:undefined,privacy:false,interaction:undefined,action:undefined,pose:'stand',poseAnchor:undefined,
+      previewOutfit:undefined,drink:undefined,fixtures:{...s.fixtures,tv:false,minibar:false,shower:false,wardrobe:false,
+      'bath-light':false,bathdoor:this.actor.at[0]>2.57&&this.actor.at[1]<-2.5}});
+    this.resetCamera();
+  }
   sleep() { if (this.held?.sleeping && !this.clip) this.patch({ action: this.data.action === 'SLEEPING' ? 'LYING' : 'SLEEPING' }); }
   previewOutfit(outfit: Outfit) {
     if (this.data.panel === 'wardrobe' && guestOutfits.includes(outfit)) this.patch({ previewOutfit: outfit });
@@ -935,6 +1286,7 @@ export class Journey {
     }
   }
   private useLadder(anchor: InteractionAnchor) {
+    if(this.data.poolClosed)return;
     const entering = !this.data.water, y = level(5).elevation, [x,z] = rooftop.ladder;
     const direction = entering ? Math.PI/2 : -Math.PI/2;
     this.view('follow');
@@ -950,13 +1302,14 @@ export class Journey {
       }
       else {
         this.patch({ water:false, pose:'stand' });
-        this.play('DRY_OFF', .86, anchor.exit.at, 0, () => this.patch({ action:undefined }));
+        this.play('DRY_OFF', .86, anchor.exit.at, 0, () => this.patch({ action:undefined,...(this.tour?{outfit:'afternoon'}:{}) }));
       }
     };
     if (entering && this.data.outfit !== 'swimwear') this.patch({ outfit:'swimwear' });
     next();
   }
   private go(to: XY, done?: () => void) {
+    this.suiteExit = undefined;
     this.route = routeBetween(this.actor.at, to, ([x, z]) => this.playerCanWalk(x, z));
     this.stalledFor = 0;
     this.done = this.route.length ? done : undefined;
@@ -976,7 +1329,7 @@ export class Journey {
     actor.at = [x, z];
   }
   private canGreetAtDoor() {
-    return !this.data.greeting && distance(this.actor.at,entrance.outside)<=.85;
+    return !this.data.greeting && distance(this.actor.at,entrance.outside)<=(this.data.management?2.3:1.2);
   }
   canCrossEntrance(){
     const s=this.data;
@@ -988,6 +1341,44 @@ export class Journey {
     if(!['follow','pov'].includes(this.data.camera))this.returnToGuest();
     this.walk(this.data.returnStage?entrance.inside:[0,9.75]);
   }
+  // The side entrance is independent of the staffed lobby. It never assigns a room or grants a key.
+  weddingPassage(){
+    const s=this.data;
+    if(s.observation)return this.observe({floor:s.observation.floor===7?1:7,labels:true});
+    if(this.eventRide||s.lift.phase!=='idle')return false;
+    if(s.surface||s.panel||s.operations||s.dayPass||s.water||this.boarding||this.clip||this.threshold)return false;
+    const up=s.floor===1&&s.stage==='arrival';
+    if(!up&&!(s.floor===7&&s.stage==='corridor'))return false;
+    const from:XY=up?[13.78,2.03]:[12.28,1.98],dest:XY=up?[12.28,1.98]:[16.72,2.03];
+    const arrive=()=>{
+      this.eventRide={up,t:up?0:19,dest};
+      this.patch({camera:'follow',focus:undefined,close:undefined,destination:undefined});
+    };
+    if(distance(this.actor.at,from)<.42){arrive();return true;}
+    return this.go(from,arrive);
+  }
+  private eventRide?:{up:boolean;t:number;dest:XY};
+  get inWeddingPassage(){return !!this.eventRide;}
+  private advanceEventRide(dt:number){
+    const ride=this.eventRide!;
+    // Finish outside on the carpet so the closing doors clear the full camera boom.
+    const t=ride.t=Math.max(-1.24,Math.min(19,ride.t+(ride.up?dt:-dt)));
+    const route:Key[]=[[-1.24,16.72,2.03],[0,13.78,2.03],...WEDDING_CORRIDOR_WAYPOINTS.map(([x,z],i):Key=>[[.42,1,5.28,6.34,7.51,8][i],x,z]),
+      [8.93,...lift.cabin],[10.96,...lift.cabin],[11.97,...lift.hall],[12.47,6.45,-8.76],[14.78,12.28,-8.76],[19,12.28,1.98]];
+    const pt=trace(route,t);
+    this.actor.at=[pt.x,pt.z];this.actor.speed=pt.walking?2.42:0;
+    const y=lerp(level(1).elevation,level(7).elevation,smooth(clamp((t-8.93)/2.03)));
+    this.actor.y=y;this.actor.look=this.actor.heading=pt.yaw+(ride.up?0:Math.PI);
+    if(t>=7.4&&t<=12.5){
+      this.visitCabin={id:'event-player',y,open:clamp(Math.min(t-7.4,12.5-t,Math.abs(t-9.95)-.78)*3)};
+    }else if(this.visitCabin?.id==='event-player')this.visitCabin=undefined;
+    // Mount the destination floor while the cabin doors are still shut.
+    if(ride.up && t>=10.96 && this.data.floor!==7)this.patch({floor:7,stage:'corridor'});
+    if(!ride.up && t<=8.93 && this.data.floor!==1)this.patch({floor:1,stage:'arrival'});
+    if(t> -1.24&&t<19)return;
+    this.actor.at=ride.dest;this.actor.speed=0;this.eventRide=undefined;
+    this.patch({floor:ride.up?7:1,stage:ride.up?'corridor':'arrival',camera:'follow',focus:undefined,close:undefined,destination:undefined});
+  }
   visitGarden() {
     if(this.data.stage!=='arrival'||this.data.panel||this.data.observation||
       (!this.data.returnStage&&(this.data.greeting||this.data.entrance)))return;
@@ -995,6 +1386,7 @@ export class Journey {
     this.walk(gardenStop);
   }
   walk(at: XY) {
+    if(this.tour&&!this.inTourStep)return;
     if(this.data.observation)return;
     if (this.data.surface || this.data.cinematicShot !== undefined) return;
     if (this.officeSeated && !this.clip) { this.leaveOfficeSeat(() => this.walk(at)); return; }
@@ -1007,15 +1399,16 @@ export class Journey {
     this.go(at);
   }
   interact(id: Target) {
+    if(this.tour&&!this.inTourStep)return;
     if(this.data.observation)return;
     if (this.data.surface || this.data.cinematicShot !== undefined || this.data.management && this.clip) return;
     if(id==='ladder'&&!this.data.water&&this.data.dayPass&&!this.slots[this.data.dayPass.time]?.guards){
       this.patch({panel:'lifeguard'});return;
     }
     const floor=floorTarget(id);
-    if(floor===executiveFloor)return;
+    if(floor===executiveFloor&&!this.data.management)return;
     if(floor&&this.data.stage==='cabin'&&this.data.staffPhase==='IDLE'&&
-      (!this.data.dayPass||floor===1||floor===5)&&(!this.data.operations||[1,3,5].includes(floor))){
+      (!this.data.dayPass||floor===1||floor===5)&&(!this.data.operations||[1,stations['guest-room'].floor,5].includes(floor))){
       if(this.data.lift.phase==='closing'){
         if(floor===this.data.floor)this.setLift('opening',floor);
         else this.patch({lift:{...this.data.lift,to:floor}});
@@ -1025,7 +1418,7 @@ export class Journey {
     }
     const selected = spots(this.data).find((item) => item.id === id);
     if (!selected || this.boarding) return;
-    if(id==='staff-reader'&&!canUseStaffLift(this.data.staffRole,this.data.floor)){
+    if(id==='staff-reader'&&!this.allowB(this.data.floor)){
       this.patch({staffDenied:true});return;
     }
     if(this.data.management){
@@ -1055,27 +1448,33 @@ export class Journey {
     if (this.data.panel && id !== 'desk') this.patch({ panel: undefined });
     // A destination outside a closed room must route through its actual doorway first.
     if(id==='facing-lock'&&this.actor.at[1]>3.39)selected.approach=[-1.88,4.09];
-    if(this.data.stage==='suite'&&(id==='lift-call'||id==='house')){
+    if(this.data.stage==='suite'&&(id==='staff-reader'||id==='lift-call'||id==='house')){
       if(!this.suiteDoor.open){
         this.goViaDoor(this.suiteDoor,[-2.05,-.49],id);
         return;
       }
       this.suiteDoor.request(true);
+      if(this.data.suiteId){
+        // Leave the suite in local coordinates. Replan in floor coordinates once through the door.
+        this.view('follow');
+        if(this.go([-2.05,2.16]))this.suiteExit=id;
+        return;
+      }
     }
     if(this.data.floor===executiveFloor){
       const office=officeDoors.find(item=>item.id===id);
       if(office&&contained(...this.actor.at,office.room.rect)){
-        selected.approach=office.side?[office.room.open[0]+1.12,office.room.open[1]+.2]:[office.room.open[0]+.53,4.16];
+        selected.approach=office.side?[office.room.open[0]+1.12,office.room.open[1]+.2]:[office.room.open[0]+.53,office.room.open[1]-1.1];
       }
       if(this.data.boardroomInside&&!this.meetingDoor.open&&['mg-coffee','staff-reader','staff-board',...this.officeDoors.keys()].includes(id)){
-        this.goViaDoor(this.meetingDoor,[2.45,.65],id);return;
+        this.goViaDoor(this.meetingDoor,boardroom.doorInside,id);return;
       }
       for(const {room,side,id:officeId} of officeDoors){
         const motor=this.officeDoors.get(officeId)!;
         const inside=contained(...this.actor.at,room.rect);
         if(!motor.open&&id!==officeId&&inside!==contained(...selected.approach,room.rect)){
           const offset=inside?1.12:-.61;
-          this.goViaDoor(motor,side?[room.open[0]+offset,room.open[1]+(inside?.2:0)]:[room.open[0]+(inside?.53:0),room.open[1]+(inside?.79:-.63)],id);
+          this.goViaDoor(motor,side?[room.open[0]+offset,room.open[1]+(inside?.2:0)]:[room.open[0]+(inside?.53:0),room.open[1]+(inside?-.79:.63)],id);
           return;
         }
       }
@@ -1103,7 +1502,9 @@ export class Journey {
   }
   private face(spot: Spot, mode: CameraMode = 'closeup') {
     if (this.data.management&&spot.id!=='doors') return;
+    if(this.tour&&this.seconds<this.directedLookUntil)return;
     this.actor.look = angle(this.actor.at, [spot.at[0], spot.at[2]]);
+    if(this.tour)this.actor.heading=this.actor.look;
     this.actor.pitch = 0;
     this.view(mode, spot);
   }
@@ -1133,7 +1534,9 @@ export class Journey {
   }
   // Access is derived solely from a committed receipt and handoff in this guest's session.
   reconcileGuest(id:string,handoff=false){
-    const b=counter.read().book,f=counter.own().find(x=>x.id===id);
+    const b=this.tour?.book??counter.read().book;
+    const f=this.tour?this.tour.folio:counter.own().find(x=>x.id===id);
+    if(f?.id!==id)return;
     if(!f||!b||this.data.management||this.data.operations)return;
     const r=roomById(f.room),keycard=cardValid(b,f);
     if(f.state==='in'&&r){
@@ -1141,7 +1544,7 @@ export class Journey {
       if(changed)this.suiteDoor.reset();
       if(changed||this.data.keycard!==keycard||handoff)this.patch({assigned:r.floor,checkedIn:true,roomId:r.roomId,keycard,
        ...(changed?{door:false,suiteId:undefined,fixtures:{}}:{}),
-       ...(handoff?{stage:'assigned',bell:true,panel:'confirmed',scenario:'walk-in'}:{})});
+       ...(handoff?{stage:'assigned',bell:true,panel:'confirmed',scenario:this.data.scenario??'walk-in'}:{})});
     }else if(f.ticket&&validPass(b,f)&&!this.data.dayPass){
       this.patch({dayPass:{service:f.ticket,people:f.people,time:f.slot!},...(handoff?{panel:'day-pass',stage:'lobby'}:{})});
     }else if(f.ticket&&!validPass(b,f)&&this.data.dayPass)this.patch({dayPass:undefined});
@@ -1157,6 +1560,7 @@ export class Journey {
   }
   issueDayPass(_service:DayService,_people:number,_time:string){return false;}
   guideOnRoof(service: 'tea' | 'pool') {
+    if(!mayUse(this.data,service))return;
     if (this.data.floor !== 5 || !mayUse(this.data, service)) return;
     this.patch({ panel: undefined });
     if (service === 'tea') this.interact('tea-host');
@@ -1208,13 +1612,19 @@ export class Journey {
   }
   changeSound() {
     this.sound = !this.sound;
+    this.dialogueMuted=!this.sound;
     if (this.sound) {
       try { this.soundContext ??= new AudioContext(); void this.soundContext.resume().then(() => { if (this.data.fixtures.shower) this.startWaterSound(); }); }
       catch { this.sound = false; }
     } else this.stopWaterSound();
     return this.sound;
   }
-  dispose() { this.stopWaterSound(); this.foleyNoise=undefined; if (this.soundContext) { void this.soundContext.close(); this.soundContext = undefined; } }
+  dispose() {
+    this.guidingMeeting=false;this.executiveReady.clear();this.executiveWalkers.clear();
+    this.executiveCrewClock=0;this.executiveSeatingAt=0;
+    this.data={...this.data,meetingActivity:undefined,executiveRoster:undefined,meetingInvite:false,
+      executiveSeated:false,executiveSeatId:undefined,managementSpeaker:undefined,executiveMeetingOpen:false};
+    this.seekScene();this.rewindOperations();this.stopTour();this.stopWaterSound(); this.foleyNoise=undefined; if (this.soundContext) { void this.soundContext.close(); this.soundContext = undefined; } }
   executiveSound(kind:'door'|'chair'|'paper'|'step') {
     const audio=this.soundContext;
     if(!this.sound || audio?.state!=='running') return;
@@ -1262,11 +1672,19 @@ export class Journey {
   }
   private activate(target: Spot) {
     const { id } = target;
-    if(id.startsWith('room-key-')){this.patch({panel:'concierge'});return;}
+    if(id.startsWith('room-key-')){
+      const r=roomById(id.slice(9));
+      if(r&&this.data.management&&this.canInspectEmptyRoom?.(r.roomId)){
+        this.actor.at=[-2.05,2.07];this.actor.look=this.actor.heading=Math.PI;
+        this.patch({suiteId:r.roomId});this.suiteDoor.request(true);
+        this.passWhenOpen={door:this.suiteDoor,next:()=>this.go([-2.05,-.49])};
+      }else if(!this.data.management)this.patch({panel:'concierge'});
+      return;
+    }
     if (this.data.management && id.startsWith('mg-')) { this.managementStation(id); return; }
     if (id === 'staff-reader') {
       if(this.delivery?.busy)return;
-      if (!canUseStaffLift(this.data.staffRole,this.data.floor)) { this.patch({staffDenied:true}); return; }
+      if (!this.allowB(this.data.floor)) { this.patch({staffDenied:true}); return; }
       if(this.staffTransfer()){
         this.patch({queuedStaffCall:true});
         return;
@@ -1277,14 +1695,14 @@ export class Journey {
       this.setStaffPhase('CALLED'); return;
     }
     if (id === 'staff-board') {
-      if (!canUseStaffLift(this.data.staffRole,this.data.floor) || this.data.staffPhase !== 'OPEN' ||
+      if (!this.allowB(this.data.floor) || this.data.staffPhase !== 'OPEN' ||
         distance(this.actor.at,staffLift.hall)>1.25) return;
       this.boarding=true;
       this.setStaffPhase('BOARDING');
       this.route=[[...staffLift.boarding],[...staffLift.cabin]];
       this.done=() => {
         this.boarding=false;
-        this.patch({stage:'cabin'});
+        this.patch({stage:'cabin',camera:'pov'});
         // The final boarding step must not steer the POV back toward the rear wall.
         this.actor.speed=0;
         this.actor.look=Math.PI/2; this.actor.pitch=-.20;
@@ -1300,7 +1718,7 @@ export class Journey {
       this.done=()=>{
         this.boarding=false;
         this.actor.look=0;this.actor.pitch=0;
-        this.patch({stage:this.data.floor===1?'lobby':this.data.floor===5?'roof':'corridor',staffTarget:undefined});
+        this.patch({stage:this.data.floor===1?'lobby':this.data.floor===5?'roof':'corridor',camera:'follow',staffTarget:undefined});
         this.setStaffPhase('RELEASE');
       };
       return;
@@ -1315,7 +1733,7 @@ export class Journey {
     const to = floorTarget(id);
     if (to) {
       if (this.data.dayPass && to !== 1 && to !== 5) return;
-      if (operations && ![1,3,5].includes(to)) return;
+      if (operations && ![1,stations['guest-room'].floor,5].includes(to)) return;
       if (to === this.data.floor) { this.setLift('arriving', to); return; }
       this.liftStart = this.cabin.y; this.setLift('closing', to);
       this.pressTimer = .65; this.patch({ pose: 'press', panel: undefined }); this.view('pov');
@@ -1326,7 +1744,7 @@ export class Journey {
         if (this.data.stage !== 'arrival'||this.data.greeting)return;
         this.cancelWalk();
         if(this.data.management){
-          this.face(target,'pov');
+          this.face(target,'follow');
           this.greetingTime=this.seconds;
           this.patch({greeting:'bow'});
           return;
@@ -1351,13 +1769,13 @@ export class Journey {
         return;
       case 'locker': {
         this.face(target);
-        const onAssignment = operations && currentStation(operations) === 'guest-room' && this.data.floor === 3;
+        const onAssignment = operations && currentStation(operations) === 'guest-room' && this.data.floor === stations['guest-room'].floor;
         if (!onAssignment && !this.data.management && (!this.data.keycard || this.data.assigned !== this.data.floor)) {
           this.patch({ panel: 'concierge' }); return;
         }
         if(this.data.roomId&&!this.data.suiteId){
           const r=roomById(this.data.roomId);
-          if(!r||r.floor!==this.data.floor||!this.data.keycard||distance(this.actor.at,r.approach)>.22)return;
+          if(!r||r.floor!==this.data.floor||(!onAssignment&&!this.data.keycard)||distance(this.actor.at,r.approach)>.22)return;
           // Switch to the high-detail local frame at the very same threshold.
           // For a front room, both axes and yaw reverse. Keep the normal offset in metres.
           this.actor.at=[-2.05-r.side*(this.actor.at[0]-r.x),1.2-r.side*(this.actor.at[1]-r.door[1])];
@@ -1404,7 +1822,7 @@ export class Journey {
     }
   }
   choosePillow() { this.patch({ fixtures: { ...this.data.fixtures, pillow: true }, panel: undefined }); }
-  shade() { this.patch({ fixtures: { ...this.data.fixtures, umbrella: !this.data.fixtures.umbrella } }); }
+  shade() { this.patch({ fixtures: { ...this.data.fixtures, umbrella:this.data.fixtures.umbrella===false } }); }
   askPoolItem(name: string) {
     if (this.data.floor !== 5 || this.data.panel !== 'attendant') return;
     this.poolTimer = 0; this.patch({ poolItem: { name, served: false } });
@@ -1418,7 +1836,8 @@ export class Journey {
   }
   private updateLift(delta: number) {
     const { phase, displayed, to } = this.data.lift;
-    if (phase === 'idle' || phase === 'ready') return;
+    if (phase === 'idle') {this.cabin.open=Math.max(0,this.cabin.open-delta/.75);return;}
+    if (phase === 'ready') return;
     this.liftTime += delta;
     const t = this.liftTime;
     if (phase === 'calling') {
@@ -1453,7 +1872,7 @@ export class Journey {
       const progress = smooth(Math.min(1, t / duration));
       this.cabin.y = lerp(this.liftStart, level(to).elevation, progress);
       this.actor.y = this.cabin.y;
-      const now = guestLevels.reduce((best, item) => Math.abs(item.elevation - this.cabin.y) < Math.abs(level(best).elevation - this.cabin.y) ? item.id : best, displayed);
+      const now = FLOOR_CONFIG.reduce((best, item) => Math.abs(item.elevation - this.cabin.y) < Math.abs(level(best).elevation - this.cabin.y) ? item.id : best, displayed);
       if (now !== displayed) this.patch({ lift: { phase, displayed: now, to } });
       if (t >= duration) {
         this.facingDoor.reset();this.suiteDoor.reset();this.passWhenOpen=undefined;
@@ -1473,7 +1892,7 @@ export class Journey {
         this.done = () => {
           this.boarding = false; this.setLift('idle');
           this.patch({ stage: this.data.floor === 1 ? 'lobby' : this.data.floor === 5 ? 'roof' : 'corridor',
-            panel: this.data.floor === 5 && !this.data.operations ? 'roof-welcome' : undefined });
+            panel: this.data.floor === 5 && !this.data.operations && !this.data.management ? 'roof-welcome' : undefined });
           if (this.data.assigned === this.data.floor && this.data.floor > 1) {
             const door = roomLevel(this.data.floor)?.roomDoor;
             const assigned=this.data.roomId&&roomById(this.data.roomId);
@@ -1587,11 +2006,11 @@ export class Journey {
       }
     }
   }
-  private updateDoors(dt:number,before:XY,elapsed:number){
+  private updateDoors(dt:number,before:XY,_elapsed:number){
     const {floor,stage}=this.data;
     if(stage==='cabin'||this.boarding)return;
     const at=this.actor.at;
-    if(roomLevel(floor)&&(!this.data.roomId||this.data.suiteId)){
+    if(roomLevel(floor)&&(!(this.data.roomId||this.data.management)||this.data.suiteId)){
       this.facingDoor.update(dt,[at]);
       const door=this.suiteDoor;
       if(!this.data.operations)door.monitorGuest(before,at,dt);
@@ -1601,22 +2020,22 @@ export class Journey {
       if(stage==='suite'&&at[1]>1.59){
         const r=this.data.suiteId&&roomById(this.data.suiteId);
         if(r){
-          const onward=this.data.destination;
+          const onward=this.suiteExit;
           this.cancelWalk();
           this.actor.at=[r.x-r.side*(at[0]+2.05),r.door[1]-r.side*(at[1]-1.2)];
           if(r.side>0){this.actor.look+=Math.PI;this.actor.heading+=Math.PI;}
           door.reset();this.patch({stage:'corridor',suiteId:undefined,door:false});
-          if(onward&&distance(onward,lift.hall)<.3)this.interact('lift-call');
-          else if(onward&&distance(onward,[-6.76,2.64])<.3)this.interact('house');
+          if(onward)this.interact(onward);
         }else this.patch({stage:'corridor'});
       }
     }
     if(floor===executiveFloor){
       const door=this.meetingDoor;
       const moving=[...this.executiveWalkers.values()];
-      if(this.data.boardroomVisited&&!door.open&&moving.some(point=>distance(point,boardroom.doorHall)<2.2))door.request(true);
+      if(this.data.meetingActivity==='prepare')door.request(true);
+      else if(this.data.boardroomVisited&&!door.open&&moving.some(point=>distance(point,boardroom.doorHall)<2.2))door.request(true);
       const obstacles=[at,...moving];
-      door.monitorBoardroom(elapsed,obstacles);
+      // A manual opening remains latched until explicitly closed.
       door.update(dt,obstacles);
       const inside=contained(...at,boardroom.bounds);
       if(door.open!==Boolean(this.data.managementDoor)||inside!==Boolean(this.data.boardroomInside)){
@@ -1633,21 +2052,88 @@ export class Journey {
       if(pass.door.open&&!this.data.surface)pass.next();
     }
   }
+  private guidingMeeting=false;
+  guideMeeting(){
+    if(!this.data.management)return;
+    this.observe();
+    this.guidingMeeting=true;
+  }
+  private approachMeeting(){
+    const s=this.data;
+    if(!s.management||s.meetingActivity==='depart'||s.executiveSeatId===gmSeat.id){this.guidingMeeting=false;return;}
+    if(this.route.length||this.threshold||this.passWhenOpen||this.clip||this.boarding||s.surface||s.panel||s.observation||this.waypoint)return;
+    if(s.stage==='arrival'){if(s.entrance)this.walk(building.entrance.inside);else this.interact('doors');return;}
+    if(s.stage==='cabin'){
+      if(s.lift.phase==='ready')this.interact('lift-6');
+      return;
+    }
+    if(s.lift.phase!=='idle')return;
+    if(s.floor!==executiveFloor)this.interact('lift-call');
+    else if(this.meetingDoor.open)this.interact('mg-room');
+  }
   update(delta: number) {
+    if(!Number.isFinite(delta)||delta<=0)return;
+    const run=this.tour;
+    if(!run){
+      if(this.advanceBusiness&&this.visitRate>0&&!this.paused){
+        this.businessSeconds+=Math.min(delta,1)*this.visitRate;
+        const minutes=Math.floor((this.businessSeconds+1e-9)/2);
+        if(minutes){this.businessSeconds=Math.max(0,this.businessSeconds-minutes*2);this.advanceBusiness(minutes);}
+      }
+      this.advance(delta);return;
+    }
+    if(run.paused||run.done)return;
+    const before=run.percent,caption=run.title,minute=run.book.now;
+    const span=Math.min(delta,.18)*this.visitRate;
+    // Reuse the render clock. Bound each integration step at 3× for doors/collisions.
+    const count=Math.ceil(span*30);
+    for(let i=0;i<count&&run===this.tour&&!run.done;i++){
+      this.inTourStep=true;
+      try{this.advance(span/count);run.tick(span/count);}
+      finally{this.inTourStep=false;}
+    }
+    if(run===this.tour&&(run.percent!==before||run.title!==caption||minute!==run.book.now))this.patch({});
+  }
+  private advance(delta:number){
+    const minute=this.estate?.minute??535;
+    if(minute!==this.venueTick){this.venueTick=minute;this.fraction=0;}
+    else if(!this.paused)this.fraction=Math.min(.999,this.fraction+Math.min(delta,.18)*(this.tour?1:this.visitRate)*.5);
+    if(this.guidingMeeting)this.approachMeeting();
     const dt = Math.min(delta, .18);
     const previousAt=this.actor.at;
     if(this.data.surface||this.data.observation)this.keys.clear();
-    if(!this.paused)this.staffSeconds+=dt;
+    if(!this.paused)this.staffSeconds+=dt*(this.tour?1:this.visitRate);
     if(this.paused&&this.data.observation)return;
     if(this.paused&&this.data.management&&this.data.greeting==='done'&&!this.waypoint&&!this.passWhenOpen&&!this.pendingTarget&&!this.boarding&&!this.threshold&&!this.clip&&!this.data.destination&&!this.keys.size&&this.data.stage!=='cabin'){
       this.actor.speed=0;
       return;
+    }
+    const job=this.data.dispatch;
+    if(!this.paused)this.serviceClock+=dt*(job?.sourceId?this.visitRate:1);
+    if(job&&!job.sourceId){
+      const phase=progress(this.serviceClock-job.start);
+      if(this.venueMinute<this.previousMinute)this.patch({dispatch:undefined,tray:undefined,phone:false});
+      else if(phase!==job.phase)this.patch({dispatch:{...job,phase},...(phase===3?{tray:job.kind==='meal'?job:undefined}:{})});
     }
     this.seconds += dt;
     if (this.data.stage === 'architecture') {
       if (this.data.camera === 'flythrough' && this.seconds > 3.6) this.view('overview');
       return;
     }
+    if(this.eventRide){if(!this.paused)this.advanceEventRide(dt);return;}
+    const diff=this.venueMinute-this.previousMinute;
+    if(diff<0||diff>2)this.serviceDelay=0;
+    else if(!this.cateringAvailable&&this.serviceRun)this.serviceDelay+=diff;
+    this.previousMinute=this.venueMinute;
+    const run=this.serviceRun=kitchenAt(this.estate,this.venueMinute-this.serviceDelay);
+    this.banquetCar=run&&run.t>=7.4&&run.t<36.6&&this.cateringAvailable
+      ?{y:lerp(level(6).elevation,level(7).elevation,run.lift),open:run.door}:undefined;
+    const banquet=weddingRun(this.estate,this.venueMinute);
+    const passenger=banquet&&eventGuest(banquet.time,banquet.hall);
+    if(passenger&&passenger.minute>8.7&&passenger.minute<13&&this.data.lift.phase==='idle'&&(!this.visitCabin||this.visitCabin.id==='wedding')){
+      this.visitCabin={id:'wedding',y:lerp(level(1).elevation,level(7).elevation,passenger.lift),
+        open:clamp(Math.min(passenger.minute-8.7,13-passenger.minute,Math.abs(passenger.minute-11)-.81)*3)};
+    }else if(this.visitCabin?.id==='wedding')this.visitCabin=undefined;
     this.updateLift(dt);
     this.updateStaffLift(dt);
     if (this.threshold && this.seconds >= this.threshold.time) {
@@ -1755,13 +2241,14 @@ export class Journey {
     this.updateDoors(dt,previousAt,delta);
     if(this.waypoint&&!this.data.observation)this.resumeTrip();
     if (!this.data.observation && this.pendingTarget && !this.threshold && !this.clip && !this.route.length && !this.boarding) {
-      const id = this.pendingTarget; this.pendingTarget = undefined; this.interact(id);
+      const id = this.pendingTarget; this.pendingTarget = undefined;
+    this.suiteExit = undefined; this.interact(id);
     }
     if (this.data.stage !== 'cabin' && !this.clip && !this.held && !this.officeSeated) {
       const floating = this.actor.speed > .06 || this.data.swimStyle === 'float';
       const depth = floating ? poolDepth.floating : poolDepth.standing;
       const targetY = level(this.data.floor).elevation + (this.data.water ? depth + Math.sin(this.seconds * 4.1) * .035 : 0);
-      this.actor.y = this.data.water ? lerp(this.actor.y, targetY, 1 - Math.exp(-dt * 9)) : targetY;
+      this.actor.y = this.data.water ? lerp(this.actor.y, targetY, 1 - Math.exp(-dt * 9)) : this.followRamp()??targetY;
     }
     // A small dead band across the sliding doors prevents oscillation. Do not
     // interrupt motion, restart the greeting or discard a check-in on return.
@@ -1769,9 +2256,9 @@ export class Journey {
     if (this.data.floor===1 && this.data.entrance && (stage==='lobby'||stage==='assigned'||stage==='reception') &&
         this.actor.at[1]>entrance.threshold[1]+.29) {
       this.patch({stage:'arrival',returnStage:stage,focus:undefined});
-    } else if (stage === 'arrival' && !this.data.entrance && distance(this.actor.at, entrance.outside) < .82 && !this.data.panel) {
-      if(!this.data.management)this.activate(groundSpots[0]);
-    } else if (stage === 'arrival' && this.data.entrance &&
+    } else if (stage === 'arrival' && !this.data.entrance && distance(this.actor.at, entrance.outside) < (this.data.management?2.25:1.15) && !this.data.panel) {
+      if(!this.data.observation&&!this.data.greeting&&(!this.data.destination||this.data.destination[0]<10.96))this.activate(groundSpots[0]);
+    } else if (stage === 'arrival' && this.data.entrance && this.actor.at[0]<SIDE_WEDDING_PORTAL_NODE[0] &&
         this.actor.at[1] < (returnStage?entrance.threshold[1]-.29:entrance.inside[1]+.09)) {
       if(this.data.camera==='exterior')this.returnToGuest();
       this.patch({stage:returnStage??'lobby',returnStage:undefined,panel:undefined,focus:undefined});
@@ -1810,7 +2297,12 @@ export class Journey {
           ? Math.abs(Math.atan2(Math.sin(this.actor.look - Math.PI / 2), Math.cos(this.actor.look - Math.PI / 2))) +
             Math.abs(item.at[1] - 1.45) + Math.abs(item.at[2] - lift.z)
           : distance(this.actor.at, item.approach) - (item.id === 'tea-service' ? .1 : 0);
-        if (d < min) { min = d; nearest = item.id; }
+        const call=item.id==='staff-reader'||item.id==='lift-call'||item.id==='staff-board';
+        const dx=item.at[0]-this.actor.at[0],dz=item.at[2]-this.actor.at[1],range=Math.hypot(dx,dz);
+        if(item.id.startsWith('seat-')&&range>1.2)continue;
+        const aim=(dx*Math.sin(this.actor.look)+dz*Math.cos(this.actor.look))/Math.max(.01,range);
+        const score=call&&d<1.46?d-3:d+(1-aim)*.12;
+        if (score < min) { min = score; nearest = item.id; }
       }
       if (nearest !== this.data.focus) this.patch({ focus: nearest });
     }

@@ -23,7 +23,7 @@ const assets = [
 
 function showcaseOutput(): Plugin {
   return {
-    name: 'luxora-approved-showcase-output',
+    name: 'maisonan-approved-showcase-output',
     async writeBundle(options) {
       const output = resolve(options.dir ?? 'dist-showcase');
       const index = resolve(output, 'index.html');

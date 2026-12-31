@@ -5,7 +5,7 @@ def walk(pw,url):
  p.locator('.sim-stage canvas').hover();p.mouse.wheel(0,-320)
  shot(p,'office')
  for _ in range(55):
-  m=p.evaluate("""()=>JSON.parse(localStorage['luxora.simulation.free.v3']).minute%1440""")
+  m=p.evaluate("""()=>JSON.parse(localStorage['maisonan.simulation.free.v3']).minute%1440""")
   if m>=560:break
   p.wait_for_timeout(1000)
  shot(p,'seat')

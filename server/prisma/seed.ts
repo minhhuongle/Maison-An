@@ -4,7 +4,7 @@ import { upgradeAureliaSample } from '../src/dataAccess/prisma/aurelia';
 import { seedExperiences } from '../src/dataAccess/prisma/experienceSeed';
 import { seedDatabase } from '../src/dataAccess/prisma/seed';
 
-if (process.env.NODE_ENV === 'production' || process.env.LUXORA_RUNTIME_PROFILE === 'online-demo') {
+if (process.env.NODE_ENV === 'production' || process.env.MAISONAN_RUNTIME_PROFILE === 'online-demo') {
   throw new Error('Sample data seeding is restricted to local development');
 }
 

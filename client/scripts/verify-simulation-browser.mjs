@@ -5,7 +5,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 const local=process.argv.includes('--local');
 const web=local?'http://127.0.0.1:14602/showcase.html':process.env.SIM_PREVIEW || 'http://127.0.0.1:14677',debug='http://127.0.0.1:14678';
-const dir=fs.mkdtempSync(path.join(os.tmpdir(),'luxora-72-')), out=path.resolve('..','docs','maison-an-v8','evidence');
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'maisonan-72-')), out=path.resolve('..','docs','maison-an-v8','evidence');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,label, attempts=320){let error;for(let i=0;i<attempts;i++){try{const v=await fn();if(v)return v}catch(e){error=e}await wait(125)}throw new Error(label+(error?': '+error.message:''))}
 let edge,ws;
@@ -103,7 +103,7 @@ async function main(){
    await focus();await press('p','KeyP',80);
    await until(()=>visible('[data-device=phone]'),'phone');
    assert.equal(await visible('[data-sim-select]'),false);
-   assert.doesNotMatch(await m('.sim-stage'),/SC0[1-9]|14 ngày|30 ngày|LUXORA/i);
+   assert.doesNotMatch(await m('.sim-stage'),/SC0[1-9]|14 ngày|30 ngày|MAISONAN/i);
    await snap('gm-phone');
    await click('.ma-screen [aria-label="Cất điện thoại"]');
    await rpc('Page.reload');await until(()=>visible('.sim-stage canvas'),'reload');

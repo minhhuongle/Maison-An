@@ -36,15 +36,15 @@
 .tax-invoice-footer { border-top: 1px solid #e8dcc4; padding-top: .65rem; margin-top: 1.25rem; }
 .invoice-print-root { display: none; }
 
-@page luxora-a4 { size: A4; margin: 13mm; }
-@page luxora-thermal { size: auto; margin: 2mm; }
+@page maisonan-a4 { size: A4; margin: 13mm; }
+@page maisonan-thermal { size: auto; margin: 2mm; }
 
 @media print {
-  body.luxora-print-invoice { margin: 0; background: white; }
-  body.luxora-print-invoice > :not(.invoice-print-root) { display: none !important; }
+  body.maisonan-print-invoice { margin: 0; background: white; }
+  body.maisonan-print-invoice > :not(.invoice-print-root) { display: none !important; }
   .invoice-print-root { display: block; }
-  .invoice-print-a4 { page: luxora-a4; }
-  .invoice-print-thermal { page: luxora-thermal; width: 74mm; max-width: 100%; }
+  .invoice-print-a4 { page: maisonan-a4; }
+  .invoice-print-thermal { page: maisonan-thermal; width: 74mm; max-width: 100%; }
   .invoice-print-root .tax-invoice-sheet { border: 0; border-radius: 0; padding: 0; print-color-adjust: exact; }
   .invoice-print-root .tax-invoice-table-scroll { overflow: visible; }
   .invoice-print-root .tax-invoice-heading, .invoice-print-root .tax-invoice-parties,

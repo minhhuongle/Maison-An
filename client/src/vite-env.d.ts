@@ -1,2 +1,2 @@
 /// <reference types="vite/client" />
-declare const __LUXORA_DEMO_PICKERS__: boolean;
+declare const __MAISONAN_DEMO_PICKERS__: boolean;

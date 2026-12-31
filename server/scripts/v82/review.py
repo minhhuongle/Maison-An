@@ -23,7 +23,7 @@ def gm(p,url,results):
  openhotel(p,url);profile(p,'management','09:02')
  btn(p,'Tạm dừng')
  results['desktop']=make(p,'desktop')
- prior=p.evaluate("localStorage['luxora.simulation.free.v3']")
+ prior=p.evaluate("localStorage['maisonan.simulation.free.v3']")
 
  btn(p,'Bật nhạc nền');p.wait_for_selector('[data-music=playing]')
  btn(p,'Đồ họa');results['settings']=make(p,'volume')
@@ -42,7 +42,7 @@ def gm(p,url,results):
  follow.select_option(value)
  results['person']=make(p,'person')
  refresh(p);results['back']=make(p,'pov')
- results['unchanged']=prior==p.evaluate("localStorage['luxora.simulation.free.v3']")
+ results['unchanged']=prior==p.evaluate("localStorage['maisonan.simulation.free.v3']")
  btn(p,'Toàn màn hình');p.wait_for_timeout(540);results['full']=make(p,'full')
  btn(p,'Thoát toàn màn hình')
  btn(p,'Ra lệnh')
@@ -135,7 +135,7 @@ def mobile(p,url,results):
  openhotel(p,url);profile(p,'management','09:02');results['vi']=make(p,'mobile')
  p.locator('[data-observe]').tap();results['teams']=make(p,'mobile-watch')
  refresh(p);btn(p,'Toàn màn hình');results['fullscreen']=make(p,'mobile-full')
- p.evaluate("localStorage.setItem('luxora-landing-language','en')");p.reload();p.wait_for_selector('.sim-stage canvas');center(p)
+ p.evaluate("localStorage.setItem('maisonan-landing-language','en')");p.reload();p.wait_for_selector('.sim-stage canvas');center(p)
  p.wait_for_timeout(1300);results['en']=make(p,'mobile-en')
  btn(p,'Graphics');results['settings']=make(p,'mobile-settings')
 def texture(p,url,results):

@@ -48,7 +48,7 @@ export function EmailDialog({text,close}:{text:string;close:()=>void}){
   const [jobs,show]=useState<Record<string,string>>({});
   const [id]=useState(()=>crypto.randomUUID());
   const dialog=useRef<HTMLDialogElement>(null);
-  const subject=reminder?'Maison An · Nhắc việc':'Maison An · Báo cáo vận hành';
+  const subject=reminder?'Aurelia Grand Saigon · Nhắc việc':'Aurelia Grand Saigon · Báo cáo vận hành';
   const selected=ready.find(a=>a.id===attachment);
   const due=when?new Date(when).getTime():undefined;
   const validTime=(!reminder&&!when)||!!due&&due>Date.now();
@@ -124,7 +124,7 @@ export function EmailDialog({text,close}:{text:string;close:()=>void}){
       {!validTime&&<small>Chọn thời điểm trong tương lai.</small>}
     </fieldset>
     {enabled===undefined?<p>Đang kiểm tra cấu hình gửi thư…</p>:enabled?
-      <>{when&&<small>Giữ máy và máy chủ Maison An hoạt động. Lịch quá hạn sẽ được xử lý khi khởi động lại.</small>}
+      <>{when&&<small>Giữ máy và máy chủ Aurelia Grand Saigon hoạt động. Lịch quá hạn sẽ được xử lý khi khởi động lại.</small>}
       {!done&&<><label className="ma-consent"><input type="checkbox" checked={approved} disabled={busy} onChange={e=>approve(e.target.checked)}/>
         Tôi xác nhận gửi ra ngoài tới {to||'địa chỉ trên'}{selected?', kèm báo cáo Word':''}{due?' lúc '+display(due):' ngay bây giờ'}.</label>
       <button className="ma-send" disabled={!canSend} onClick={()=>void send()}><Send size={15}/>{busy?'Đang xử lý…':when?'Xác nhận hẹn gửi':'Xác nhận gửi email'}</button></>}</>:

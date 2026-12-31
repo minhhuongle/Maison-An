@@ -23,12 +23,12 @@ const moduleGlyphs = [
 const agentNames = ['Assistant', 'Forecast', 'Analytics', 'Recommendation', 'Automation', 'Guest Intelligence', 'Risk Detection', 'Operations'];
 
 const copy = {
-  vi: { label: 'Giới thiệu nền tảng Maison An', tagline: 'Quản trị Khách sạn & Resort thông minh',
+  vi: { label: 'Giới thiệu nền tảng Aurelia Grand Saigon', tagline: 'Quản trị Khách sạn & Resort thông minh',
     connected: 'Các phân hệ kết nối',
     intelligence: 'Điều phối tác nhân thông minh', access: 'Mở không gian quản trị', entry: 'Vào hệ thống',
     modules: ['Đặt phòng', 'Lễ tân', 'Buồng phòng', 'CRM', 'Nhân sự', 'Tính lương', 'Dịch vụ', 'Hóa đơn', 'Phân tích'],
     agents: ['Trợ lý', 'Dự báo', 'Phân tích', 'Đề xuất', 'Tự động hóa', 'Thông tin khách', 'Phát hiện rủi ro', 'Vận hành'] },
-  en: { label: 'Maison An platform introduction', tagline: 'Intelligent Hospitality Management',
+  en: { label: 'Aurelia Grand Saigon platform introduction', tagline: 'Intelligent Hospitality Management',
     connected: 'Connected management',
     intelligence: 'Multi-Agent Intelligence', access: 'Opening the workspace', entry: 'Enter the platform',
     modules: ['Reservations', 'Front Desk', 'Housekeeping', 'CRM', 'Human Resources', 'Payroll', 'Hotel Services', 'Billing', 'Analytics'],

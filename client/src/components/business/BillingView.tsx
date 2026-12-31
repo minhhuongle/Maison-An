@@ -45,8 +45,8 @@ export function BillingView({ data, scope, properties, canWrite, busy, act, refr
         folio={folio} scope={scope} methods={data.paymentMethods} busy={busy} act={act} />}
       {folio.status !== 'VOID' && folio.items.length > 0 && <TaxInvoicePanel key={folio.id} folioId={folio.id} scope={scope}
         folioVersion={[folio.status, folio.items.length, folio.totalCharges, folio.invoiceLocked].join('/')} onIssued={refresh} />}
-      {canWrite && folio.status === 'OPEN' && !folio.invoiceLocked && folio.items.length > 1 && <details className="luxora-surface p-4">
-        <summary className="cursor-pointer font-semibold text-luxora-navy">{t('Tách các dòng phí sang Folio khác', 'Split charges into another folio')}</summary>
+      {canWrite && folio.status === 'OPEN' && !folio.invoiceLocked && folio.items.length > 1 && <details className="maisonan-surface p-4">
+        <summary className="cursor-pointer font-semibold text-maisonan-navy">{t('Tách các dòng phí sang Folio khác', 'Split charges into another folio')}</summary>
         <div className="mt-3">
       <Panel title="Chi tiết các dòng phí">
         <Table columns={['Chuyển', 'Hạng mục', 'Nội dung', 'SL', 'Đơn giá', 'Thành tiền', 'Thời điểm']} rows={folio.items.map((item) => ({

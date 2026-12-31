@@ -14,9 +14,9 @@ export function transactionalWorkspace(router: Router): RequestHandler {
         else resolve({ status: 404, payload: { error: 'Không tìm thấy API.' } });
       });
     });
-    const result = req.method === 'GET' && req.path === '/dashboard/executive' && req.luxoraActor && req.baseUrl === '/api/v1'
-      ? readDashboardWorkspace(req.luxoraActor, work)
-      : runWorkspace(req.luxoraActor, work, ({ status }) => status < 400, req.method !== 'GET' && req.method !== 'HEAD');
+    const result = req.method === 'GET' && req.path === '/dashboard/executive' && req.maisonanActor && req.baseUrl === '/api/v1'
+      ? readDashboardWorkspace(req.maisonanActor, work)
+      : runWorkspace(req.maisonanActor, work, ({ status }) => status < 400, req.method !== 'GET' && req.method !== 'HEAD');
     void result.then(({ status, payload }) => {
       res.json = send;
       res.status(status).json(payload);

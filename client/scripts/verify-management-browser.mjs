@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 const web='http://127.0.0.1:14677',debug='http://127.0.0.1:14678';
-const dir=fs.mkdtempSync(path.join(os.tmpdir(),'luxora-v81-')), out=path.resolve('..','docs','3d-management-v8.1','evidence');
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'maisonan-v81-')), out=path.resolve('..','docs','3d-management-v8.1','evidence');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,label, attempts=320){let error;for(let i=0;i<attempts;i++){try{const v=await fn();if(v)return v}catch(e){error=e}await wait(125)}throw new Error(label+(error?': '+error.message:''))}
 let edge,ws;

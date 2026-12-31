@@ -63,7 +63,7 @@ def test(pw,url):
   p.locator('.lx-welcome input[type=time]').fill('21:00' if bench.tag=='night' else '09:02')
   click('[data-profile] button')
   p.wait_for_selector('[data-return]')
-  p.evaluate("""()=>{window.session=()=>JSON.parse(localStorage.getItem('luxora.simulation.free.v3'));
+  p.evaluate("""()=>{window.session=()=>JSON.parse(localStorage.getItem('maisonan.simulation.free.v3'));
      window.suiteForFloor=f=>{const id=({2:'305',3:'405',4:'505'})[f];
        return id?{id,open:world.canInspectEmptyRoom(id),interior:!!three().scene.getObjectByName('suite/'+f+'/millwork')}:null};
   }""")

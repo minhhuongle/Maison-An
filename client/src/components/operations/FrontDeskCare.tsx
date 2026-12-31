@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Gift } from 'lucide-react';
 import { useLocale } from '../../config/language';
-import { luxoraApi } from '../../services/api';
+import { maisonanApi } from '../../services/api';
 import type { GuestCareSuggestion } from '../../types/experienceOps';
-import type { ScopeParams } from '../../types/luxora';
+import type { ScopeParams } from '../../types/maisonan';
 
 export function FrontDeskCare({ scope }: { scope: ScopeParams }) {
   const { t } = useLocale();
@@ -11,17 +11,17 @@ export function FrontDeskCare({ scope }: { scope: ScopeParams }) {
   useEffect(() => {
     let active = true;
     setRows([]);
-    const load = () => void luxoraApi.frontDeskCare(scope).then((result) => { if (active) setRows(result); })
+    const load = () => void maisonanApi.frontDeskCare(scope).then((result) => { if (active) setRows(result); })
       .catch(() => { if (active) setRows([]); });
     load();
     const timer = window.setInterval(load, 15_000);
     return () => { active = false; window.clearInterval(timer); };
   }, [scope]);
   if (!rows.length) return null;
-  return <section className="luxora-surface space-y-3 p-4" aria-label={t('Gợi ý chăm sóc khách', 'Guest care suggestions')}>
-    <h2 className="flex items-center gap-2 font-semibold text-luxora-navy"><Gift className="text-luxora-gold" size={17} />{t('Gợi ý chăm sóc khách', 'Guest care suggestions')}</h2>
+  return <section className="maisonan-surface space-y-3 p-4" aria-label={t('Gợi ý chăm sóc khách', 'Guest care suggestions')}>
+    <h2 className="flex items-center gap-2 font-semibold text-maisonan-navy"><Gift className="text-maisonan-gold" size={17} />{t('Gợi ý chăm sóc khách', 'Guest care suggestions')}</h2>
     <div className="grid gap-3 lg:grid-cols-2">
-      {rows.map((row) => <article key={row.propertyId + '/' + row.guestId + '/' + row.kind} className="rounded-lg border border-luxora-line bg-white p-3 text-sm">
+      {rows.map((row) => <article key={row.propertyId + '/' + row.guestId + '/' + row.kind} className="rounded-lg border border-maisonan-line bg-white p-3 text-sm">
         <strong>{row.guestName}</strong><p className="text-xs text-slate-600">{row.propertyName}</p>
         {row.kind === 'ANNIVERSARY' ? <p className="mt-2">{t('Combo Kỷ niệm Riêng tư · Trang trí phòng, Trà chiều Hoàng gia và Cabana.',
           'Private Celebration Package · Room decoration, Royal Afternoon Tea and a poolside cabana.')}</p>

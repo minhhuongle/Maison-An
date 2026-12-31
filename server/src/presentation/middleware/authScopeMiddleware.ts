@@ -6,7 +6,7 @@ import { ResolvedScope, resolveEffectiveScope } from '../../domain/services/rbac
 declare global {
   namespace Express {
     interface Request {
-      luxoraScope?: ResolvedScope;
+      maisonanScope?: ResolvedScope;
     }
   }
 }
@@ -21,14 +21,14 @@ export function requestedScope(req: Request, user: UserPersona) {
 }
 
 export const authScopeMiddleware: RequestHandler = (req, res, next) => {
-  const user = req.luxoraActor;
+  const user = req.maisonanActor;
   if (!user) { res.status(401).json({ error: 'Vui lòng đăng nhập.' }); return; }
   const scope = requestedScope(req, user);
   if (!scope) {
     res.status(403).json({ error: 'Phạm vi yêu cầu nằm ngoài quyền truy cập.' });
     return;
   }
-  req.luxoraScope = scope;
+  req.maisonanScope = scope;
   next();
 };
 

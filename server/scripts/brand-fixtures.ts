@@ -16,7 +16,7 @@ async function verify() {
   const url='file:./brand-fixture.db';
   writeFileSync(join(dir,'brand-fixture.db'),'',{flag:'wx'});
   execFileSync(process.execPath,[resolve('node_modules/prisma/build/index.js'),'db','push','--skip-generate','--schema',schema],{
-    cwd:dir,env:{...process.env,LUXORA_SQLITE_URL:url,RUST_LOG:'info'},stdio:'pipe',
+    cwd:dir,env:{...process.env,MAISONAN_SQLITE_URL:url,RUST_LOG:'info'},stdio:'pipe',
   });
   const db = new PrismaClient({datasourceUrl:'file:'+join(dir,'brand-fixture.db').replaceAll('\\','/')});
   const {hotelGroups,brands,properties} = createInitialSeedDataset();
@@ -39,7 +39,7 @@ async function verify() {
     assert.equal((await apply()).status,'unchanged');
     for (const code of ['LUX-GRP','AUR-GRP','AG-GRP']){
       await db.hotelGroup.update({where:{id:group.id},data:{code,name:'Previous name'}});
-      await db.property.update({where:{id:properties[0].id},data:{name:'Luxora Grand Saigon'}});
+      await db.property.update({where:{id:properties[0].id},data:{name:'MaisonAn Grand Saigon'}});
       const before=await read();
       assert.equal((await upgradeAureliaSample(db)).status,'planned');
       assert.deepEqual(await read(),before);

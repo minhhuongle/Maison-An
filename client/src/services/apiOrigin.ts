@@ -1,5 +1,6 @@
-const configured = import.meta.env.VITE_API_URL?.trim();
-
-export const apiOrigin = (configured || (import.meta.env.DEV ? 'http://localhost:3001' : '')).replace(/\/+$/, '');
-export const apiUrl = (path: string) => apiOrigin + path;
+// Same-origin cookies and relative API paths on Vite, Pages and Express.
+export function apiUrl(path: string) {
+  if (!path.startsWith('/api/')) throw new Error('Invalid API path');
+  return path;
+}
 

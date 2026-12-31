@@ -39,7 +39,7 @@ def idle(p):
  perf=p.evaluate('window.endLobbyMeasure()')
  print('rAF',perf)
  p.screenshot(path=out/'idle.jpg')
- data=p.evaluate("JSON.parse(localStorage.getItem('luxora.simulation.free.v3')).shift")
+ data=p.evaluate("JSON.parse(localStorage.getItem('maisonan.simulation.free.v3')).shift")
  print('elapsed',elapsed,'events',len(data['journal']),'stays',data['stays'],flush=True)
  (out/'idle.json').write_text(json.dumps(dict(seconds=elapsed,performance=perf,**data),ensure_ascii=False,indent=2),encoding='utf-8')
  assert len(data['journal'])>=10 and data['stays'][0]['status'] in ('occupied','waiting')

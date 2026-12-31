@@ -7,7 +7,7 @@ with sync_playwright() as driver:
     p=b.new_page(viewport=dict(width=390,height=844))
     p.goto('http://127.0.0.1:15600/')
     expect(p.locator('button')).to_have_count(4)
-    for key,target in [('pms','/luxora'),('hotel','/aurelia-saigon'),('sim','/showcase.html#trai-nghiem-3d'),('hotel','/aurelia-saigon')]:
+    for key,target in [('pms','/maisonan'),('hotel','/aurelia-saigon'),('sim','/showcase.html#trai-nghiem-3d'),('hotel','/aurelia-saigon')]:
         with p.expect_response('http://127.0.0.1:15600/'+key,timeout=95000) as opening:
             p.locator('#'+key).click()
         assert opening.value.status==200,opening.value.status

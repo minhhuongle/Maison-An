@@ -6,7 +6,7 @@ import {isAdvice} from '../src/pages/hotel-tour/management/simulation/perspectiv
 const target='http://127.0.0.1:11434';
 const model=process.env.MAISON_LOCAL_MODEL||'qwen3:4b';
 if(!/^[\w./:-]{1,96}$/.test(model))throw new Error('Invalid local model name');
-const allowed= new Set((process.env.LUXORA_72_ORIGINS ??
+const allowed= new Set((process.env.MAISONAN_72_ORIGINS ?? process.env.LUXORA_72_ORIGINS ??
   'http://localhost:5173,http://127.0.0.1:5173,http://localhost:14602,http://127.0.0.1:14602').split(',')
   .map(item=>item.trim()).filter(item=>/^http:\/\/(?:localhost|127\.0\.0\.1):\d{2,5}$/.test(item)));
 const schema={type:'object',required:['agentId','perspective'],additionalProperties:false,properties:{
@@ -40,7 +40,7 @@ function respond(response:ServerResponse,code:number,body:unknown) {
   response.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});
   response.end(JSON.stringify(body));
 }
-export function createSimulationAi(transport:typeof fetch=fetch, timeout=Number(process.env.LUXORA_72_TIMEOUT_MS)||60_000) {
+export function createSimulationAi(transport:typeof fetch=fetch, timeout=Number(process.env.MAISONAN_72_TIMEOUT_MS)||60_000) {
   const limit=Math.max(200,Math.min(120_000,timeout));
   const queue:(()=>void)[]=[];let active=false;
   async function infer(data:Payload,signal:AbortSignal,retry=false){

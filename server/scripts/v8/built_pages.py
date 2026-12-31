@@ -16,7 +16,7 @@ class Web(SimpleHTTPRequestHandler):
         pass
 
     def do_GET(self):
-        if urlsplit(self.path).path in ("/luxora", "/aurelia-saigon", "/login"):
+        if urlsplit(self.path).path in ("/maisonan", "/aurelia-saigon", "/login"):
             self.path = "/index.html"
         super().do_GET()
 
@@ -79,7 +79,7 @@ def check(browser, folder, urls):
 with sync_playwright() as pw:
     edge = pw.chromium.launch(channel="msedge", args=["--use-angle=swiftshader","--enable-unsafe-swiftshader"])
     try:
-        check(edge, "dist", ["/luxora", "/aurelia-saigon"])
+        check(edge, "dist", ["/maisonan", "/aurelia-saigon"])
         check(edge, "dist-showcase", ["/lobby-3d/"])
     finally:
         edge.close()

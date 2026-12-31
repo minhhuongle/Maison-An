@@ -21,7 +21,7 @@ export function bridgeConfig(prefix: string) {
   } catch { return undefined; }
 }
 export async function notifyGuest(contact: string, message: object, id: string) {
-  const config = bridgeConfig('LUXORA_GUEST_BRIDGE');
+  const config = bridgeConfig('MAISONAN_GUEST_BRIDGE');
   if (!config || /\.(invalid|example|test)$/i.test(contact)) return false;
   try {
     const result = await fetch(config.url, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(5000),
@@ -32,7 +32,7 @@ export async function notifyGuest(contact: string, message: object, id: string) 
 }
 const visitorOrigin = () => {
   try {
-    const url = new URL(process.env.LUXORA_GUEST_ORIGIN ?? '');
+    const url = new URL(process.env.MAISONAN_GUEST_ORIGIN ?? '');
     return url.protocol === 'https:' && !url.username && !url.password ? url.origin : undefined;
   } catch { return undefined; }
 };
@@ -88,8 +88,8 @@ class PulseService {
       viewerId: scope.user.id,
       guests: [...names].map(([id, name]) => ({ id, name })),
       canManageSeo: ['GROUP_OWNER', 'PROPERTY_GM'].includes(scope.user.roleCode),
-      bridgeConfigured: Boolean(bridgeConfig('LUXORA_GUEST_BRIDGE') && visitorOrigin()),
-      reviewFeedConfigured: Boolean(bridgeConfig('LUXORA_REVIEW_FEED')),
+      bridgeConfigured: Boolean(bridgeConfig('MAISONAN_GUEST_BRIDGE') && visitorOrigin()),
+      reviewFeedConfigured: Boolean(bridgeConfig('MAISONAN_REVIEW_FEED')),
       seo: repo.getProperties().filter((property) => scope.allowedPropertyIds.includes(property.id)).map((property) => {
         const cfg = stateFor(property.id);
         const rows = state.reviews.filter((review) => review.propertyId === property.id && review.source === 'GOOGLE');
@@ -176,7 +176,7 @@ class PulseService {
     const propertyId = field(input, 'propertyId', 100);
     assertPropertyInScope(scope, propertyId);
     const property = operationalProperty(propertyId);
-    const config = bridgeConfig('LUXORA_REVIEW_FEED');
+    const config = bridgeConfig('MAISONAN_REVIEW_FEED');
     if (!config) throw new ValidationError('Cần cấu hình cầu nối đánh giá.');
     let payload: { reviews?: BusinessInput[]; averageRating?: number; totalReviewCount?: number; ranks?: BusinessInput[] };
     try {
@@ -310,7 +310,7 @@ class PulseService {
     const work = await runWorkspace(undefined, async () => {
       this.prepareInvites();
       const state = experienceState();
-      if (!bridgeConfig('LUXORA_GUEST_BRIDGE') || !visitorOrigin()) return [];
+      if (!bridgeConfig('MAISONAN_GUEST_BRIDGE') || !visitorOrigin()) return [];
       const pending: { invite: SurveyInvite; guest: GuestIdentity; contact: string; reviewUrl: string }[] = [];
       for (const row of state.invites) {
         if (pending.length >= 6) break;

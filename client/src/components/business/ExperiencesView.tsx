@@ -3,7 +3,7 @@ import { Coffee, Waves } from 'lucide-react';
 import { useLocale } from '../../config/language';
 import { Availability, Booking, ExperienceProduct, ExperiencesWorkspace } from '../../types/experiences';
 import { DayPassNotice, ExperienceOpsCards } from './ExperienceOpsCards';
-import { luxoraApi } from '../../services/api';
+import { maisonanApi } from '../../services/api';
 import { buttonClass, Field, Form, Input, inputClass, Panel, Select, str, num, Tabs, useBusinessFormat } from './BusinessControls';
 import type { ViewProps } from './BusinessWorkspace';
 
@@ -60,7 +60,7 @@ export function ExperienceFields({ packages, mode, day, onDay, minimumDay, avail
       options={(pool?.cabanas ?? []).map((row) => ({ id: row.id, name: row.id }))} />}
     {chosen?.id === 'DAY_PASS' && availability?.dayPassPolicy?.blocked && <DayPassNotice policy={availability.dayPassPolicy} />}
     <Input name="offerCode" label={t('Mã ưu đãi quay lại', 'Return offer code')} maxLength={40} required={false} />
-    <button type="button" aria-describedby={id} disabled={busy || !day} className="justify-self-start rounded-lg border border-luxora-line px-3 py-1.5 text-sm" onClick={onCheck}>{t('Cập nhật chỗ trống', 'Refresh availability')}</button>
+    <button type="button" aria-describedby={id} disabled={busy || !day} className="justify-self-start rounded-lg border border-maisonan-line px-3 py-1.5 text-sm" onClick={onCheck}>{t('Cập nhật chỗ trống', 'Refresh availability')}</button>
     <p id={id} className="text-xs text-slate-600">{mode === 'TEA'
       ? t('Phục vụ 14:00–17:30. Gói Hoàng Gia bao gồm vé hồ bơi.', 'Served 14:00–17:30. Royal Tea includes pool access.')
       : t('Vé ngày đến 20:00. Vé miễn phí cho khách đang lưu trú; chòi nghỉ tính riêng.', 'Day passes run until 20:00. In-house guests enter free; cabanas are charged separately.')}</p>
@@ -77,7 +77,7 @@ function BookingRow({ booking, name, canWrite, busy, act }: { booking: Booking; 
   const { money, when } = useBusinessFormat();
   const run = (action: string) => void act('update', { id: booking.id, action });
   const live = booking.status === 'CONFIRMED' || booking.status === 'ARRIVED';
-  return <article className="space-y-2 rounded-xl border border-luxora-line bg-white p-3 text-sm">
+  return <article className="space-y-2 rounded-xl border border-maisonan-line bg-white p-3 text-sm">
     <div className="flex flex-wrap items-baseline justify-between gap-2"><strong>{booking.guestName || '—'} · {productLabel(booking.product, t)}</strong>
       <span>{booking.status === 'ARRIVED' ? t('Đã đến', 'Arrived') : label(booking.status)}</span></div>
     <p className="text-slate-600">{name} · {when(booking.start)} · {booking.people} {t('khách', 'guests')} · {booking.resourceId || '—'} · {money(booking.amount, booking.currency)}</p>
@@ -93,7 +93,7 @@ function BookingRow({ booking, name, canWrite, busy, act }: { booking: Booking; 
         {booking.status === 'CONFIRMED' && <button type="button" className={buttonClass} disabled={busy} onClick={() => run('ARRIVE')}>{t('Xác nhận khách đến', 'Confirm arrival')}</button>}
         {booking.status === 'ARRIVED' && <button type="button" className={buttonClass} disabled={busy} onClick={() => run('COMPLETE')}>{t('Hoàn tất', 'Complete')}</button>}
         {booking.status === 'CONFIRMED' && (booking.settlement === 'FREE' || (booking.settlement === 'DIRECT' && !booking.paid)) &&
-          <button type="button" className="rounded-lg border border-luxora-line px-3 py-2" disabled={busy} onClick={() => run('CANCEL')}>{t('Hủy', 'Cancel')}</button>}
+          <button type="button" className="rounded-lg border border-maisonan-line px-3 py-2" disabled={busy} onClick={() => run('CANCEL')}>{t('Hủy', 'Cancel')}</button>}
       </div>
     </>}
   </article>;
@@ -114,7 +114,7 @@ export function ExperiencesView({ data, scope, canWrite, busy, act }: ViewProps<
   const refresh = useCallback(async () => {
     if (!propertyId || !day) return;
     try {
-      setAvailability(await luxoraApi.businessAction(scope, 'experiences', 'availability', { propertyId, day }) as Availability);
+      setAvailability(await maisonanApi.businessAction(scope, 'experiences', 'availability', { propertyId, day }) as Availability);
       setMessage('');
     } catch (error) { setMessage((error as Error).message); }
   }, [scope, propertyId, day]);
@@ -135,7 +135,7 @@ export function ExperiencesView({ data, scope, canWrite, busy, act }: ViewProps<
       {mode === 'TEA' && currentAvailability && <div className="mt-3 space-y-2 text-xs">
         <Select name="tableTime" label={t('Khung giờ', 'Time slot')} value={tableTime} onChange={setTableTime}
           options={currentAvailability.tea.map((slot) => ({ id: slot.time, name: slot.time }))} />
-        <div className="grid gap-2 sm:grid-cols-3">{areas.map((area) => <div key={area.id} className="rounded-lg border border-luxora-line bg-luxora-canvas p-2">
+        <div className="grid gap-2 sm:grid-cols-3">{areas.map((area) => <div key={area.id} className="rounded-lg border border-maisonan-line bg-maisonan-canvas p-2">
           <div className="flex gap-1"><Coffee size={14} />{t(area.vi, area.en)}</div>
           <div className="mt-2 grid grid-cols-2 gap-1">{tableSlot?.tables.filter((table) => table.area === area.id).map((table) =>
             <span key={table.id} className={'rounded border px-2 py-1 ' + (table.available ? 'border-emerald-200 bg-emerald-50' : 'border-rose-200 bg-rose-50')}>
@@ -156,7 +156,7 @@ export function ExperiencesView({ data, scope, canWrite, busy, act }: ViewProps<
         <ExperienceFields key={propertyId + mode} packages={data.packages} mode={mode} day={day} minimumDay={property.today} onDay={setDay}
           availability={currentAvailability} onCheck={() => void refresh()} busy={busy} />
       </Form>
-      {mode === 'POOL' && data.canManageCapacity && <details className="mt-4 border-t border-luxora-line pt-3"><summary className="cursor-pointer text-sm">{t('Cập nhật giới hạn sức chứa', 'Update capacity limit')}</summary>
+      {mode === 'POOL' && data.canManageCapacity && <details className="mt-4 border-t border-maisonan-line pt-3"><summary className="cursor-pointer text-sm">{t('Cập nhật giới hạn sức chứa', 'Update capacity limit')}</summary>
         <Form key={propertyId + property.capacity} busy={busy} label={t('Lưu thay đổi', 'Save changes')} onSubmit={(form) =>
           void act('capacity', { propertyId, capacity: num(form, 'capacity') }, () => { void refresh(); })}>
           <Input name="capacity" type="number" min={1} max={1000} defaultValue={property.capacity} label={t('Giới hạn khách', 'Guest limit')} />

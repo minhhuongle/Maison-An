@@ -1,0 +1,15 @@
+.sim-stage .an-suite{left:165px;right:4px;width:auto;transform:none}
+@media(max-width:1050px){.sim-stage .an-suite{left:126px}}
+@media(max-width:660px){.sim-stage .an-suite{left:81px}}
+.sim-stage .room-call{position:absolute;z-index:30;right:12px;top:12%;max-height:68%;overflow:auto;overscroll-behavior:contain;width:min(294px,calc(100% - 100px));padding:15px;color:#17283a;background:#fffbf1fa;border:1px solid #cbab77;border-radius:16px;box-shadow:0 8px 40px #07172d44;display:grid;gap:7px;font:13px/1.4 system-ui}
+.room-call header,.room-call div{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.room-call header{position:sticky;top:-15px;background:#fffbf1;padding-top:6px;z-index:1;font-weight:700;border-bottom:1px solid #e3cd9f;padding-bottom:7px}
+.room-call header button{margin-left:auto}
+.room-call form{display:grid;gap:8px}
+.room-call form div{display:grid;grid-template-columns:repeat(3,1fr)}
+.sim-stage .room-call :is(button,input,select){color:inherit;font:inherit;border:1px solid #dcc391;background:white;border-radius:8px;padding:8px;min-width:0;cursor:pointer}
+.sim-stage .room-call input{font-size:20px;text-align:center;letter-spacing:3px;width:100%}
+.room-call div>*{flex:1 1 auto}
+.sim-stage .room-call :is(.call-primary,[aria-pressed=true],button:hover){background:#182e43;color:#ffe6ae}
+.room-call button:disabled{opacity:.48}
+.sim-stage .room-progress{position:absolute;pointer-events:none;z-index:12;top:17%;right:12px;background:#11243af2;color:#ffeac0;border-radius:10px;padding:9px;font:13px system-ui}

@@ -66,8 +66,8 @@ export function GuestsView({ data, properties, canWrite, busy, act }: ViewProps<
               ({ INTERNAL: locale.t('Nội bộ', 'Internal'), GOOGLE: 'Google Maps', BOOKING: 'Booking.com', AGODA: 'Agoda' })[row.source],
               row.rating.toLocaleString(locale.locale) + ' / 5', row.comment || '—', when(row.createdAt)] }))} />
         </Panel>
-        {canWrite && <details className="luxora-surface p-4">
-          <summary className="cursor-pointer font-semibold text-luxora-navy">{locale.t('Thông tin xuất hóa đơn', 'Invoice profile')}</summary>
+        {canWrite && <details className="maisonan-surface p-4">
+          <summary className="cursor-pointer font-semibold text-maisonan-navy">{locale.t('Thông tin xuất hóa đơn', 'Invoice profile')}</summary>
           <div className="mt-3"><Form key={'billing-buyer-' + guest.id} busy={busy} label={locale.t('Lưu hồ sơ người mua', 'Save invoice profile')}
             onSubmit={(form) => void act('billing-buyer', { guestId: guest.id, name: str(form, 'billingName'), taxId: str(form, 'billingTaxId'),
               address: str(form, 'billingAddress'), email: str(form, 'billingEmail') })}>

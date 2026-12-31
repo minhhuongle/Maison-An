@@ -1,3 +1,4 @@
+import {departmentHeads} from '../../briefing';
 import {attachEvidence} from './handover';
 import {nextReport} from '../../commerce/reportClock';
 import {staffLine} from './staffLine';
@@ -28,7 +29,7 @@ export function profile(name:string,honorific:string):Profile{
 export const address=(p:Profile)=> ['Anh','Chị','Bạn'].includes(p.honorific)?p.honorific.toLowerCase()+' '+p.name:p.honorific+' '+p.name;
 export const greeting=(p:Profile)=>'Thưa '+address(p)+', ';
 export const time=(minute:number)=>[Math.floor(minute/60)%24,minute%60].map(n=>('0'+n).slice(-2)).join(':');
-export const key='luxora.simulation.free.v3';
+export const key='maisonan.simulation.free.v3';
 export const nameOf=(id:AgentId)=>agent(id)?.name[0]??id;
 type Source='GM'|'Qwen3'|'Quy tắc'|'Thư ký'|'Dự phòng';
 interface Entry {id:string;request:string;from:AgentId;body:string;source:Source;reference:string;minute:number;read:boolean;thread:string;phone?:boolean;meeting?:string;call?:string;version:number;report?:{days:number;values:ReturnType<typeof metrics>};board?:{title:string;period:string;source:string;unit:string;rows:{label:string;value:number}[]}}
@@ -147,6 +148,7 @@ export class Workspace {
   saved=true;
   private revision=0;
   private listeners=new Set<()=>void>();
+  operations?:{next:(at:number)=>number;sync:(s:Session)=>void;settle?:(book:import('../../commerce/ledger').Book)=>void};
   inside=false;
   // Only the 3D runtime knows whether another party has actually taken the lift.
   liftInUse?:()=>boolean;
@@ -188,7 +190,7 @@ export class Workspace {
       const n=this.data.minute%1440;
       const nextCut=n<1020?1020:n<1439?1439:2460;
       const mark=this.data.profile?nextReport(this.data.minute):Infinity;
-      const step=Math.min(target-this.data.minute,nextCut-n,mark-this.data.minute);
+      const step=Math.min(target-this.data.minute,nextCut-n,mark-this.data.minute,(this.operations?.next(this.data.minute)??Infinity)-this.data.minute);
       advance(this.data.business,step);
       this.saveBusiness();
     }
@@ -249,6 +251,7 @@ export class Workspace {
     }
     this.data.minute=this.data.business.now;
     this.finishDelegatedReview();
+    this.operations?.sync(s);
     this.costs.shift=performance.now()-start;
     this.persist();
   }
@@ -366,7 +369,18 @@ export class Workspace {
     if(!row)return;
     row.read=true;this.data.opened=id;this.persist();
   }
-  private startMeeting(ids:AgentId[],request:string,agenda='',thread='all'){
+  acknowledgeCall(meetingId:string,id:AgentId){
+    const m=this.live;
+    if(!m||m.id!==meetingId||!m.seats.includes(id)||this.data.messages.some(e=>e.meeting===m.id&&e.from===id&&e.reference==='Xác nhận dự họp'))return;
+    this.message(m.id,id,'Đã nhận lịch giao ban. Tôi đang đến phòng họp tầng 2.','Quy tắc','Xác nhận dự họp');
+    this.persist();
+  }
+  quickMeeting(){
+    if(this.live&&!this.scheduled)return;
+    this.startMeeting([...departmentHeads],this.id(),'Giao ban ngay','all',true);
+    this.persist();
+  }
+  private startMeeting(ids:AgentId[],request:string,agenda='',thread='all',immediate=false){
     const participants=unique(ids);
     if(!participants.length)throw Error('Cần chọn người tham dự.');
     const query=normalize(agenda),delay=query.match(/(?:sau|trong) (\d+) phut/);
@@ -380,19 +394,19 @@ export class Workspace {
       this.data.invitations[thread]={targets:participants,place:'Tầng 2',when:'ngày mai '+time(start),agenda,missing:'date'};
       return explain('Đã qua giờ này. Đặt lịch ngày mai lúc '+time(start)+' nhé?');
     }
-    if(!officeHours(start%1440)&&start%1440>=720){
+    if(!immediate&&!officeHours(start%1440)&&start%1440>=720){
       const when=start%1440<810?(tomorrow?'ngày mai ':'')+'13:30':'ngày mai 09:00';
       this.data.invitations[thread]={targets:participants,place:'Tầng 2',when,agenda,missing:'confirmation'};
       return explain('Khối hành chính đang nghỉ. Đặt lịch '+when+' nhé?');
     }
-    if(start%1440<540){
+    if(!immediate&&start%1440<540){
       this.data.invitations[thread]={targets:participants,place:'Tầng 2',when:tomorrow?'ngày mai 09:00':'09:00',agenda,missing:'confirmation'};
       return explain('Khối hành chính làm việc từ 09:00. Đặt lịch '+participants.map(nameOf).join(', ')+' tại tầng 2 lúc 09:00 nhé?');
     }
     if(this.live?.state==='active'&&/doi lich|doi gio/.test(query))return explain('Cuộc họp đã bắt đầu. Hãy kết thúc trước khi đặt lịch mới.');
-    const m:Meeting=this.live??{id:this.id(),participants:[],seats:[],state:'requested',start,baseline:{...this.data.ops},remote:[],agenda,invitedBy:'A02',urgent:/\b(gap|ngay|khan)\b/.test(query)};
+    const m:Meeting=(immediate?undefined:this.live)??{id:this.id(),participants:[],seats:[],state:'requested',start,baseline:{...this.data.ops},remote:[],agenda,invitedBy:'A02',urgent:/\b(gap|ngay|khan)\b/.test(query)};
     if((hour||delay||tomorrow)&&m.state!=='active'){m.start=start;m.agenda=agenda;m.state='requested';}
-    if(!this.live)this.data.meetings.push(m);
+    if(!this.live||immediate)this.data.meetings.push(m);
     for(const id of participants){
       if(m.participants.includes(id))continue;
       m.participants.push(id);

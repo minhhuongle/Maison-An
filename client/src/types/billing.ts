@@ -1,4 +1,4 @@
-import type { PaymentRecord } from './luxora';
+import type { PaymentRecord } from './maisonan';
 
 export interface BillingBuyer { name?: string; taxId?: string; address?: string; email?: string }
 export interface PaymentQuote {

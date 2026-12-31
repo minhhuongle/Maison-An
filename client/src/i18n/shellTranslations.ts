@@ -34,7 +34,7 @@ Account Administration|Administration des comptes|アカウント管理|계정 �
 Account & Access Administration|Gestion des comptes et des accès|アカウントと権限の管理|계정 및 접근 권한 관리|账号与权限管理
 Audit Logs|Journaux d’audit|監査ログ|감사 로그|审计日志
 Main navigation|Navigation principale|メインナビゲーション|기본 탐색|主导航
-Maison An · Executive Dashboard|Maison An · Tableau de bord de direction|Maison An · 経営ダッシュボード|Maison An · 경영 대시보드|Maison An · 经营总览
+Aurelia Grand Saigon · Executive Dashboard|Aurelia Grand Saigon · Tableau de bord de direction|Aurelia Grand Saigon · 経営ダッシュボード|Aurelia Grand Saigon · 경영 대시보드|Aurelia Grand Saigon · 经营总览
 My profile|Mon profil|プロフィール|내 프로필|个人资料
 Account|Compte|アカウント|계정|账号
 Account menu|Menu du compte|アカウントメニュー|계정 메뉴|账号菜单
@@ -63,7 +63,7 @@ Help|Aide|ヘルプ|도움말|帮助
 The language could not be saved to your profile.|Impossible d’enregistrer cette langue dans votre profil.|言語設定をプロフィールに保存できませんでした。|프로필에 언어 설정을 저장하지 못했습니다.|无法将语言设置保存到个人资料。
 Try again|Réessayer|再試行|다시 시도|重试
 Checking the system|Vérification du système|システムを確認中|시스템 확인 중|正在检查系统
-Welcome to Maison An|Bienvenue sur Maison An|Maison Anへようこそ|Maison An에 오신 것을 환영합니다|欢迎使用 Maison An
+Welcome to Aurelia Grand Saigon|Bienvenue sur Aurelia Grand Saigon|Aurelia Grand Saigonへようこそ|Aurelia Grand Saigon에 오신 것을 환영합니다|欢迎使用 Aurelia Grand Saigon
 A hotel and resort operations platform for tracking performance, coordinating teams and managing multiple properties in one workspace.|Pilotez les performances, coordonnez vos équipes et gérez vos hôtels et complexes dans un espace unique.|ホテル・リゾートの実績確認、チーム連携、複数施設の管理を一つの画面で行えます。|한 곳에서 호텔·리조트 실적을 확인하고, 팀 업무를 조율하며, 여러 시설을 관리하세요.|在统一工作台中查看业绩、协调团队并管理多家酒店及度假村。
 Register / Get started|S’inscrire / Commencer|新規登録して始める|가입하고 시작하기|注册并开始使用
 Already have an account? Sign in|Vous avez déjà un compte ? Connectez-vous|アカウントをお持ちですか？ログイン|이미 계정이 있으신가요? 로그인|已有账号？登录
@@ -119,7 +119,7 @@ Super administrator · Group|Superadministrateur · Groupe|スーパー管理者
 Set up and sign in|Configurer et se connecter|設定してログイン|설정 후 로그인|完成初始化并登录
 Next|Suivant|次へ|다음|下一步
 Back|Retour|戻る|뒤로|返回
-Welcome to Maison An!|Bienvenue sur Maison An !|Maison Anへようこそ！|Maison An에 오신 것을 환영합니다!|欢迎使用 Maison An！
+Welcome to Aurelia Grand Saigon!|Bienvenue sur Aurelia Grand Saigon !|Aurelia Grand Saigonへようこそ！|Aurelia Grand Saigon에 오신 것을 환영합니다!|欢迎使用 Aurelia Grand Saigon！
 Have you used this system before?|Avez-vous déjà utilisé ce système ?|このシステムを使ったことがありますか？|이 시스템을 사용해 본 적이 있나요?|您以前使用过此系统吗？
 No, start the tour|Non, lancer la visite|いいえ、ガイドを見る|아니요, 가이드 시작|没有，开始导览
 Yes, skip the tour|Oui, passer la visite|はい、ガイドをスキップ|예, 가이드 건너뛰기|用过，跳过导览

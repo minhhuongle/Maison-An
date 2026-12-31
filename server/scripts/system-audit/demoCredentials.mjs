@@ -2,7 +2,7 @@ export function readDemoCredentials(markdown) {
   const rows = [];
   for (const line of markdown.split(/\r?\n/)) {
     const [, type, label, email, password] = line.split('|').map((part) => part.trim());
-    if (!email || !password || !/^[a-z0-9.-]+@(?:example\.com|luxora\.vn)$/.test(email)) continue;
+    if (!email || !password || !/^[a-z0-9.-]+@(?:example\.com|maisonan\.vn)$/.test(email)) continue;
     if (!/^(?:Nhân sự|Khách)$/.test(type) || !/^[\w-]+$/.test(password) ||
         rows.some((row) => row.email === email)) throw new Error('Tệp đăng nhập demo có dòng không hợp lệ.');
     rows.push({ type, label, email, password });

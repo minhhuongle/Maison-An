@@ -57,7 +57,7 @@ const normalizeName = (name: string) => name.normalize('NFKC').trim().replace(/\
 const validEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 const validPhone = (phone: string) => /^\d{8,15}$/.test(phone);
 
-const verificationReady = () => aureliaDemoEnabled() || Boolean(bridgeConfig('LUXORA_GUEST_BRIDGE'));
+const verificationReady = () => aureliaDemoEnabled() || Boolean(bridgeConfig('MAISONAN_GUEST_BRIDGE'));
 const dummyHash = '$2b$10$C6UzMDM.H6dfI/f/IKxGhuWvPGIBtpdu2ThMXqDg//aTvS7wssH7W';
 const resendDelay = 60_000;
 
@@ -295,7 +295,7 @@ export const aureliaAccess = {
     if (!guest) throw new ValidationError('Vui lòng đăng nhập lại.');
     return accountIdentity(guest);
   },
-  registrationAvailable: () => Boolean(registrationDemoCode() || bridgeConfig('LUXORA_GUEST_BRIDGE')),
+  registrationAvailable: () => Boolean(registrationDemoCode() || bridgeConfig('MAISONAN_GUEST_BRIDGE')),
   async register(site: Property, input: BusinessInput, language: Language) {
     const localCode = registrationDemoCode();
     const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
@@ -365,7 +365,7 @@ export const aureliaAccess = {
     return { ok: true };
   },
   async lookup(site: Property, input: BusinessInput, language: Language) {
-    if (!bridgeConfig('LUXORA_GUEST_BRIDGE')) throw new ValidationError('Xác minh liên hệ hiện chưa khả dụng.');
+    if (!bridgeConfig('MAISONAN_GUEST_BRIDGE')) throw new ValidationError('Xác minh liên hệ hiện chưa khả dụng.');
     const { booking, contact } = known(site, input);
     const { challenge, code, blocked } = createChallenge('LOOKUP', contact);
     if (!blocked && booking && await notifyGuest(contact, { template: 'AURELIA_LOOKUP', language, propertyName: site.name, code }, 'aurelia-' + challenge.id)) {
